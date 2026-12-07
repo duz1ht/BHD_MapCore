@@ -1626,7 +1626,28 @@
     #layerActions{ display:flex; justify-content:flex-end; }
     #generalInfoEditor{ display:none; font-size:12px; }
     #sectionWindow[data-section-mode="general_information"] #generalInfoEditor{ display:block; }
-    .giLayout{ display:grid; grid-template-columns: 1fr 1.55fr 1fr; gap:10px; }
+    .giTabs{display:flex;gap:4px;border-bottom:1px solid var(--line-strong);margin-bottom:12px}
+    .giTabs button{flex:1;min-height:32px;border-bottom:2px solid transparent}
+    .giTabs button[aria-selected="true"]{background:var(--surface-soft);border-bottom-color:#8fa674;font-weight:700}
+    #generalInfoEditor [hidden]{display:none!important}
+    .giOverviewLayout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,1fr);gap:12px;align-items:start}
+    .giEnvironmentLayout{display:grid;grid-template-columns:minmax(290px,1fr) minmax(0,1.8fr);gap:12px;align-items:start}
+    .giEnvironmentSettings{display:grid;gap:8px;align-content:start}
+    .giGroupTitle{margin-bottom:6px}
+    .giEnvironmentSettings .giBox > .giRow:last-child{margin-bottom:0}
+    .giGameplayLayout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(280px,1.5fr);gap:12px}
+    .giPreviewColumn,.giSettings{min-width:0}
+    .giPreviewHeading{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+    .giPreviewHeading span{flex:1;color:var(--text-subtle);font-size:11px;overflow-wrap:anywhere}
+    #giTerrainViewport{display:block;width:100%;height:clamp(180px,32vh,300px);background:#283137;border:1px solid var(--line-strong);touch-action:none;cursor:grab}
+    .giPreviewHint{color:var(--text-subtle);font-size:11px;margin:5px 0 10px}
+    .giPreviewModes{display:flex;gap:2px;flex-shrink:0}
+    .giPreviewModes button{min-width:25px;padding:3px 6px}
+    .giPreviewModes button[aria-pressed="true"]{background:var(--surface-soft);box-shadow:inset 0 -2px #8fa674;font-weight:700}
+    #giTilePreviewGrid{--gi-tile-size:44px;--gi-tile-gap:3px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--gi-tile-size),1fr));grid-auto-rows:var(--gi-tile-size);gap:var(--gi-tile-gap);max-height:calc(5 * var(--gi-tile-size) + 4 * var(--gi-tile-gap) + 10px);overflow:auto;padding:4px;border:1px solid var(--line-strong);background:var(--surface-soft);box-sizing:border-box;scrollbar-gutter:stable}
+    #giTilePreviewGrid canvas{display:block;width:var(--gi-tile-size);height:var(--gi-tile-size);justify-self:center;image-rendering:auto;background:repeating-conic-gradient(#777 0% 25%,#999 0% 50%) 0 0/12px 12px}
+    #generalInfoEditor .giActions{justify-content:flex-end;border-top:1px solid var(--line);padding-top:8px}
+    @media(max-width:680px){.giOverviewLayout,.giEnvironmentLayout,.giGameplayLayout{grid-template-columns:1fr}}
     .giBox{ border:1px solid var(--line-strong); padding:6px; background:var(--surface-soft); }
     .giRow{ margin-bottom:6px; }
     .giRow label{ display:block; margin-bottom:2px; }
@@ -1927,60 +1948,87 @@
                 <div id="groupMembersList"></div>
               </div>
               <div id="generalInfoEditor">
-                <div class="giLayout">
-                  <div>
+                <div class="giTabs" role="tablist" aria-label="General Information">
+                  <button type="button" role="tab" data-gi-tab="overview" aria-controls="giOverview">Overview</button>
+                  <button type="button" role="tab" data-gi-tab="environment" aria-controls="giEnvironmentPanel">Environment</button>
+                  <button type="button" role="tab" data-gi-tab="gameplay" aria-controls="giGameplay">Gameplay</button>
+                </div>
+                <div id="giOverview" data-gi-panel="overview" role="tabpanel" class="giOverviewLayout">
+                  <div class="giSettings">
                     <div class="giRow"><label>Mission Name</label><input id="giMissionName" /></div>
                     <div class="giRow"><label>Mission Designer</label><input id="giDesigner" /></div>
-                    <div class="giRow"><label>Mission Terrain</label><select id="giTerrain"></select></div>
-                    <div class="giRow"><label>Mission Tiles</label><select id="giTiles"></select></div>
-                    <div class="giRow"><label>Player Type</label><select id="giPlayerType"></select></div>
-                    <div class="giBox giMapTypes">
-                      <div><b>Map Types</b></div>
-                      <label><input type="checkbox" id="giMapCoop" /> Cooperative</label>
-                      <label><input type="checkbox" id="giMapDeathmatch" /> Deathmatch</label>
-                      <label><input type="checkbox" id="giMapTeamDeathmatch" /> Team Deathmatch</label>
-                      <label><input type="checkbox" id="giMapKoth" /> King of the Hill</label>
-                      <label><input type="checkbox" id="giMapTeamKoth" /> Team King of the Hill</label>
-                      <label><input type="checkbox" id="giMapCtf" /> Capture the Flag</label>
-                      <label><input type="checkbox" id="giMapFlagball" /> Flagball</label>
-                      <label><input type="checkbox" id="giMapSearchDestroy" /> Search & Destroy</label>
-                      <label><input type="checkbox" id="giMapAttackDefend" /> Attack & Defend</label>
-                    </div>
                     <div class="giRow" style="margin-top:6px;"><label>Starting Spin-map Zoom</label><input id="giMapZoom" type="range" min="0" max="1" step="0.01" /></div>
-                    <div class="giInline"><label>Bonus Expiration</label><input id="giBonusExpiration" type="number" /></div>
-                    <div class="giInline"><label>Max Saved Games</label><input id="giMaxSaves" type="number" /></div>
-                    <div class="giActions"><button id="giCancelBtn" type="button">Cancel</button><button id="giOkBtn" type="button">OK</button></div>
                   </div>
-                  <div>
-                    <div class="giBox">
-                      <div><b>Win Conditions</b></div>
-                      <div class="giCondHead"><span>Critical</span><span></span><span>Score</span></div>
-                      <div id="giWinRows"></div>
-                    </div>
-                    <div class="giBox" style="margin-top:8px;">
-                      <div><b>Lose Conditions</b></div>
-                      <div class="giCondHead"><span>Critical</span><span></span><span>Score</span></div>
-                      <div id="giLoseRows"></div>
-                    </div>
+                  <div class="giBox giMapTypes">
+                  <div><b>Map Types</b></div>
+                  <label><input type="checkbox" id="giMapCoop" /> Cooperative</label>
+                  <label><input type="checkbox" id="giMapDeathmatch" /> Deathmatch</label>
+                  <label><input type="checkbox" id="giMapTeamDeathmatch" /> Team Deathmatch</label>
+                  <label><input type="checkbox" id="giMapKoth" /> King of the Hill</label>
+                  <label><input type="checkbox" id="giMapTeamKoth" /> Team King of the Hill</label>
+                  <label><input type="checkbox" id="giMapCtf" /> Capture the Flag</label>
+                  <label><input type="checkbox" id="giMapFlagball" /> Flagball</label>
+                  <label><input type="checkbox" id="giMapSearchDestroy" /> Search & Destroy</label>
+                  <label><input type="checkbox" id="giMapAttackDefend" /> Attack & Defend</label>
                   </div>
-                  <div>
+                </div>
+                <div id="giEnvironmentPanel" data-gi-panel="environment" role="tabpanel" class="giEnvironmentLayout" hidden>
+                  <div class="giSettings giEnvironmentSettings">
                     <div class="giBox">
-                      <div><b>Mission Overrides</b></div>
-                      <div class="giInline"><label><input type="checkbox" id="giWaterEnabled" /> Water Level (x0.5 m)</label><input id="giWaterLevel" type="number" step="0.5" /></div>
-                      <div class="giInline"><label><input type="checkbox" id="giFogDistEnabled" /> Fog Distance (m)</label><input id="giFogLevel" type="number" min="0" step="any" /></div>
-                      <div class="giInline3"><label><input type="checkbox" id="giFogColorEnabled" /> Fog Color</label><input id="giFogR" type="number" min="0" max="255" /><input id="giFogG" type="number" min="0" max="255" /><input id="giFogB" type="number" min="0" max="255" /></div>
-                      <div class="giInline"><label>Wind Speed (kph)</label><input id="giWindSpeed" type="number" /></div>
-                      <div class="giInline"><label>Wind Direction</label><input id="giWindDirection" type="number" /></div>
-                      <div class="giRow"><label>Enviroment File:</label><select id="giEnvironment"></select></div>
+                      <div class="giGroupTitle"><b>Terrain &amp; Tiles</b></div>
+                      <div class="giRow"><label>Mission Terrain</label><select id="giTerrain"></select></div>
+                      <div class="giRow"><label>Mission Tiles</label><select id="giTiles"></select></div>
+                      <div class="giFlags"><label><input type="checkbox" id="giRotate180" /> Rotate Map 180 degrees</label></div>
+                    </div>
+                    <div class="giBox">
+                      <div class="giGroupTitle"><b>Player Appearance</b></div>
+                      <div class="giRow"><label>Player Type</label><select id="giPlayerType"></select></div>
+                      <div class="giRow" style="margin-top:8px;"><label>Player Camo Type</label><select id="giTerrainType"></select></div>
+                    </div>
+                    <div class="giBox">
+                      <div class="giGroupTitle"><b>Night Vision</b></div>
                       <div class="giFlags">
                         <label><input type="checkbox" id="giNvgAvailable" /> Night Vision Goggles Available</label>
                         <label><input type="checkbox" id="giNvgStartOn" /> Start with NVG Turned On</label>
                       </div>
                     </div>
-                    <div class="giRow" style="margin-top:8px;"><label>Player Camo Type</label><select id="giTerrainType"></select></div>
-                    <div class="giFlags"><label><input type="checkbox" id="giRotate180" /> Rotate Map 180 degrees</label></div>
+                    <div class="giBox">
+                    <div><b>Mission Overrides</b></div>
+                    <div class="giInline"><label><input type="checkbox" id="giWaterEnabled" /> Water Level (x0.5 m)</label><input id="giWaterLevel" type="number" step="0.5" /></div>
+                    <div class="giInline"><label><input type="checkbox" id="giFogDistEnabled" /> Fog Distance (m)</label><input id="giFogLevel" type="number" min="0" step="any" /></div>
+                    <div class="giInline3"><label><input type="checkbox" id="giFogColorEnabled" /> Fog Color</label><input id="giFogR" type="number" min="0" max="255" /><input id="giFogG" type="number" min="0" max="255" /><input id="giFogB" type="number" min="0" max="255" /></div>
+                    <div class="giInline"><label>Wind Speed (kph)</label><input id="giWindSpeed" type="number" /></div>
+                    <div class="giInline"><label>Wind Direction</label><input id="giWindDirection" type="number" /></div>
+                    <div class="giRow"><label>Environment File:</label><select id="giEnvironment"></select></div>
+                    </div>
+                  </div>
+                  <div class="giPreviewColumn">
+                  <div class="giPreviewHeading"><b>Terrain Preview</b><span id="giPreviewStatus" role="status"></span><div class="giPreviewModes" role="group" aria-label="Terrain visualization"><button type="button" data-gi-mode="C" title="Colormap" aria-label="Colormap" aria-pressed="true">C</button><button type="button" data-gi-mode="H" title="Heightmap" aria-label="Heightmap" aria-pressed="false">H</button><button type="button" data-gi-mode="D" title="Delta" aria-label="Delta" aria-pressed="false">D</button></div><button id="giPreviewReset" type="button">Reset view</button></div>
+                  <canvas id="giTerrainViewport" aria-label="Interactive terrain preview"></canvas>
+                  <div class="giPreviewHint">Drag to orbit · Shift + drag to pan · Scroll to zoom</div>
+                  <div class="giPreviewHeading"><b>Tileset Preview</b><span id="giTileStatus" role="status"></span></div>
+                  <div id="giTilePreviewGrid" aria-label="Available tiles"></div>
                   </div>
                 </div>
+                <div id="giGameplay" data-gi-panel="gameplay" role="tabpanel" class="giGameplayLayout" hidden>
+                  <div class="giSettings">
+                    <div class="giInline"><label>Bonus Expiration</label><input id="giBonusExpiration" type="number" /></div>
+                    <div class="giInline"><label>Max Saved Games</label><input id="giMaxSaves" type="number" /></div>
+                  </div>
+                  <div>
+                    <div class="giBox">
+                    <div><b>Win Conditions</b></div>
+                    <div class="giCondHead"><span>Critical</span><span></span><span>Score</span></div>
+                    <div id="giWinRows"></div>
+                    </div>
+                    <div class="giBox" style="margin-top:8px;">
+                    <div><b>Lose Conditions</b></div>
+                    <div class="giCondHead"><span>Critical</span><span></span><span>Score</span></div>
+                    <div id="giLoseRows"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="giActions"><button id="giCancelBtn" type="button">Cancel</button><button id="giOkBtn" type="button">OK</button></div>
               </div>
               <div id="briefingEditor">
                 <div class="inlineLabel">Briefing</div>
@@ -5708,6 +5756,191 @@ end group
     return { goals, scores, criticalMask };
   }
 
+  // General Information preview owns its own scene, assets and camera.
+  // Never uses the live mission terrain loader, atlas state, or tile records.
+  function giPreviewState(){
+    return giPreviewState.value ||= {generation:0,tab:"overview",renderer:null,scene:null,terrain:null,atlas:null,mode:"C",angle:-0.9,elevation:0.8,distance:1,target:null,observer:null,terrainKey:null,atlasKey:null};
+  }
+  function giPreviewEl(id){return document.getElementById(id);}
+  function isGeneralInfoPreviewVisible(){
+    return state.sectionEditorOpen && state.sectionKind==="general_information" && giPreviewState().tab==="environment" && sectionOverlay.classList.contains("open");
+  }
+  function selectGeneralInfoTab(tab){
+    const p=giPreviewState();p.tab=tab;
+    document.querySelectorAll("[data-gi-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.giTab===tab)));
+    document.querySelectorAll("[data-gi-panel]").forEach(el=>el.hidden=el.dataset.giPanel!==tab);
+    if(isGeneralInfoPreviewVisible()){
+      if(p.terrainKey!==giTerrain.value||p.atlasKey!==giTiles.value||!p.renderer)refreshGeneralInfoPreview();
+      else requestAnimationFrame(renderGeneralInfoPreview);
+    }
+  }
+  function disposeGiObject(object){
+    if(!object)return;
+    const geometries=new Set(),materials=new Set(),textures=new Set();
+    object.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map);}});
+    for(const t of Object.values(object.userData.previewTextures||{}))textures.add(t);
+    object.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
+  }
+  function disposeGeneralInfoPreview(){
+    const p=giPreviewState();p.generation++;
+    disposeGiObject(p.terrain);
+    p.terrain=p.atlas=null;p.terrainKey=p.atlasKey=null;
+    if(p.renderer){p.renderer.clear();p.renderer.dispose();p.renderer=null;}
+    p.scene=p.camera=p.target=null;
+    giPreviewEl("giTilePreviewGrid").replaceChildren();
+  }
+  function initGeneralInfoPreviewControls(){
+    const p=giPreviewState(),canvas=giPreviewEl("giTerrainViewport");let drag=null;
+    canvas.addEventListener("pointerdown",e=>{
+      if(!p.target)return;drag={x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button===1||e.button===2};
+      canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";e.preventDefault();
+    });
+    canvas.addEventListener("pointermove",e=>{
+      if(!drag||!p.target)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+      if(drag.pan){const k=p.distance/Math.max(1,canvas.clientHeight);p.target.x+=(-dx*Math.sin(p.angle)+dy*Math.cos(p.angle))*k;p.target.y+=(dx*Math.cos(p.angle)+dy*Math.sin(p.angle))*k;}
+      else{p.angle-=dx*0.009;p.elevation=Math.max(.1,Math.min(1.53,p.elevation+dy*.009));}
+      renderGeneralInfoPreview();
+    });
+    const end=()=>{drag=null;canvas.style.cursor="grab";};
+    canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("lostpointercapture",end);
+    canvas.addEventListener("contextmenu",e=>e.preventDefault());
+    canvas.addEventListener("wheel",e=>{if(!p.target)return;e.preventDefault();p.distance=Math.max(4,Math.min(p.maxDistance||20000,p.distance*Math.exp(e.deltaY*.001)));renderGeneralInfoPreview();},{passive:false});
+    if(window.ResizeObserver){p.observer=new ResizeObserver(()=>renderGeneralInfoPreview());p.observer.observe(canvas);}
+  }
+  function renderGeneralInfoPreview(){
+    const p=giPreviewState(),canvas=giPreviewEl("giTerrainViewport");
+    if(!isGeneralInfoPreviewVisible()||!p.renderer||!p.target||!canvas.clientWidth||!canvas.clientHeight)return;
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    p.renderer.setSize(w,h,false);p.camera.aspect=w/h;p.camera.updateProjectionMatrix();
+    const r=p.distance*Math.cos(p.elevation);
+    p.camera.position.set(p.target.x+r*Math.cos(p.angle),p.target.y+r*Math.sin(p.angle),p.target.z+p.distance*Math.sin(p.elevation));
+    p.camera.lookAt(p.target);p.renderer.render(p.scene,p.camera);
+  }
+  function resetGeneralInfoPreviewCamera(){
+    const p=giPreviewState();if(!p.terrain)return;
+    p.angle=-0.9;p.elevation=.8;p.distance=p.fitDistance;p.target.copy(p.center);renderGeneralInfoPreview();
+  }
+  async function loadGiTerrainData(name){
+    let folder=null,files=[];
+    if(state.isLocalRuntime&&state.editorFolderHandle){const local=await listTerrainFilesFromEditorFolder(name);if(local){folder=local.folder;files=local.files;}}
+    if(!folder){folder=Object.keys(TERRAIN_FILE_INDEX).find(n=>n.toLowerCase()===name.toLowerCase());files=TERRAIN_FILE_INDEX[folder]||[];}
+    if(!folder)throw Error("Terrain assets unavailable: "+name);
+    const base="resources/BHD/terrains/"+folder,trn=files.find(f=>/\.trn$/i.test(f));
+    if(!trn)throw Error("Missing TRN");
+    const text=await loadTextResource(base+"/"+trn);if(!text)throw Error("Cannot read TRN");
+    const cpt=findFileCaseInsensitive(files,text.match(/polytrn_polydata\s+"?([^\s"]+)/i)?.[1])||files.find(f=>/\.cpt$/i.test(f));
+    const tga=findFileCaseInsensitive(files,text.match(/polytrn_colormap\s+"?([^\s"]+)/i)?.[1])||files.find(f=>/_c\.tga$/i.test(f))||files.find(f=>/\.tga$/i.test(f));
+    if(!cpt||!tga)throw Error("Missing CPT or colormap");
+    const [heightBuffer,colorBuffer]=await Promise.all([loadBinaryResource(base+"/"+cpt),loadBinaryResource(base+"/"+tga)]);
+    if(!heightBuffer||!colorBuffer)throw Error("Cannot read terrain assets");
+    const dv=new DataView(heightBuffer,0xA4),depth=new Uint16Array(DEPTH_W*DEPTH_H);
+    for(let i=0;i<depth.length;i++)depth[i]=dv.getUint16(i*2,true);
+    const scale=Number(text.match(/^\s*polytrn_scale\s+(-?\d+)/im)?.[1]??128);
+    const rows=text.split(/\r\n|\r|\n/).map(line=>line.split(";")[0].trim().match(/^polytrn_sectors\s+(.+)$/i)).filter(Boolean).map(m=>m[1].trim().split(/\s+/).map(Number));
+    const count=rows.length?rows[0].length:Number(text.match(/polytrn_sectorcount\s+(\d+)/i)?.[1]??8);
+    const sectorAt=(x,y)=>rows.length?Number(rows[TERRAIN_BASE_FLIP_Y?count-1-y:y]?.[x]||0):1;
+    const heightAt=(sector,x,y)=>{const off=getSectorOffset(sector);const sx=Math.max(0,Math.min(SECTOR_SIZE-1,Math.floor(x))),sy=Math.max(0,Math.min(SECTOR_SIZE-1,Math.floor(TERRAIN_BASE_FLIP_Y?SECTOR_SIZE-y:y)));return depth[(off.y+sy)*DEPTH_W+off.x+sx]*scale*2/MIS_POS_SCALE;};
+    return {image:decodeTGA(colorBuffer),count,sectorAt,heightAt,depth,scale};
+  }
+  function buildGiTerrain(THREE,data){
+    const group=new THREE.Group(),img=data.image;
+    const tex=new THREE.DataTexture(img.pixels,img.w,img.h,THREE.RGBAFormat,THREE.UnsignedByteType);
+    tex.flipY=true;tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
+    const material=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,toneMapped:false});
+    group.userData.previewTextures={C:tex};
+    group.userData.previewData=data;
+    const cache=new Map(),n=32;
+    for(let y=0;y<data.count;y++)for(let x=0;x<data.count;x++){
+      const sector=data.sectorAt(x,y);if(sector<=0)continue;
+      if(!cache.has(sector)){
+        const pos=[],uv=[],idx=[],off=getSectorOffset(sector);
+        for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const lx=i*SECTOR_SIZE/n,ly=j*SECTOR_SIZE/n,sy=TERRAIN_BASE_FLIP_Y?SECTOR_SIZE-ly:ly;pos.push(lx,ly,data.heightAt(sector,lx,ly));uv.push((off.x+Math.min(SECTOR_SIZE-1,lx))/DEPTH_W,(off.y+Math.min(SECTOR_SIZE-1,sy))/DEPTH_H);}
+        for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(a,b,c,b,d,c);}
+        const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingBox();cache.set(sector,g);
+      }
+      const mesh=new THREE.Mesh(cache.get(sector),material);mesh.position.set(x*SECTOR_STRIDE,y*SECTOR_STRIDE,0);group.add(mesh);
+    }
+    if(!group.children.length){material.dispose();tex.dispose();throw Error("No terrain sectors");}
+    return group;
+  }
+  async function loadGiAtlas(name){
+    if(!name)return null;
+    const base=name.replace(/\.tga$/i,"")+".tga";
+    const file=TERRAIN_TILE_FILE_INDEX.find(n=>n.toLowerCase()===base.toLowerCase());
+    if(!file)throw Error("Tileset unavailable: "+name);
+    const buffer=await loadBinaryResource("resources/BHD/terrain_tiles/"+file);if(!buffer)throw Error("Cannot read tileset");
+    return decodeTGA(buffer,true);
+  }
+  function giTileCanvas(image,index,canvas=document.createElement("canvas")){
+    const cell=getMapTileAtlasCell(image,index);if(!cell)return null;
+    const size=MAP_TILE_TEXTURE_SIZE;canvas.width=canvas.height=size;
+    const ctx=canvas.getContext("2d"),data=ctx.createImageData(size,size);
+    for(let y=0;y<size;y++){const offset=((cell.y+y)*image.w+cell.x)*4;data.data.set(image.pixels.subarray(offset,offset+size*4),y*size*4);}
+    ctx.putImageData(data,0,0);return canvas;
+  }
+  function renderGiTiles(){
+    const p=giPreviewState(),grid=giPreviewEl("giTilePreviewGrid");grid.replaceChildren();
+    if(!p.atlas){giPreviewEl("giTileStatus").textContent="No tileset selected";return;}
+    const count=Math.min(256,Math.floor(p.atlas.w/MAP_TILE_TEXTURE_SIZE)*Math.floor(p.atlas.h/MAP_TILE_TEXTURE_SIZE));
+    const fragment=document.createDocumentFragment();
+    for(let i=0;i<count;i++){const c=giTileCanvas(p.atlas,i);if(!c)continue;c.title="Tile "+i;c.setAttribute("role","img");c.setAttribute("aria-label","Tile "+i);fragment.append(c);}
+    grid.append(fragment);giPreviewEl("giTileStatus").textContent=count+" tiles";
+  }
+  // Match the main viewport's height and delta textures, using isolated preview data.
+  function setGeneralInfoPreviewMode(mode){
+    if(!["C","H","D"].includes(mode))return;
+    const p=giPreviewState();p.mode=mode;
+    document.querySelectorAll("[data-gi-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.giMode===mode)));
+    const terrain=p.terrain;
+    if(!terrain)return;
+    const T=p.THREE,textures=terrain.userData.previewTextures,data=terrain.userData.previewData;
+    if(!textures[mode]){
+      const px=new Uint8Array(DEPTH_W*DEPTH_H*4),delta=mode==="D",factor=data.scale*2/MIS_POS_SCALE;
+      for(let sector=1;sector<=4;sector++){
+        const off=getSectorOffset(sector);
+        const h=(x,y)=>data.depth[(off.y+y)*DEPTH_W+off.x+x]*factor;
+        for(let y=0;y<SECTOR_SIZE;y++)for(let x=0;x<SECTOR_SIZE;x++){
+          const c=h(x,y),i=((off.y+y)*DEPTH_W+off.x+x)*4;
+          const v=delta?((Math.abs(h(Math.max(0,x-1),y)-c)>1e-9||Math.abs(h(Math.min(SECTOR_SIZE-1,x+1),y)-c)>1e-9||Math.abs(h(x,Math.max(0,y-1))-c)>1e-9||Math.abs(h(x,Math.min(SECTOR_SIZE-1,y+1))-c)>1e-9)?128:0):Math.max(0,Math.min(255,Math.round(c*2)));
+          px[i]=px[i+1]=px[i+2]=v;px[i+3]=255;
+        }
+      }
+      const tex=new T.DataTexture(px,DEPTH_W,DEPTH_H,T.RGBAFormat,T.UnsignedByteType);
+      tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
+      tex.minFilter=tex.magFilter=delta?T.NearestFilter:T.LinearFilter;tex.needsUpdate=true;textures[mode]=tex;
+    }
+    const material=terrain.children[0].material;material.map=textures[mode];material.needsUpdate=true;
+    renderGeneralInfoPreview();
+  }
+  async function refreshGeneralInfoPreview(){
+    if(!isGeneralInfoPreviewVisible())return;
+    const p=giPreviewState(),generation=++p.generation,terrain=giTerrain.value,atlas=giTiles.value;
+    const status=giPreviewEl("giPreviewStatus"),tileStatus=giPreviewEl("giTileStatus");
+    const current=()=>p.generation===generation&&state.sectionEditorOpen&&state.sectionKind==="general_information";
+    status.textContent="Loading terrain…";tileStatus.textContent="Loading tiles…";
+    disposeGiObject(p.terrain);p.terrain=null;p.atlas=null;p.target=null;p.terrainKey=p.atlasKey=null;
+    giPreviewEl("giTilePreviewGrid").replaceChildren();
+    if(p.renderer)p.renderer.clear();
+    const terrainTask=(async()=>{
+      try{
+        if(!terrain)throw Error("Select a terrain");
+        const [T,data]=await Promise.all([state.glb.THREE?Promise.resolve(state.glb.THREE):import(THREE_MODULE_URL),loadGiTerrainData(terrain)]);
+        if(!current())return;
+        p.THREE=T;
+        if(!p.renderer){p.renderer=new T.WebGLRenderer({canvas:giPreviewEl("giTerrainViewport"),antialias:true,alpha:false});p.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));p.renderer.outputColorSpace=T.SRGBColorSpace;}
+        p.scene=new T.Scene();p.scene.background=new T.Color(0x39464e);
+        p.terrain=buildGiTerrain(T,data);p.scene.add(p.terrain);
+        const bounds=new T.Box3().setFromObject(p.terrain),size=bounds.getSize(new T.Vector3());p.center=bounds.getCenter(new T.Vector3());
+        p.fitDistance=Math.max(size.x,size.y,size.z)*1.55;p.maxDistance=p.fitDistance*4;
+        p.camera=new T.PerspectiveCamera(50,1,.1,Math.max(1000,p.maxDistance*2));p.camera.up.set(0,0,1);p.target=p.center.clone();
+        p.terrainKey=terrain;status.textContent=terrain;setGeneralInfoPreviewMode(p.mode);resetGeneralInfoPreviewCamera();
+      }catch(err){if(current())status.textContent=err.message||String(err);}
+    })();
+    const tileTask=(async()=>{try{const image=await loadGiAtlas(atlas);if(!current())return;p.atlas=image;p.atlasKey=atlas;renderGiTiles();}catch(err){if(current())tileStatus.textContent=err.message||String(err);}})();
+    await Promise.all([terrainTask,tileTask]);
+  }
+
   function fillGeneralInfoEditor(sec){
     const generation = ++state.generalInfoLoadGeneration;
     const kv = sec?.kv || {};
@@ -5805,6 +6038,7 @@ end group
     applyEnvironmentFogToInputs();
     applyTerrainWaterToInput(generation);
     updateGeneralInfoEnables();
+    if(isGeneralInfoPreviewVisible()) refreshGeneralInfoPreview();
   }
 
   function quoteMisString(s){
@@ -8608,12 +8842,14 @@ end group
     }
 
     updateSectionEditorMode();
+    if(kind==="general_information") selectGeneralInfoTab("overview");
     sectionOverlay.classList.add("open");
     renderSectionList();
   }
 
   function closeSectionEditor(){
     closeEventRowEditor();
+    disposeGeneralInfoPreview();
     state.sectionEditorOpen = false;
     sectionOverlay.classList.remove("open");
   }
@@ -10978,6 +11214,12 @@ end group
   [giEnvironment, giFogDistEnabled, giFogColorEnabled].forEach(el => el.addEventListener("change", requestRender));
   [giFogLevel, giFogR, giFogG, giFogB].forEach(el => el.addEventListener("input", requestRender));
   giTerrain.addEventListener("change", applyTerrainWaterToInput);
+  giTerrain.addEventListener("change", refreshGeneralInfoPreview);
+  giTiles.addEventListener("change", refreshGeneralInfoPreview);
+  document.querySelectorAll("[data-gi-tab]").forEach(button=>button.addEventListener("click",()=>selectGeneralInfoTab(button.dataset.giTab)));
+  document.querySelectorAll("[data-gi-mode]").forEach(b=>b.addEventListener("click",()=>setGeneralInfoPreviewMode(b.dataset.giMode)));
+  document.getElementById("giPreviewReset").addEventListener("click",()=>resetGeneralInfoPreviewCamera());
+  initGeneralInfoPreviewControls();
   giWaterEnabled.addEventListener("change", applyTerrainWaterToInput);
   groupSelectMembersBtn?.addEventListener("click", selectAllGroupMembers);
   groupSaveAsTextBtn?.addEventListener("click", saveGroupsAsTextFile);
