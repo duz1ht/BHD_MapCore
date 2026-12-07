@@ -1453,14 +1453,14 @@
     #sectionWindow[data-section-mode="briefing"] #sectionBody{ grid-template-columns:1fr; height:100%; }
     #sectionWindow[data-section-mode="briefing"] #sectionEditor{ grid-template-rows:1fr; }
     #sectionWindow[data-section-mode="briefing"] #briefingEditor{ display:grid; }
-    #sectionWindow[data-section-mode="general_information"]{ width:min(1240px,100%); max-height:min(760px,100%); }
+    #sectionWindow[data-section-mode="general_information"]{ width:min(1240px,100%); height:min(760px,100%); max-height:min(760px,100%); grid-template-rows:auto minmax(0,1fr); }
     #sectionWindow[data-section-mode="general_information"] #sectionTopControls,
     #sectionWindow[data-section-mode="general_information"] #sectionList,
     #sectionWindow[data-section-mode="general_information"] #sectionMeta,
     #sectionWindow[data-section-mode="general_information"] #sectionHint,
     #sectionWindow[data-section-mode="general_information"] #sectionText{ display:none; }
-    #sectionWindow[data-section-mode="general_information"] #sectionBody{ grid-template-columns:1fr; height:auto; }
-    #sectionWindow[data-section-mode="general_information"] #sectionEditor{ grid-template-rows:1fr auto; }
+    #sectionWindow[data-section-mode="general_information"] #sectionBody{ grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); height:100%; }
+    #sectionWindow[data-section-mode="general_information"] #sectionEditor{ grid-template-rows:minmax(0,1fr); }
     #sectionWindow[data-section-mode="general_information"] #sectionActions{ display:none; }
     #sectionWindow[data-section-mode="layer"] #sectionKindSelect,
     #sectionWindow[data-section-mode="layer"] #sectionSearch,
@@ -1634,16 +1634,18 @@
     .layerField input{ width:100%; }
     #layerActions{ display:flex; justify-content:flex-end; }
     #generalInfoEditor{ display:none; font-size:12px; }
-    #sectionWindow[data-section-mode="general_information"] #generalInfoEditor{ display:block; }
+    #sectionWindow[data-section-mode="general_information"] #generalInfoEditor{ display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; }
     .giTabs{display:flex;gap:4px;border-bottom:1px solid var(--line-strong);margin-bottom:12px}
     .giTabs button{flex:1;min-height:32px;border-bottom:2px solid transparent}
     .giTabs button[aria-selected="true"]{background:var(--surface-soft);border-bottom-color:#8fa674;font-weight:700}
     #generalInfoEditor [hidden]{display:none!important}
+    #generalInfoEditor > [data-gi-panel]{min-height:0;overflow:auto;align-content:start}
     .giOverviewLayout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,1fr);gap:12px;align-items:start}
     .giEnvironmentLayout{display:grid;grid-template-columns:minmax(290px,1fr) minmax(0,1.8fr);gap:12px;align-items:start}
     .giEnvironmentSettings{display:grid;gap:8px;align-content:start}
     .giGroupTitle{margin-bottom:6px}
-    .giEnvironmentSettings .giBox > .giRow:last-child{margin-bottom:0}
+    .giOverviewLayout .giSettings > .giBox{margin-top:8px}
+    .giOverviewLayout .giBox > .giRow:last-child,.giEnvironmentSettings .giBox > .giRow:last-child{margin-bottom:0}
     .giGameplayLayout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(280px,1.5fr);gap:12px}
     .giPreviewColumn,.giSettings{min-width:0}
     .giPreviewHeading{display:flex;align-items:center;gap:8px;margin-bottom:5px}
@@ -1994,6 +1996,18 @@
                     <div class="giRow"><label>Mission Name</label><input id="giMissionName" /></div>
                     <div class="giRow"><label>Mission Designer</label><input id="giDesigner" /></div>
                     <div class="giRow" style="margin-top:6px;"><label>Starting Spin-map Zoom</label><input id="giMapZoom" type="range" min="0" max="1" step="0.01" /></div>
+                    <div class="giBox">
+                      <div class="giGroupTitle"><b>Player Appearance</b></div>
+                      <div class="giRow"><label>Player Type</label><select id="giPlayerType"></select></div>
+                      <div class="giRow" style="margin-top:8px;"><label>Player Camo Type</label><select id="giTerrainType"></select></div>
+                    </div>
+                    <div class="giBox">
+                      <div class="giGroupTitle"><b>Night Vision</b></div>
+                      <div class="giFlags">
+                        <label><input type="checkbox" id="giNvgAvailable" /> Night Vision Goggles Available</label>
+                        <label><input type="checkbox" id="giNvgStartOn" /> Start with NVG Turned On</label>
+                      </div>
+                    </div>
                   </div>
                   <div class="giBox giMapTypes">
                   <div><b>Map Types</b></div>
@@ -2015,18 +2029,6 @@
                       <div class="giRow"><label>Mission Terrain</label><select id="giTerrain"></select></div>
                       <div class="giRow"><label>Mission Tiles</label><select id="giTiles"></select></div>
                       <div class="giFlags"><label><input type="checkbox" id="giRotate180" /> Rotate Map 180 degrees</label></div>
-                    </div>
-                    <div class="giBox">
-                      <div class="giGroupTitle"><b>Player Appearance</b></div>
-                      <div class="giRow"><label>Player Type</label><select id="giPlayerType"></select></div>
-                      <div class="giRow" style="margin-top:8px;"><label>Player Camo Type</label><select id="giTerrainType"></select></div>
-                    </div>
-                    <div class="giBox">
-                      <div class="giGroupTitle"><b>Night Vision</b></div>
-                      <div class="giFlags">
-                        <label><input type="checkbox" id="giNvgAvailable" /> Night Vision Goggles Available</label>
-                        <label><input type="checkbox" id="giNvgStartOn" /> Start with NVG Turned On</label>
-                      </div>
                     </div>
                     <div class="giBox">
                     <div><b>Mission Overrides</b></div>
