@@ -203,6 +203,15 @@
       align-items:center;
       gap:6px;
     }
+    .globalSettingsActions{margin-left:auto;display:flex;align-items:center;flex-shrink:0}
+    #editorSettingsPanel{
+      position:absolute;top:calc(100% + 4px);right:10px;z-index:50;
+      width:240px;max-width:calc(100vw - 20px);display:none;
+      background:var(--panel);border:1px solid var(--line-strong);
+      border-radius:var(--radius-md);box-shadow:var(--shadow-md);
+      padding:10px;font-size:12px;
+    }
+    #editorSettingsPanel.open{display:block}
     .globalModeBtn{
       width:30px;
       height:30px;
@@ -1444,14 +1453,14 @@
     #sectionWindow[data-section-mode="briefing"] #sectionBody{ grid-template-columns:1fr; height:100%; }
     #sectionWindow[data-section-mode="briefing"] #sectionEditor{ grid-template-rows:1fr; }
     #sectionWindow[data-section-mode="briefing"] #briefingEditor{ display:grid; }
-    #sectionWindow[data-section-mode="general_information"]{ width:min(1240px,100%); max-height:min(760px,100%); }
+    #sectionWindow[data-section-mode="general_information"]{ width:min(1240px,100%); height:min(760px,100%); max-height:min(760px,100%); grid-template-rows:auto minmax(0,1fr); }
     #sectionWindow[data-section-mode="general_information"] #sectionTopControls,
     #sectionWindow[data-section-mode="general_information"] #sectionList,
     #sectionWindow[data-section-mode="general_information"] #sectionMeta,
     #sectionWindow[data-section-mode="general_information"] #sectionHint,
     #sectionWindow[data-section-mode="general_information"] #sectionText{ display:none; }
-    #sectionWindow[data-section-mode="general_information"] #sectionBody{ grid-template-columns:1fr; height:auto; }
-    #sectionWindow[data-section-mode="general_information"] #sectionEditor{ grid-template-rows:1fr auto; }
+    #sectionWindow[data-section-mode="general_information"] #sectionBody{ grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); height:100%; }
+    #sectionWindow[data-section-mode="general_information"] #sectionEditor{ grid-template-rows:minmax(0,1fr); }
     #sectionWindow[data-section-mode="general_information"] #sectionActions{ display:none; }
     #sectionWindow[data-section-mode="layer"] #sectionKindSelect,
     #sectionWindow[data-section-mode="layer"] #sectionSearch,
@@ -1625,8 +1634,31 @@
     .layerField input{ width:100%; }
     #layerActions{ display:flex; justify-content:flex-end; }
     #generalInfoEditor{ display:none; font-size:12px; }
-    #sectionWindow[data-section-mode="general_information"] #generalInfoEditor{ display:block; }
-    .giLayout{ display:grid; grid-template-columns: 1fr 1.55fr 1fr; gap:10px; }
+    #sectionWindow[data-section-mode="general_information"] #generalInfoEditor{ display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; }
+    .giTabs{display:flex;gap:4px;border-bottom:1px solid var(--line-strong);margin-bottom:12px}
+    .giTabs button{flex:1;min-height:32px;border-bottom:2px solid transparent}
+    .giTabs button[aria-selected="true"]{background:var(--surface-soft);border-bottom-color:#8fa674;font-weight:700}
+    #generalInfoEditor [hidden]{display:none!important}
+    #generalInfoEditor > [data-gi-panel]{min-height:0;overflow:auto;align-content:start}
+    .giOverviewLayout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,1fr);gap:12px;align-items:start}
+    .giEnvironmentLayout{display:grid;grid-template-columns:minmax(290px,1fr) minmax(0,1.8fr);gap:12px;align-items:start}
+    .giEnvironmentSettings{display:grid;gap:8px;align-content:start}
+    .giGroupTitle{margin-bottom:6px}
+    .giOverviewLayout .giSettings > .giBox{margin-top:8px}
+    .giOverviewLayout .giBox > .giRow:last-child,.giEnvironmentSettings .giBox > .giRow:last-child{margin-bottom:0}
+    .giGameplayLayout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(280px,1.5fr);gap:12px}
+    .giPreviewColumn,.giSettings{min-width:0}
+    .giPreviewHeading{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+    .giPreviewHeading span{flex:1;color:var(--text-subtle);font-size:11px;overflow-wrap:anywhere}
+    #giTerrainViewport{display:block;width:100%;height:clamp(180px,32vh,300px);background:#283137;border:1px solid var(--line-strong);touch-action:none;cursor:grab}
+    .giPreviewHint{color:var(--text-subtle);font-size:11px;margin:5px 0 10px}
+    .giPreviewModes{display:flex;gap:2px;flex-shrink:0}
+    .giPreviewModes button{min-width:25px;padding:3px 6px}
+    .giPreviewModes button[aria-pressed="true"]{background:var(--surface-soft);box-shadow:inset 0 -2px #8fa674;font-weight:700}
+    #giTilePreviewGrid{--gi-tile-size:44px;--gi-tile-gap:3px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--gi-tile-size),1fr));grid-auto-rows:var(--gi-tile-size);gap:var(--gi-tile-gap);max-height:calc(5 * var(--gi-tile-size) + 4 * var(--gi-tile-gap) + 10px);overflow:auto;padding:4px;border:1px solid var(--line-strong);background:var(--surface-soft);box-sizing:border-box;scrollbar-gutter:stable}
+    #giTilePreviewGrid canvas{display:block;width:var(--gi-tile-size);height:var(--gi-tile-size);justify-self:center;image-rendering:auto;background:repeating-conic-gradient(#777 0% 25%,#999 0% 50%) 0 0/12px 12px}
+    #generalInfoEditor .giActions{justify-content:flex-end;border-top:1px solid var(--line);padding-top:8px}
+    @media(max-width:680px){.giOverviewLayout,.giEnvironmentLayout,.giGameplayLayout{grid-template-columns:1fr}}
     .giBox{ border:1px solid var(--line-strong); padding:6px; background:var(--surface-soft); }
     .giRow{ margin-bottom:6px; }
     .giRow label{ display:block; margin-bottom:2px; }
@@ -1650,6 +1682,32 @@
         <button id="insertModeBtn" class="globalModeBtn" type="button" title="Insert Mode (I)" aria-label="Insert Mode" aria-keyshortcuts="I" aria-pressed="false"><img src="resources/BHD/editor_icons/insert_mode.svg" alt="" /></button>
         <button id="tileEditModeBtn" class="globalModeBtn" type="button" title="Tile Edit Mode" aria-label="Tile Edit Mode" aria-pressed="false"><img src="resources/BHD/editor_icons/tile_edit_mode.svg" alt="" /></button>
       </div>
+      <div class="globalSettingsActions">
+        <button id="editorSettingsBtn" class="globalModeBtn" type="button" title="Editor Settings" aria-label="Editor Settings" aria-haspopup="true" aria-expanded="false" aria-controls="editorSettingsPanel"><img src="resources/BHD/editor_icons/settings.svg" alt="" /></button>
+      </div>
+    </div>
+    <div id="editorSettingsPanel" aria-hidden="true">
+        <section class="floatingPanelSection">
+          <div class="floatingPanelTitle">Rendering Backend</div>
+          <select id="graphicsBackendPreference" aria-label="Rendering Backend" style="width:100%">
+            <option value="automatic">Automatic (Recommended)</option>
+            <option value="webgl2">WebGL 2</option>
+            <option value="webgpu">WebGPU (Experimental)</option>
+          </select>
+          <div id="graphicsBackendInfo" style="font-size:11px;margin-top:4px;color:var(--text-subtle)" role="status"></div>
+          <div style="font-size:11px;margin-top:4px;color:var(--text-subtle)">Automatic uses WebGL 2 (benchmark recommended). WebGPU remains experimental. Save your map before reloading to change the preference.</div>
+        </section>
+        <section class="floatingPanelSection">
+          <div class="floatingPanelTitle">3DI Texture Quality</div>
+          <select id="nativeTextureQuality" aria-label="3DI Texture Quality" style="width:100%">
+            <option value="low">Low (1x)</option>
+            <option value="medium">Medium (4x)</option>
+            <option value="high">High (8x)</option>
+            <option value="ultra" selected>Ultra (16x)</option>
+            <option value="sharp">Sharp (16x + detail)</option>
+          </select>
+          <div id="nativeTextureQualityInfo" style="font-size:11px;margin-top:4px;color:var(--text-subtle)"></div>
+        </section>
     </div>
   </div>
 
@@ -1731,6 +1789,7 @@
         <button id="viewModeBtn" type="button" class="modeBtn iconBtn" aria-haspopup="true" aria-expanded="false" aria-label="Draw Mode" title="Draw Mode"><img class="toolbarIcon" src="resources/BHD/editor_icons/draw_mode.svg" alt="" /></button>
         <div id="viewportStatus">
           <div id="fpsCounter">0 FPS</div>
+          <div id="graphicsExperimentalNotice" hidden style="font-size:10px;color:#fff;background:#815b1f;padding:2px 5px;border-radius:3px;pointer-events:none">WebGPU experimental</div>
           <div id="kothZoneStatus" aria-live="polite"></div>
         </div>
       </div>
@@ -1927,60 +1986,87 @@
                 <div id="groupMembersList"></div>
               </div>
               <div id="generalInfoEditor">
-                <div class="giLayout">
-                  <div>
+                <div class="giTabs" role="tablist" aria-label="General Information">
+                  <button type="button" role="tab" data-gi-tab="overview" aria-controls="giOverview">Overview</button>
+                  <button type="button" role="tab" data-gi-tab="environment" aria-controls="giEnvironmentPanel">Environment</button>
+                  <button type="button" role="tab" data-gi-tab="gameplay" aria-controls="giGameplay">Gameplay</button>
+                </div>
+                <div id="giOverview" data-gi-panel="overview" role="tabpanel" class="giOverviewLayout">
+                  <div class="giSettings">
                     <div class="giRow"><label>Mission Name</label><input id="giMissionName" /></div>
                     <div class="giRow"><label>Mission Designer</label><input id="giDesigner" /></div>
-                    <div class="giRow"><label>Mission Terrain</label><select id="giTerrain"></select></div>
-                    <div class="giRow"><label>Mission Tiles</label><select id="giTiles"></select></div>
-                    <div class="giRow"><label>Player Type</label><select id="giPlayerType"></select></div>
-                    <div class="giBox giMapTypes">
-                      <div><b>Map Types</b></div>
-                      <label><input type="checkbox" id="giMapCoop" /> Cooperative</label>
-                      <label><input type="checkbox" id="giMapDeathmatch" /> Deathmatch</label>
-                      <label><input type="checkbox" id="giMapTeamDeathmatch" /> Team Deathmatch</label>
-                      <label><input type="checkbox" id="giMapKoth" /> King of the Hill</label>
-                      <label><input type="checkbox" id="giMapTeamKoth" /> Team King of the Hill</label>
-                      <label><input type="checkbox" id="giMapCtf" /> Capture the Flag</label>
-                      <label><input type="checkbox" id="giMapFlagball" /> Flagball</label>
-                      <label><input type="checkbox" id="giMapSearchDestroy" /> Search & Destroy</label>
-                      <label><input type="checkbox" id="giMapAttackDefend" /> Attack & Defend</label>
-                    </div>
                     <div class="giRow" style="margin-top:6px;"><label>Starting Spin-map Zoom</label><input id="giMapZoom" type="range" min="0" max="1" step="0.01" /></div>
-                    <div class="giInline"><label>Bonus Expiration</label><input id="giBonusExpiration" type="number" /></div>
-                    <div class="giInline"><label>Max Saved Games</label><input id="giMaxSaves" type="number" /></div>
-                    <div class="giActions"><button id="giCancelBtn" type="button">Cancel</button><button id="giOkBtn" type="button">OK</button></div>
-                  </div>
-                  <div>
                     <div class="giBox">
-                      <div><b>Win Conditions</b></div>
-                      <div class="giCondHead"><span>Critical</span><span></span><span>Score</span></div>
-                      <div id="giWinRows"></div>
+                      <div class="giGroupTitle"><b>Player Appearance</b></div>
+                      <div class="giRow"><label>Player Type</label><select id="giPlayerType"></select></div>
+                      <div class="giRow" style="margin-top:8px;"><label>Player Camo Type</label><select id="giTerrainType"></select></div>
                     </div>
-                    <div class="giBox" style="margin-top:8px;">
-                      <div><b>Lose Conditions</b></div>
-                      <div class="giCondHead"><span>Critical</span><span></span><span>Score</span></div>
-                      <div id="giLoseRows"></div>
-                    </div>
-                  </div>
-                  <div>
                     <div class="giBox">
-                      <div><b>Mission Overrides</b></div>
-                      <div class="giInline"><label><input type="checkbox" id="giWaterEnabled" /> Water Level (x0.5 m)</label><input id="giWaterLevel" type="number" step="0.5" /></div>
-                      <div class="giInline"><label><input type="checkbox" id="giFogDistEnabled" /> Fog Distance (m)</label><input id="giFogLevel" type="number" min="0" step="any" /></div>
-                      <div class="giInline3"><label><input type="checkbox" id="giFogColorEnabled" /> Fog Color</label><input id="giFogR" type="number" min="0" max="255" /><input id="giFogG" type="number" min="0" max="255" /><input id="giFogB" type="number" min="0" max="255" /></div>
-                      <div class="giInline"><label>Wind Speed (kph)</label><input id="giWindSpeed" type="number" /></div>
-                      <div class="giInline"><label>Wind Direction</label><input id="giWindDirection" type="number" /></div>
-                      <div class="giRow"><label>Enviroment File:</label><select id="giEnvironment"></select></div>
+                      <div class="giGroupTitle"><b>Night Vision</b></div>
                       <div class="giFlags">
                         <label><input type="checkbox" id="giNvgAvailable" /> Night Vision Goggles Available</label>
                         <label><input type="checkbox" id="giNvgStartOn" /> Start with NVG Turned On</label>
                       </div>
                     </div>
-                    <div class="giRow" style="margin-top:8px;"><label>Player Camo Type</label><select id="giTerrainType"></select></div>
-                    <div class="giFlags"><label><input type="checkbox" id="giRotate180" /> Rotate Map 180 degrees</label></div>
+                  </div>
+                  <div class="giBox giMapTypes">
+                  <div><b>Map Types</b></div>
+                  <label><input type="checkbox" id="giMapCoop" /> Cooperative</label>
+                  <label><input type="checkbox" id="giMapDeathmatch" /> Deathmatch</label>
+                  <label><input type="checkbox" id="giMapTeamDeathmatch" /> Team Deathmatch</label>
+                  <label><input type="checkbox" id="giMapKoth" /> King of the Hill</label>
+                  <label><input type="checkbox" id="giMapTeamKoth" /> Team King of the Hill</label>
+                  <label><input type="checkbox" id="giMapCtf" /> Capture the Flag</label>
+                  <label><input type="checkbox" id="giMapFlagball" /> Flagball</label>
+                  <label><input type="checkbox" id="giMapSearchDestroy" /> Search & Destroy</label>
+                  <label><input type="checkbox" id="giMapAttackDefend" /> Attack & Defend</label>
                   </div>
                 </div>
+                <div id="giEnvironmentPanel" data-gi-panel="environment" role="tabpanel" class="giEnvironmentLayout" hidden>
+                  <div class="giSettings giEnvironmentSettings">
+                    <div class="giBox">
+                      <div class="giGroupTitle"><b>Terrain &amp; Tiles</b></div>
+                      <div class="giRow"><label>Mission Terrain</label><select id="giTerrain"></select></div>
+                      <div class="giRow"><label>Mission Tiles</label><select id="giTiles"></select></div>
+                      <div class="giFlags"><label><input type="checkbox" id="giRotate180" /> Rotate Map 180 degrees</label></div>
+                    </div>
+                    <div class="giBox">
+                    <div><b>Mission Overrides</b></div>
+                    <div class="giInline"><label><input type="checkbox" id="giWaterEnabled" /> Water Level (x0.5 m)</label><input id="giWaterLevel" type="number" step="0.5" /></div>
+                    <div class="giInline"><label><input type="checkbox" id="giFogDistEnabled" /> Fog Distance (m)</label><input id="giFogLevel" type="number" min="0" step="any" /></div>
+                    <div class="giInline3"><label><input type="checkbox" id="giFogColorEnabled" /> Fog Color</label><input id="giFogR" type="number" min="0" max="255" /><input id="giFogG" type="number" min="0" max="255" /><input id="giFogB" type="number" min="0" max="255" /></div>
+                    <div class="giInline"><label>Wind Speed (kph)</label><input id="giWindSpeed" type="number" /></div>
+                    <div class="giInline"><label>Wind Direction</label><input id="giWindDirection" type="number" /></div>
+                    <div class="giRow"><label>Environment File:</label><select id="giEnvironment"></select></div>
+                    </div>
+                  </div>
+                  <div class="giPreviewColumn">
+                  <div class="giPreviewHeading"><b>Terrain Preview</b><span id="giPreviewStatus" role="status"></span><div class="giPreviewModes" role="group" aria-label="Terrain visualization"><button type="button" data-gi-mode="C" title="Colormap" aria-label="Colormap" aria-pressed="true">C</button><button type="button" data-gi-mode="H" title="Heightmap" aria-label="Heightmap" aria-pressed="false">H</button><button type="button" data-gi-mode="D" title="Delta" aria-label="Delta" aria-pressed="false">D</button></div><button id="giPreviewReset" type="button">Reset view</button></div>
+                  <canvas id="giTerrainViewport" aria-label="Interactive terrain preview"></canvas>
+                  <div class="giPreviewHint">Drag to orbit · Shift + drag to pan · Scroll to zoom</div>
+                  <div class="giPreviewHeading"><b>Tileset Preview</b><span id="giTileStatus" role="status"></span></div>
+                  <div id="giTilePreviewGrid" aria-label="Available tiles"></div>
+                  </div>
+                </div>
+                <div id="giGameplay" data-gi-panel="gameplay" role="tabpanel" class="giGameplayLayout" hidden>
+                  <div class="giSettings">
+                    <div class="giInline"><label>Bonus Expiration</label><input id="giBonusExpiration" type="number" /></div>
+                    <div class="giInline"><label>Max Saved Games</label><input id="giMaxSaves" type="number" /></div>
+                  </div>
+                  <div>
+                    <div class="giBox">
+                    <div><b>Win Conditions</b></div>
+                    <div class="giCondHead"><span>Critical</span><span></span><span>Score</span></div>
+                    <div id="giWinRows"></div>
+                    </div>
+                    <div class="giBox" style="margin-top:8px;">
+                    <div><b>Lose Conditions</b></div>
+                    <div class="giCondHead"><span>Critical</span><span></span><span>Score</span></div>
+                    <div id="giLoseRows"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="giActions"><button id="giCancelBtn" type="button">Cancel</button><button id="giOkBtn" type="button">OK</button></div>
               </div>
               <div id="briefingEditor">
                 <div class="inlineLabel">Briefing</div>
@@ -2460,6 +2546,10 @@
   </div>
 
 <script src="resources/BHD/items_lists/itemsDef.js"></script>
+<script src="resources/BHD/native/catalog.js"></script>
+<script src="resources/BHD/native/native-parser.js"></script>
+<script src="resources/BHD/native/native-loader.js"></script>
+<script src="resources/BHD/native/renderer-backend.js"></script>
 
 <script>
   const DEFAULT_NEW_MAP_MIS = `begin general_information
@@ -2686,7 +2776,7 @@ end group
     insertPreviewWorld: null,
     insertPreviewSamples: [],
     insertPreviewPoints: [],
-    insertGlbPreview: { renderer: null, scene: null, camera: null, object: null, revision: 0 },
+    insertGlbPreview: { backend: null, renderer: null, scene: null, camera: null, object: null, revision: 0, initPromise:null, fallback:false },
     gizmoDrag: null,
     gizmoVisual: null,
     gizmoAxisScreenDirs: null,
@@ -2861,6 +2951,7 @@ end group
     glb: {
       THREE: null,
       GLTFLoader: null,
+      backend: null,
       renderer: null,
       scene: null,
       camera: null,
@@ -2889,8 +2980,6 @@ end group
       activeLodLevels: [0, 1],
       lodConfigLogged: false,
       viewMode: "default",
-      scratchProjectionMatrix: null,
-      scratchViewMatrix: null,
       raycaster: null,
       pointerNdc: null,
       gizmoScene: null,
@@ -2965,6 +3054,12 @@ end group
     return state.renderBackend;
   };
   window.DZMapEditor.getRenderBackend = () => state.renderBackend;
+  // Graphics API is separate from the legacy layer-ownership setting.
+  window.DZMapEditor.getGraphicsBackend = () => state.glb.backend?.kind || null;
+  window.DZMapEditor.getGraphicsDiagnostics = () => {
+    const d=state.glb.backend?.diagnostics();
+    return d?{...d,preference:graphicsPreference,recommended:BHDRendererBackend.recommendedBackend,recovering:!!graphicsRecovery,failure:graphicsFailure,contextLost:graphicsContextLost}:null;
+  };
 
   // UI refs
   const fileMisEl = document.getElementById("fileMis");
@@ -3154,7 +3249,7 @@ end group
   const insertCategories = document.getElementById("insertCategories");
   const insertItemSearch = document.getElementById("insertItemSearch");
   const insertItemList = document.getElementById("insertItemList");
-  const insertGlbPreviewCanvas = document.getElementById("insertGlbPreview");
+  let insertGlbPreviewCanvas = document.getElementById("insertGlbPreview");
   const insertGlbPreviewStatus = document.getElementById("insertGlbPreviewStatus");
   const insertUsageCount = document.getElementById("insertUsageCount");
   const insertRandomFacing = document.getElementById("insertRandomFacing");
@@ -4770,6 +4865,7 @@ end group
   function insertGraphicAvailability(def){
     const filename = insertGraphicFilename(def);
     if (!filename) return "missing";
+    if (BHDNativeLoader.entryFor(def?.graphic)) return "available";
     if (state.availableGlbFiles instanceof Set){
       return state.availableGlbFiles.has(filename) ? "available" : "missing";
     }
@@ -4780,7 +4876,7 @@ end group
     if (!state.editorFolderHandle) return null;
     try{
       let dir = state.editorFolderHandle;
-      for (const part of ["resources", "BHD", "3d_items"]) dir = await dir.getDirectoryHandle(part);
+      for (const part of ["resources", "BHD", "3d_items", "glb"]) dir = await dir.getDirectoryHandle(part);
       const files = new Set();
       for await (const [fileName, handle] of dir.entries()){
         if (handle.kind === "file" && /\.glb$/i.test(fileName)) files.add(fileName.toLowerCase());
@@ -4800,16 +4896,16 @@ end group
     const usageCount = buildInsertDefinitionUsageCounts().get(String(def.id)) || 0;
     option.classList.toggle("missingGraphic", availability === "missing");
     option.classList.toggle("glbUnknown", availability === "unknown" || availability === "checking");
-    const label = availability === "missing" ? "GLB missing" : availability === "available" ? "GLB available" : "Checking GLB";
+    const label = availability === "missing" ? "Model missing" : availability === "available" ? (BHDNativeLoader.entryFor(def?.graphic) ? "3DI available" : "GLB available") : "Checking model";
     option.title = `${label} · ${usageCount ? `${usageCount} instance${usageCount === 1 ? "" : "s"} in the map` : "Not used in the map"}`;
   }
 
   function queueHttpGlbCheck(def){
     if (state.isLocalRuntime) return;
     const filename = insertGraphicFilename(def);
-    if (!filename || state.glbAvailability.has(filename)) return;
+    if (!filename || BHDNativeLoader.entryFor(def?.graphic) || state.glbAvailability.has(filename)) return;
     const graphic = String(def?.graphic || "").trim();
-    const requestFilename = graphic.toLowerCase().endsWith(".glb") ? graphic : `${graphic}.glb`;
+    const requestFilename = BHDNativeLoader.fallbackFor(graphic) || (graphic.toLowerCase().endsWith(".glb") ? graphic : `${graphic}.glb`);
     state.glbAvailability.set(filename, "checking");
     state.glbCheckQueue.push({ filename, requestFilename, def });
     runHttpGlbChecks();
@@ -4824,7 +4920,7 @@ end group
       const { filename, requestFilename, def } = state.glbCheckQueue.shift();
       state.glbChecksActive += 1;
       (async () => {
-        const url = `resources/BHD/3d_items/${requestFilename.split("/").map(encodeURIComponent).join("/")}`;
+        const url = `resources/BHD/3d_items/glb/${requestFilename.split("/").map(encodeURIComponent).join("/")}`;
         let available = false;
         try{
           let response = await fetch(url, { method: "HEAD" });
@@ -4916,6 +5012,43 @@ end group
     renderInsertGlbPreview();
   }
 
+  async function ensureInsertPreviewBackend(preview){
+    if(preview.backend)return true;
+    if(!preview.initPromise){
+      preview.initPromise=(async()=>{
+        const preferred=state.glb.backend?.kind||"webgl2";
+        const pixelRatio=Math.min(2,window.devicePixelRatio||1);
+        let created;
+        try{
+          created=await BHDRendererBackend.create({canvas:insertGlbPreviewCanvas,profile:"itemPreview",kind:preferred,pixelRatio,onFailure:message=>{
+            insertGlbPreviewStatus.textContent=message;addLog("[insert_preview] "+message);
+          }});
+        }catch(err){
+          if(preferred!=="webgpu")throw err;
+          // A canvas that has acquired a WebGPU context cannot be reused for WebGL.
+          const replacement=insertGlbPreviewCanvas.cloneNode(false);
+          insertGlbPreviewCanvas.replaceWith(replacement);insertGlbPreviewCanvas=replacement;
+          created=await BHDRendererBackend.create({canvas:replacement,profile:"itemPreview",pixelRatio});
+          preview.fallback=true;addLog("[insert_preview] WebGPU unavailable; using WebGL 2: "+err.message);
+        }
+        preview.backend=created.backend;preview.renderer=created.backend.renderer;
+        const THREE=created.THREE;
+        preview.scene=new THREE.Scene();
+        preview.scene.add(new THREE.HemisphereLight(0xffffff,0x425166,1.35*LEGACY_EDITOR_LIGHT_SCALE));
+        preview.scene.add(new THREE.AmbientLight(0xffffff,0.35*LEGACY_EDITOR_LIGHT_SCALE));
+        const light=new THREE.DirectionalLight(0xffffff,1.4*LEGACY_EDITOR_LIGHT_SCALE);
+        light.position.set(3,-4,6);preview.scene.add(light);
+        preview.camera=new THREE.PerspectiveCamera(42,1,.01,10000);preview.camera.up.set(0,0,1);
+        return true;
+      })().finally(()=>{preview.initPromise=null;});
+    }
+    return preview.initPromise;
+  }
+  function releaseInsertPreviewObject(preview){
+    if(!preview.object)return;
+    preview.scene?.remove(preview.object);
+    disposeGlbInstanceMaterials(preview.object);preview.object=null;
+  }
   async function renderInsertGlbPreview(){
     const preview = state.insertGlbPreview;
     const revision = ++preview.revision;
@@ -4924,45 +5057,33 @@ end group
     if (!def){
       insertGlbPreviewStatus.textContent = "No item selected.";
       if (preview.object) preview.object.visible = false;
-      if (preview.renderer && preview.scene && preview.camera) preview.renderer.render(preview.scene, preview.camera);
+      if (preview.renderer && preview.scene && preview.camera) preview.backend.renderPreview(preview.scene, preview.camera);
       return;
     }
     if (!graphic){
-      insertGlbPreviewStatus.textContent = "This item has no GLB graphic.";
+      insertGlbPreviewStatus.textContent = "This item has no 3D graphic.";
       if (preview.object) preview.object.visible = false;
-      if (preview.renderer && preview.scene && preview.camera) preview.renderer.render(preview.scene, preview.camera);
+      if (preview.renderer && preview.scene && preview.camera) preview.backend.renderPreview(preview.scene, preview.camera);
       return;
     }
     if (insertGraphicIsMissing(def)){
-      insertGlbPreviewStatus.textContent = graphic ? `${graphic}.glb — file not found` : "File not found.";
+      insertGlbPreviewStatus.textContent = graphic ? `${graphic} - model not found` : "File not found.";
       if (preview.object) preview.object.visible = false;
-      if (preview.renderer && preview.scene && preview.camera) preview.renderer.render(preview.scene, preview.camera);
+      if (preview.renderer && preview.scene && preview.camera) preview.backend.renderPreview(preview.scene, preview.camera);
       return;
     }
-    insertGlbPreviewStatus.textContent = `Loading ${graphic}.glb...`;
+    insertGlbPreviewStatus.textContent = `Loading ${graphic}...`;
     if (!await ensureGlbRendererReady() || revision !== preview.revision){
       if (revision === preview.revision) insertGlbPreviewStatus.textContent = "3D preview unavailable.";
       return;
     }
     const { THREE } = state.glb;
-    if (!preview.renderer){
-      preview.renderer = new THREE.WebGLRenderer({ canvas: insertGlbPreviewCanvas, antialias: true, alpha: true });
-      preview.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-      preview.renderer.outputColorSpace = THREE.SRGBColorSpace;
-      preview.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      preview.renderer.toneMappingExposure = 1.15;
-      preview.scene = new THREE.Scene();
-      preview.scene.add(new THREE.HemisphereLight(0xffffff, 0x425166, 1.35));
-      preview.scene.add(new THREE.AmbientLight(0xffffff, 0.35));
-      const light = new THREE.DirectionalLight(0xffffff, 1.4);
-      light.position.set(3, -4, 6);
-      preview.scene.add(light);
-      preview.camera = new THREE.PerspectiveCamera(42, 1, 0.01, 10000);
-      preview.camera.up.set(0, 0, 1);
-    }
+    try{await ensureInsertPreviewBackend(preview);}
+    catch(err){if(revision===preview.revision)insertGlbPreviewStatus.textContent="3D preview unavailable: "+err.message;return;}
+    if(revision!==preview.revision)return;
     const template = await loadGraphicTemplate(graphic);
     if (revision !== preview.revision || !template) return;
-    if (preview.object) preview.scene.remove(preview.object);
+    releaseInsertPreviewObject(preview);
     preview.object = template.clone(true);
     cloneGlbMaterials(preview.object);
     applySolidTintToGlbObject(preview.object, def.tint, getDefinitionTintOpacity(def));
@@ -4998,13 +5119,16 @@ end group
     preview.camera.far = distance * 20;
     preview.camera.lookAt(0, 0, 0);
     preview.camera.updateProjectionMatrix();
-    preview.renderer.setSize(width, height, false);
-    preview.renderer.render(preview.scene, preview.camera);
-    insertGlbPreviewStatus.textContent = `${graphic}.glb`;
+    preview.backend.resize(width,height);
+    updateNativeObjectLighting();
+    preview.backend.renderPreview(preview.scene, preview.camera);
+    const label=template.userData.nativeFile || (template.userData.source==="glb" ? `${graphic}.glb` : `${graphic} - model unavailable`);
+    insertGlbPreviewStatus.textContent=preview.backend.failed?"WebGPU preview failed":label+(preview.fallback?" (WebGL 2 fallback)":"");
   }
 
   function closeInsertDialog(){
     state.insertGlbPreview.revision += 1;
+    releaseInsertPreviewObject(state.insertGlbPreview);
     insertOverlay.classList.remove("open");
     insertOverlay.setAttribute("aria-hidden", "true");
   }
@@ -5577,7 +5701,9 @@ end group
       if (!m) continue;
       env[m[1].toLowerCase()] = m[2].trim();
     }
+    const sun=parseEnvRgb(env.sun_rgb),sky=parseEnvRgb(env.sky_rgb),ground=parseEnvRgb(env.ground_rgb),vertex=parseEnvRgb(env.vertex_rgb);
     return {
+      objectLighting:sun&&sky&&ground&&vertex?{sun,sky,ground,vertex}:null,
       fogLevel: env.fog_level === undefined ? DEFAULT_ENV_FOG.fogLevel : Math.trunc(Number(env.fog_level) || 0),
       fogType: env.fog_type === undefined ? DEFAULT_ENV_FOG.fogType : Math.trunc(Number(env.fog_type) || 0),
       fogRgb: parseEnvRgb(env.fog_rgb) || DEFAULT_ENV_FOG.fogRgb,
@@ -5651,6 +5777,12 @@ end group
     return {color, start, end, density:env.fogType === 0 ? Math.log(64) / end : 0};
   }
 
+  function updateNativeObjectLighting(){
+    const general=state.sectionBlocks.find(section=>section.kind==="general_information");
+    const preview=general&&state.sectionEditorOpen&&state.sectionKind===general.kind&&state.sectionSelectedId===general.id;
+    const name=general?(preview?giEnvironment.value:general.kv.sunset):"day1";
+    BHDNativeLoader.setEnvironmentLighting(getEnvironmentFog(name).objectLighting||null);
+  }
   function updateThreeMissionFog(){
     if (topViewLocked || !renderUiState.showFog) return null;
     const general = state.sectionBlocks.find(section => section.kind === "general_information");
@@ -5706,6 +5838,204 @@ end group
       if (enabled) criticalMask |= (1 << i);
     }
     return { goals, scores, criticalMask };
+  }
+
+  // General Information preview owns its own scene, assets and camera.
+  // Never uses the live mission terrain loader, atlas state, or tile records.
+  function giPreviewState(){
+    return giPreviewState.value ||= {generation:0,tab:"overview",backend:null,renderer:null,scene:null,terrain:null,atlas:null,mode:"C",angle:-0.9,elevation:0.8,distance:1,target:null,observer:null,terrainKey:null,atlasKey:null};
+  }
+  function giPreviewEl(id){return document.getElementById(id);}
+  function isGeneralInfoPreviewVisible(){
+    return state.sectionEditorOpen && state.sectionKind==="general_information" && giPreviewState().tab==="environment" && sectionOverlay.classList.contains("open");
+  }
+  function selectGeneralInfoTab(tab){
+    const p=giPreviewState();p.tab=tab;
+    document.querySelectorAll("[data-gi-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.giTab===tab)));
+    document.querySelectorAll("[data-gi-panel]").forEach(el=>el.hidden=el.dataset.giPanel!==tab);
+    if(isGeneralInfoPreviewVisible()){
+      if(p.terrainKey!==giTerrain.value||p.atlasKey!==giTiles.value||!p.renderer)refreshGeneralInfoPreview();
+      else requestAnimationFrame(renderGeneralInfoPreview);
+    }
+  }
+  function disposeGiObject(object){
+    if(!object)return;
+    const geometries=new Set(),materials=new Set(),textures=new Set();
+    object.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of [].concat(o.material||[])){materials.add(m);if(m.map)textures.add(m.map);}});
+    for(const t of Object.values(object.userData.previewTextures||{}))textures.add(t);
+    object.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());
+  }
+  function disposeGeneralInfoPreview(){
+    const p=giPreviewState();p.generation++;
+    disposeGiObject(p.terrain);
+    p.terrain=p.atlas=null;p.terrainKey=p.atlasKey=null;
+    if(p.backend){if(!p.backend.failed)try{p.backend.clear();}catch(_){}disposeGraphicsResource(p.backend);p.backend=null;p.renderer=null;}
+    p.scene=p.camera=p.target=null;
+    giPreviewEl("giTilePreviewGrid").replaceChildren();
+  }
+  function initGeneralInfoPreviewControls(){
+    const p=giPreviewState(),canvas=giPreviewEl("giTerrainViewport");let drag=null;
+    canvas.addEventListener("pointerdown",e=>{
+      if(!p.target)return;drag={x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button===1||e.button===2};
+      canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";e.preventDefault();
+    });
+    canvas.addEventListener("pointermove",e=>{
+      if(!drag||!p.target)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+      if(drag.pan){const k=p.distance/Math.max(1,canvas.clientHeight);p.target.x+=(-dx*Math.sin(p.angle)+dy*Math.cos(p.angle))*k;p.target.y+=(dx*Math.cos(p.angle)+dy*Math.sin(p.angle))*k;}
+      else{p.angle-=dx*0.009;p.elevation=Math.max(.1,Math.min(1.53,p.elevation+dy*.009));}
+      renderGeneralInfoPreview();
+    });
+    const end=()=>{drag=null;canvas.style.cursor="grab";};
+    canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("lostpointercapture",end);
+    canvas.addEventListener("contextmenu",e=>e.preventDefault());
+    canvas.addEventListener("wheel",e=>{if(!p.target)return;e.preventDefault();p.distance=Math.max(4,Math.min(p.maxDistance||20000,p.distance*Math.exp(e.deltaY*.001)));renderGeneralInfoPreview();},{passive:false});
+    if(window.ResizeObserver){p.observer=new ResizeObserver(()=>renderGeneralInfoPreview());p.observer.observe(canvas);}
+  }
+  function renderGeneralInfoPreview(){
+    const p=giPreviewState(),canvas=giPreviewEl("giTerrainViewport");
+    if(!isGeneralInfoPreviewVisible()||!p.renderer||!p.target||!canvas.clientWidth||!canvas.clientHeight)return;
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    p.backend.resize(w,h);p.camera.aspect=w/h;p.camera.updateProjectionMatrix();
+    const r=p.distance*Math.cos(p.elevation);
+    p.camera.position.set(p.target.x+r*Math.cos(p.angle),p.target.y+r*Math.sin(p.angle),p.target.z+p.distance*Math.sin(p.elevation));
+    p.camera.lookAt(p.target);p.backend.renderPreview(p.scene,p.camera);
+  }
+  function resetGeneralInfoPreviewCamera(){
+    const p=giPreviewState();if(!p.terrain)return;
+    p.angle=-0.9;p.elevation=.8;p.distance=p.fitDistance;p.target.copy(p.center);renderGeneralInfoPreview();
+  }
+  async function loadGiTerrainData(name){
+    let folder=null,files=[];
+    if(state.isLocalRuntime&&state.editorFolderHandle){const local=await listTerrainFilesFromEditorFolder(name);if(local){folder=local.folder;files=local.files;}}
+    if(!folder){folder=Object.keys(TERRAIN_FILE_INDEX).find(n=>n.toLowerCase()===name.toLowerCase());files=TERRAIN_FILE_INDEX[folder]||[];}
+    if(!folder)throw Error("Terrain assets unavailable: "+name);
+    const base="resources/BHD/terrains/"+folder,trn=files.find(f=>/\.trn$/i.test(f));
+    if(!trn)throw Error("Missing TRN");
+    const text=await loadTextResource(base+"/"+trn);if(!text)throw Error("Cannot read TRN");
+    const cpt=findFileCaseInsensitive(files,text.match(/polytrn_polydata\s+"?([^\s"]+)/i)?.[1])||files.find(f=>/\.cpt$/i.test(f));
+    const tga=findFileCaseInsensitive(files,text.match(/polytrn_colormap\s+"?([^\s"]+)/i)?.[1])||files.find(f=>/_c\.tga$/i.test(f))||files.find(f=>/\.tga$/i.test(f));
+    if(!cpt||!tga)throw Error("Missing CPT or colormap");
+    const [heightBuffer,colorBuffer]=await Promise.all([loadBinaryResource(base+"/"+cpt),loadBinaryResource(base+"/"+tga)]);
+    if(!heightBuffer||!colorBuffer)throw Error("Cannot read terrain assets");
+    const dv=new DataView(heightBuffer,0xA4),depth=new Uint16Array(DEPTH_W*DEPTH_H);
+    for(let i=0;i<depth.length;i++)depth[i]=dv.getUint16(i*2,true);
+    const scale=Number(text.match(/^\s*polytrn_scale\s+(-?\d+)/im)?.[1]??128);
+    const rows=text.split(/\r\n|\r|\n/).map(line=>line.split(";")[0].trim().match(/^polytrn_sectors\s+(.+)$/i)).filter(Boolean).map(m=>m[1].trim().split(/\s+/).map(Number));
+    const count=rows.length?rows[0].length:Number(text.match(/polytrn_sectorcount\s+(\d+)/i)?.[1]??8);
+    const sectorAt=(x,y)=>rows.length?Number(rows[TERRAIN_BASE_FLIP_Y?count-1-y:y]?.[x]||0):1;
+    const heightAt=(sector,x,y)=>{const off=getSectorOffset(sector);const sx=Math.max(0,Math.min(SECTOR_SIZE-1,Math.floor(x))),sy=Math.max(0,Math.min(SECTOR_SIZE-1,Math.floor(TERRAIN_BASE_FLIP_Y?SECTOR_SIZE-y:y)));return depth[(off.y+sy)*DEPTH_W+off.x+sx]*scale*2/MIS_POS_SCALE;};
+    return {image:decodeTGA(colorBuffer),count,sectorAt,heightAt,depth,scale};
+  }
+  function buildGiTerrain(THREE,data,backend){
+    const group=new THREE.Group(),img=data.image;
+    const tex=new THREE.DataTexture(img.pixels,img.w,img.h,THREE.RGBAFormat,THREE.UnsignedByteType);
+    tex.flipY=true;tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
+    const material=backend.createBasicMaterial({map:tex,side:THREE.DoubleSide,toneMapped:false});
+    group.userData.previewTextures={C:tex};
+    group.userData.previewData=data;
+    const cache=new Map(),n=32;
+    for(let y=0;y<data.count;y++)for(let x=0;x<data.count;x++){
+      const sector=data.sectorAt(x,y);if(sector<=0)continue;
+      if(!cache.has(sector)){
+        const pos=[],uv=[],idx=[],off=getSectorOffset(sector);
+        for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const lx=i*SECTOR_SIZE/n,ly=j*SECTOR_SIZE/n,sy=TERRAIN_BASE_FLIP_Y?SECTOR_SIZE-ly:ly;pos.push(lx,ly,data.heightAt(sector,lx,ly));uv.push((off.x+Math.min(SECTOR_SIZE-1,lx))/DEPTH_W,(off.y+Math.min(SECTOR_SIZE-1,sy))/DEPTH_H);}
+        for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(a,b,c,b,d,c);}
+        const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingBox();cache.set(sector,g);
+      }
+      const mesh=new THREE.Mesh(cache.get(sector),material);mesh.position.set(x*SECTOR_STRIDE,y*SECTOR_STRIDE,0);group.add(mesh);
+    }
+    if(!group.children.length){material.dispose();tex.dispose();throw Error("No terrain sectors");}
+    return group;
+  }
+  async function loadGiAtlas(name){
+    if(!name)return null;
+    const base=name.replace(/\.tga$/i,"")+".tga";
+    const file=TERRAIN_TILE_FILE_INDEX.find(n=>n.toLowerCase()===base.toLowerCase());
+    if(!file)throw Error("Tileset unavailable: "+name);
+    const buffer=await loadBinaryResource("resources/BHD/terrain_tiles/"+file);if(!buffer)throw Error("Cannot read tileset");
+    return decodeTGA(buffer,true);
+  }
+  function giTileCanvas(image,index,canvas=document.createElement("canvas")){
+    const cell=getMapTileAtlasCell(image,index);if(!cell)return null;
+    const size=MAP_TILE_TEXTURE_SIZE;canvas.width=canvas.height=size;
+    const ctx=canvas.getContext("2d"),data=ctx.createImageData(size,size);
+    for(let y=0;y<size;y++){const offset=((cell.y+y)*image.w+cell.x)*4;data.data.set(image.pixels.subarray(offset,offset+size*4),y*size*4);}
+    ctx.putImageData(data,0,0);return canvas;
+  }
+  function renderGiTiles(){
+    const p=giPreviewState(),grid=giPreviewEl("giTilePreviewGrid");grid.replaceChildren();
+    if(!p.atlas){giPreviewEl("giTileStatus").textContent="No tileset selected";return;}
+    const count=Math.min(256,Math.floor(p.atlas.w/MAP_TILE_TEXTURE_SIZE)*Math.floor(p.atlas.h/MAP_TILE_TEXTURE_SIZE));
+    const fragment=document.createDocumentFragment();
+    for(let i=0;i<count;i++){const c=giTileCanvas(p.atlas,i);if(!c)continue;c.title="Tile "+i;c.setAttribute("role","img");c.setAttribute("aria-label","Tile "+i);fragment.append(c);}
+    grid.append(fragment);giPreviewEl("giTileStatus").textContent=count+" tiles";
+  }
+  // Match the main viewport's height and delta textures, using isolated preview data.
+  function setGeneralInfoPreviewMode(mode){
+    if(!["C","H","D"].includes(mode))return;
+    const p=giPreviewState();p.mode=mode;
+    document.querySelectorAll("[data-gi-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.giMode===mode)));
+    const terrain=p.terrain;
+    if(!terrain)return;
+    const T=p.THREE,textures=terrain.userData.previewTextures,data=terrain.userData.previewData;
+    if(!textures[mode]){
+      const px=new Uint8Array(DEPTH_W*DEPTH_H*4),delta=mode==="D",factor=data.scale*2/MIS_POS_SCALE;
+      for(let sector=1;sector<=4;sector++){
+        const off=getSectorOffset(sector);
+        const h=(x,y)=>data.depth[(off.y+y)*DEPTH_W+off.x+x]*factor;
+        for(let y=0;y<SECTOR_SIZE;y++)for(let x=0;x<SECTOR_SIZE;x++){
+          const c=h(x,y),i=((off.y+y)*DEPTH_W+off.x+x)*4;
+          const v=delta?((Math.abs(h(Math.max(0,x-1),y)-c)>1e-9||Math.abs(h(Math.min(SECTOR_SIZE-1,x+1),y)-c)>1e-9||Math.abs(h(x,Math.max(0,y-1))-c)>1e-9||Math.abs(h(x,Math.min(SECTOR_SIZE-1,y+1))-c)>1e-9)?128:0):Math.max(0,Math.min(255,Math.round(c*2)));
+          px[i]=px[i+1]=px[i+2]=v;px[i+3]=255;
+        }
+      }
+      const tex=new T.DataTexture(px,DEPTH_W,DEPTH_H,T.RGBAFormat,T.UnsignedByteType);
+      tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
+      tex.minFilter=tex.magFilter=delta?T.NearestFilter:T.LinearFilter;tex.needsUpdate=true;textures[mode]=tex;
+    }
+    const material=terrain.children[0].material;material.map=textures[mode];material.needsUpdate=true;
+    renderGeneralInfoPreview();
+  }
+  async function refreshGeneralInfoPreview(){
+    if(!isGeneralInfoPreviewVisible())return;
+    const p=giPreviewState(),generation=++p.generation,terrain=giTerrain.value,atlas=giTiles.value;
+    const status=giPreviewEl("giPreviewStatus"),tileStatus=giPreviewEl("giTileStatus");
+    const current=()=>p.generation===generation&&state.sectionEditorOpen&&state.sectionKind==="general_information";
+    status.textContent="Loading terrain…";tileStatus.textContent="Loading tiles…";
+    disposeGiObject(p.terrain);p.terrain=null;p.atlas=null;p.target=null;p.terrainKey=p.atlasKey=null;
+    giPreviewEl("giTilePreviewGrid").replaceChildren();
+    if(p.backend)p.backend.clear();
+    const terrainTask=(async()=>{
+      try{
+        if(!terrain)throw Error("Select a terrain");
+        const [T,data]=await Promise.all([state.glb.THREE?Promise.resolve(state.glb.THREE):BHDRendererBackend.loadModules().then(m=>m.THREE),loadGiTerrainData(terrain)]);
+        if(!current())return;
+        p.THREE=T;
+        if(!p.backend){
+          const preferred=state.glb.backend?.kind||"webgl2",pixelRatio=Math.min(window.devicePixelRatio||1,2);
+          let created;
+          try{
+            created=await BHDRendererBackend.create({canvas:giPreviewEl("giTerrainViewport"),profile:"terrainPreview",kind:preferred,pixelRatio,onFailure:message=>{if(current())status.textContent=message;}});
+          }catch(err){
+            if(preferred!=="webgpu"||!current())throw err;
+            resetGiGraphicsCanvas();
+            created=await BHDRendererBackend.create({canvas:giPreviewEl("giTerrainViewport"),profile:"terrainPreview",pixelRatio});
+            addLog("[terrain_preview] WebGPU unavailable; using WebGL 2: "+err.message);
+          }
+          if(!current()){created.backend.dispose();return;}
+          p.backend=created.backend;p.renderer=created.backend.renderer;
+        }
+        p.scene=new T.Scene();p.scene.background=new T.Color(0x39464e);
+        p.terrain=buildGiTerrain(T,data,p.backend);p.scene.add(p.terrain);
+        const bounds=new T.Box3().setFromObject(p.terrain),size=bounds.getSize(new T.Vector3());p.center=bounds.getCenter(new T.Vector3());
+        p.fitDistance=Math.max(size.x,size.y,size.z)*1.55;p.maxDistance=p.fitDistance*4;
+        p.camera=new T.PerspectiveCamera(50,1,.1,Math.max(1000,p.maxDistance*2));p.camera.up.set(0,0,1);p.target=p.center.clone();
+        p.terrainKey=terrain;status.textContent=terrain;setGeneralInfoPreviewMode(p.mode);resetGeneralInfoPreviewCamera();
+      }catch(err){if(current())status.textContent=err.message||String(err);}
+    })();
+    const tileTask=(async()=>{try{const image=await loadGiAtlas(atlas);if(!current())return;p.atlas=image;p.atlasKey=atlas;renderGiTiles();}catch(err){if(current())tileStatus.textContent=err.message||String(err);}})();
+    await Promise.all([terrainTask,tileTask]);
   }
 
   function fillGeneralInfoEditor(sec){
@@ -5805,6 +6135,7 @@ end group
     applyEnvironmentFogToInputs();
     applyTerrainWaterToInput(generation);
     updateGeneralInfoEnables();
+    if(isGeneralInfoPreviewVisible()) refreshGeneralInfoPreview();
   }
 
   function quoteMisString(s){
@@ -8608,14 +8939,17 @@ end group
     }
 
     updateSectionEditorMode();
+    if(kind==="general_information") selectGeneralInfoTab("overview");
     sectionOverlay.classList.add("open");
     renderSectionList();
   }
 
   function closeSectionEditor(){
     closeEventRowEditor();
+    disposeGeneralInfoPreview();
     state.sectionEditorOpen = false;
     sectionOverlay.classList.remove("open");
+    requestRender();
   }
 
   function toggleEventsWindow(){
@@ -10554,7 +10888,20 @@ end group
     requestRender();
   }
 
+  const editorSettingsBtn=document.getElementById("editorSettingsBtn");
+  const editorSettingsPanelEl=document.getElementById("editorSettingsPanel");
+  function positionEditorSettingsPanel(){
+    // The panel is anchored to the right edge of the global menu, not the viewport.
+  }
+  function setEditorSettingsPanelOpen(open){
+    editorSettingsPanelEl.classList.toggle("open",open);
+    editorSettingsPanelEl.setAttribute("aria-hidden",String(!open));
+    editorSettingsBtn.setAttribute("aria-expanded",String(open));
+    editorSettingsBtn.classList.toggle("active",open);
+  }
+  editorSettingsPanelEl.addEventListener("click",event=>event.stopPropagation());
   const viewportPanels = [
+    [editorSettingsBtn, editorSettingsPanelEl, setEditorSettingsPanelOpen, positionEditorSettingsPanel],
     [showPanelBtn, canvasShowPanelEl, setCanvasShowPanelOpen, positionCanvasShowPanel],
     [showLayersBtn, layerVisibilityPanelEl, setLayerVisibilityPanelOpen, positionLayerVisibilityPanel],
     [showGroupsBtn, groupVisibilityPanelEl, setGroupVisibilityPanelOpen, positionGroupVisibilityPanel],
@@ -10631,6 +10978,56 @@ end group
     requestRender();
   });
 
+  function updateNativeTextureQuality(mode,hardwareMax){
+    const q=BHDNativeLoader.setTextureQuality(mode,hardwareMax);
+    const select=document.getElementById("nativeTextureQuality");
+    if(select)select.value=q.mode;
+    const info=document.getElementById("nativeTextureQualityInfo");
+    if(info)info.textContent=state.glb.renderer||hardwareMax!==undefined?("Applied: "+q.anisotropy+"x | LOD bias: "+q.bias):"GPU limit detected when renderer starts";
+    try{localStorage.setItem("dz.nativeTextureQuality",q.mode);}catch(_){}
+    const preview=state.insertGlbPreview;
+    if(preview?.renderer&&preview.scene&&preview.camera)preview.backend.renderPreview(preview.scene,preview.camera);
+    requestRender();
+    return q;
+  }
+  const graphicsBackendSelect=document.getElementById("graphicsBackendPreference");
+  const graphicsBackendInfo=document.getElementById("graphicsBackendInfo");
+  let graphicsPreference="automatic",graphicsFailure="",graphicsRecovery=null,graphicsStartupFailed=false,graphicsContextLost=false;
+  try{graphicsPreference=BHDRendererBackend.normalizePreference(localStorage.getItem("dz.graphicsBackend"));}catch(_){}
+  function storeGraphicsPreference(value){
+    graphicsPreference=BHDRendererBackend.normalizePreference(value);
+    try{localStorage.setItem("dz.graphicsBackend",graphicsPreference);}catch(_){}
+  }
+  function refreshGraphicsBackendInfo(){
+    const active=state.glb.backend?.kind;
+    const desired=BHDRendererBackend.resolvePreference(graphicsPreference);
+    graphicsBackendSelect.value=graphicsPreference;
+    const notice=document.getElementById("graphicsExperimentalNotice");
+    notice.hidden=active!=="webgpu"&&!graphicsFailure&&!graphicsContextLost;
+    notice.textContent=graphicsContextLost?"WebGL 2 context lost":graphicsFailure?(graphicsRecovery?"Recovering with WebGL 2...":active==="webgl2"&&!graphicsStartupFailed?"WebGL 2 fallback active":"Graphics unavailable: save your map"):"WebGPU experimental";
+    graphicsBackendInfo.textContent=(graphicsFailure?graphicsFailure+" | ":"")+(graphicsContextLost?"Waiting for WebGL context restoration":graphicsStartupFailed?"Renderer unavailable; save your map":active?"Active: "+(active==="webgpu"?"WebGPU (experimental)":"WebGL 2"):"Starting "+desired)+(active&&active!==desired&&!graphicsRecovery?" | Reload to apply":"");
+  }
+  graphicsBackendSelect.addEventListener("change",()=>{
+    storeGraphicsPreference(graphicsBackendSelect.value);
+    refreshGraphicsBackendInfo();
+  });
+  // Deliberately conservative on renderer changes: a loaded mission may have
+  // unsaved MIS/BMS, TIL, reference or in-dialog changes. Never auto-reload.
+  window.addEventListener("beforeunload",event=>{
+    if(state.rawText&&(graphicsRecovery||graphicsStartupFailed||graphicsContextLost||state.glb.backend?.failed||state.glb.backend?.kind!==BHDRendererBackend.resolvePreference(graphicsPreference))){
+      event.preventDefault();event.returnValue="";
+    }
+  });
+  refreshGraphicsBackendInfo();
+  const nativeTextureQualitySelect=document.getElementById("nativeTextureQuality");
+  let savedNativeTextureQuality="ultra";
+  try{savedNativeTextureQuality=localStorage.getItem("dz.nativeTextureQuality")||"ultra";}catch(_){}
+  BHDNativeLoader.setTextureQuality(savedNativeTextureQuality);
+  if(nativeTextureQualitySelect){
+    nativeTextureQualitySelect.value=BHDNativeLoader.textureQualityInfo().mode;
+    document.getElementById("nativeTextureQualityInfo").textContent="GPU limit detected when renderer starts";
+    nativeTextureQualitySelect.addEventListener("change",()=>{updateNativeTextureQuality(nativeTextureQualitySelect.value);nativeTextureQualitySelect.blur();});
+  }
   viewModePanelEl?.addEventListener("click", (event) => event.stopPropagation());
   viewModeListEl?.addEventListener("change", (event) => {
     if (!(event.target instanceof HTMLInputElement) || event.target.name !== "glbViewMode") return;
@@ -10978,6 +11375,12 @@ end group
   [giEnvironment, giFogDistEnabled, giFogColorEnabled].forEach(el => el.addEventListener("change", requestRender));
   [giFogLevel, giFogR, giFogG, giFogB].forEach(el => el.addEventListener("input", requestRender));
   giTerrain.addEventListener("change", applyTerrainWaterToInput);
+  giTerrain.addEventListener("change", refreshGeneralInfoPreview);
+  giTiles.addEventListener("change", refreshGeneralInfoPreview);
+  document.querySelectorAll("[data-gi-tab]").forEach(button=>button.addEventListener("click",()=>selectGeneralInfoTab(button.dataset.giTab)));
+  document.querySelectorAll("[data-gi-mode]").forEach(b=>b.addEventListener("click",()=>setGeneralInfoPreviewMode(b.dataset.giMode)));
+  document.getElementById("giPreviewReset").addEventListener("click",()=>resetGeneralInfoPreviewCamera());
+  initGeneralInfoPreviewControls();
   giWaterEnabled.addEventListener("change", applyTerrainWaterToInput);
   groupSelectMembersBtn?.addEventListener("click", selectAllGroupMembers);
   groupSaveAsTextBtn?.addEventListener("click", saveGroupsAsTextFile);
@@ -12374,8 +12777,11 @@ end group
   const DEPTH_W=1024, DEPTH_H=1024, SECTOR_SIZE=512, SECTOR_STRIDE=SECTOR_SIZE, SECTOR_MESH_MAX=SECTOR_SIZE;
   const TERRAIN_BASE_FLIP_Y=true;
   const MIS_POS_SCALE=65536;
-  const THREE_MODULE_URL = "https://esm.sh/three@0.152.2";
-  const GLTF_LOADER_URL = "https://esm.sh/three@0.152.2/examples/jsm/loaders/GLTFLoader.js";
+  // r152 WebGLLights multiplied ambient, hemisphere and directional
+  // intensity by PI in legacy mode. r187 removed that multiplier.
+  // Only editor scene lights are compensated; native ENV RGB is unchanged.
+  const LEGACY_EDITOR_LIGHT_SCALE = Math.PI;
+
   // OpenNova-style positional conversion: scale only (no fixed translation offset).
   function rawToWorld(v, axis='z'){
     const n=(Number(v)||0)/MIS_POS_SCALE;
@@ -13168,6 +13574,7 @@ end group
     const material=chunk?.material,shader=material?.userData?.mapTileShader;if(!material)return;
     const texture=chunk.texture||null;
     material.userData.mapTileBinding={texture,left:chunk.left,bottom:chunk.bottom,width:chunk.width,height:chunk.height,enabled:Boolean(texture)};
+    state.glb.backend?.updateTerrainOverlay(material,material.userData.mapTileBinding);
     if(shader){shader.uniforms.mapTileOverlay.value=texture;shader.uniforms.mapTileBounds.value.set(chunk.left,chunk.bottom,chunk.width,chunk.height);shader.uniforms.mapTileEnabled.value=texture?1:0;}
   }
 
@@ -13288,7 +13695,7 @@ end group
     const img=state.mapTiles.atlasImage,THREE=state.glb.THREE;
     if(!img||!THREE||!state.mapTiles.records.length){disposeMapTileOverlayChunks();buildMapTileBorders();requestRender();return;}
     const tileSize=Number(state.mapTiles.tileSize)||MAP_TILE_DEFAULT_SIZE;
-    const rendererLimit=Number(state.glb.renderer?.capabilities?.maxTextureSize)||MAP_TILE_OVERLAY_CHUNK_RESOLUTION;
+    const rendererLimit=Number(state.glb.backend?.getCapabilities().maxTextureSize)||MAP_TILE_OVERLAY_CHUNK_RESOLUTION;
     const desiredDensity=Math.max(1,MAP_TILE_TEXTURE_SIZE/tileSize),resolution=Math.max(1,Math.min(rendererLimit,MAP_TILE_OVERLAY_CHUNK_RESOLUTION,Math.ceil(SECTOR_STRIDE*desiredDensity)));
     const nextEntries=new Map();let painted=0;
     for(const entry of mapTileRenderEntries()){
@@ -13769,11 +14176,15 @@ end group
     const THREE=state.glb.THREE;
     delete material.userData.mapTileShader;
     material.userData.mapTileBinding=binding;
+    if(state.glb.backend?.configureTerrainOverlay(material,binding))return material;
     material.onBeforeCompile=(shader)=>{
       const current=material.userData.mapTileBinding;
       shader.uniforms.mapTileOverlay={value:current?.texture||null};
       shader.uniforms.mapTileBounds={value:new THREE.Vector4(current?.left||0,current?.bottom||0,current?.width||SECTOR_STRIDE,current?.height||SECTOR_STRIDE)};
       shader.uniforms.mapTileEnabled={value:current?.enabled?1:0};
+      for(const [source,anchor] of [[shader.vertexShader,"#include <common>"],[shader.vertexShader,"#include <begin_vertex>"],[shader.fragmentShader,"#include <common>"],[shader.fragmentShader,"#include <map_fragment>"]]){
+        if(!source.includes(anchor))throw Error("Terrain overlay shader incompatible: "+anchor);
+      }
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMapTileWorld;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMapTileWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D mapTileOverlay;\nuniform vec4 mapTileBounds;\nuniform float mapTileEnabled;\nvarying vec3 vMapTileWorld;').replace('#include <map_fragment>',`#include <map_fragment>
         if(mapTileEnabled>0.5){
@@ -13785,7 +14196,7 @@ end group
         }`);
       material.userData.mapTileShader=shader;
     };
-    material.customProgramCacheKey=()=>"terrain-map-tile-overlay-isolated-v3";
+    material.customProgramCacheKey=()=>"terrain-map-tile-overlay-isolated-v4";
     return material;
   }
 
@@ -13793,7 +14204,7 @@ end group
     if(!chunk)return baseMaterial;
     if(!chunk.material){
       const THREE=state.glb.THREE;
-      chunk.material=new THREE.MeshBasicMaterial({color:baseMaterial.color.clone(),side:baseMaterial.side,transparent:baseMaterial.transparent,opacity:baseMaterial.opacity,depthTest:baseMaterial.depthTest,depthWrite:baseMaterial.depthWrite,toneMapped:baseMaterial.toneMapped});
+      chunk.material=state.glb.backend.createBasicMaterial({color:baseMaterial.color.clone(),side:baseMaterial.side,transparent:baseMaterial.transparent,opacity:baseMaterial.opacity,depthTest:baseMaterial.depthTest,depthWrite:baseMaterial.depthWrite,toneMapped:baseMaterial.toneMapped});
       configureMapTileTerrainMaterial(chunk.material,{texture:null,left:chunk.left,bottom:chunk.bottom,width:chunk.width,height:chunk.height,enabled:false});
     }
     chunk.material.map=getThreeTerrainTextureByMode();updateMapTileChunkMaterialBinding(chunk);return chunk.material;
@@ -13866,7 +14277,7 @@ end group
     if (!terrain.material){
       // Terrain in three-only should not depend on scene lights to keep colormap parity
       // with legacy WebGL path and avoid black terrain when no lights are configured.
-      terrain.material = new THREE.MeshBasicMaterial({
+      terrain.material = state.glb.backend.createBasicMaterial({
         color: 0xffffff,
         side: THREE.DoubleSide,
         transparent: false,
@@ -13917,7 +14328,7 @@ end group
   function drawTerrainThree(P, V, forward, fog){
     if (!state.glb.ready || !state.glb.renderer || !state.glb.camera || !sectors || !meshSectorLods[0]?.[1]) return 0;
     if (!ensureThreeTerrainReady()) return 0;
-    const { renderer, camera } = state.glb;
+    const { backend, camera } = state.glb;
     const terrain = state.threeTerrain;
     const vis = collectVisibleTerrainTiles(P, V, forward);
     state.terrainPerf = { draws: vis.visibleTiles.length, culledFrustum: vis.culledFrustum, culledBackface: vis.culledBackface };
@@ -13955,14 +14366,11 @@ end group
       terrain.meshPool.push(mesh);
     }
 
-    planMapTileOverlayTextureBudget(visibleChunks);
-    processMapTileOverlayBuildQueue();
+    planMapTileOverlayTextureBudget(visibleChunks);processMapTileOverlayBuildQueue();
 
     applyThreeCameraFromPV(P, V);
-    terrain.scene.fog = fog;
-    renderer.resetState();
-    renderer.render(terrain.scene, camera);
-    renderer.resetState();
+    backend.setSceneFog(terrain.scene,fog);
+    backend.renderPass(terrain.scene,camera);
     terrain.activeDraws = vis.visibleTiles.length;
     return vis.visibleTiles.length;
   }
@@ -13973,7 +14381,7 @@ end group
     const { THREE } = state.glb;
     const overlays = state.threeOverlays;
     overlays.scene = new THREE.Scene();
-    overlays.waterMaterial = new THREE.MeshBasicMaterial({
+    overlays.waterMaterial = state.glb.backend.createBasicMaterial({
       color: 0x8cd8ff,
       transparent: true,
       opacity: 0.28,
@@ -14215,10 +14623,8 @@ end group
     updateInsertOverlayGeometry(overlays);
 
     applyThreeCameraFromPV(P, V);
-    overlays.scene.fog = fog;
-    state.glb.renderer.resetState();
-    state.glb.renderer.render(overlays.scene, state.glb.camera);
-    state.glb.renderer.resetState();
+    state.glb.backend.setSceneFog(overlays.scene,fog);
+    state.glb.backend.renderPass(overlays.scene,state.glb.camera);
   }
 
 
@@ -14358,22 +14764,8 @@ end group
     ];
 
     for (const [group, color, size] of groupDefs){
-      const material = new THREE.ShaderMaterial({
-        uniforms: {
-          uColor: { value: new THREE.Vector4(color[0], color[1], color[2], color[3]) },
-          uPointSize: { value: size },
-        },
-        vertexShader: `uniform float uPointSize; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = uPointSize; }`,
-        fragmentShader: `uniform vec4 uColor; void main(){ vec2 c = gl_PointCoord - vec2(0.5); if(dot(c,c) > 0.25) discard; gl_FragColor = uColor; }`,
-        transparent: true,
-        fog: false,
-        depthWrite: true,
-      });
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
-      geometry.setDrawRange(0, 0);
-      const points = new THREE.Points(geometry, material);
-      points.frustumCulled = false;
+      const points=state.glb.backend.createMarkerGroup(color,size);
+      const material=points.material;
       items.materials.set(group, material);
       items.pointsByGroup.set(group, points);
       items.drawCountByGroup.set(group, 0);
@@ -14405,20 +14797,18 @@ end group
     if (!points) return;
     if (!hasFinitePositionData(srcBuf, srcLen)){
       warnInvalidGeometryOnce('item points', group);
-      points.geometry.setDrawRange(0, 0);
+      state.glb.backend.setMarkerCount(points,0);
       setAlwaysVisibleGeometryBounds(points.geometry);
       points.visible = false;
       state.threeItems.drawCountByGroup.set(group, 0);
       return;
     }
     const needed = srcLen;
-    let attr = points.geometry.getAttribute('position');
+    let attr = state.glb.backend.markerAttribute(points);
     if (!attr || attr.array.length < needed){
-      let cap = Math.max(64, attr?.array?.length || 64);
+      let cap = Math.max(96, attr?.array?.length || 96);
       while (cap < needed) cap *= 2;
-      attr = new state.glb.THREE.BufferAttribute(new Float32Array(cap), 3);
-      attr.setUsage(state.glb.THREE.DynamicDrawUsage);
-      points.geometry.setAttribute('position', attr);
+      attr=state.glb.backend.setMarkerAttribute(points,new Float32Array(cap));
     }
     if (srcLen > 0 && srcBuf){
       attr.array.set(srcBuf.subarray(0, srcLen), 0);
@@ -14427,7 +14817,7 @@ end group
     // because a previously active invalid point may otherwise survive forever.
     if (srcLen < attr.array.length) attr.array.fill(0, srcLen);
     attr.needsUpdate = true;
-    points.geometry.setDrawRange(0, Math.floor(srcLen / 3));
+    state.glb.backend.setMarkerCount(points,Math.floor(srcLen/3));
     points.visible = srcLen > 0;
     setAlwaysVisibleGeometryBounds(points.geometry);
     state.threeItems.drawCountByGroup.set(group, Math.floor(srcLen / 3));
@@ -14465,7 +14855,7 @@ end group
       const location = state.threeItems.pointOffsetsByItemId.get(itemId);
       const item = getItemByIdFast(itemId);
       const points = location ? state.threeItems.pointsByGroup.get(location.group) : null;
-      const attribute = points?.geometry?.getAttribute('position');
+      const attribute = points ? state.glb.backend.markerAttribute(points) : null;
       if (!item || !attribute || location.offset + 2 >= attribute.array.length) continue;
       const preview = getVehiclePreviewPose(item);
       attribute.array[location.offset] = preview?.x ?? rawToWorld(item.x, 'x');
@@ -14477,8 +14867,7 @@ end group
       updateRanges.set(attribute, range);
     }
     for (const [attribute, range] of updateRanges){
-      attribute.updateRange.offset = range.min;
-      attribute.updateRange.count = range.max - range.min;
+      attribute.addUpdateRange(range.min, range.max - range.min);
       attribute.needsUpdate = true;
     }
     state.threeItems.pointTransformDirtyIds.clear();
@@ -14509,9 +14898,7 @@ end group
     }
 
     applyThreeCameraFromPV(P, V);
-    state.glb.renderer.resetState();
-    state.glb.renderer.render(state.threeItems.scene, state.glb.camera);
-    state.glb.renderer.resetState();
+    state.glb.backend.renderPass(state.threeItems.scene,state.glb.camera);
   }
 
   function updateDirtyWaypointLinePositions(){
@@ -14532,8 +14919,7 @@ end group
         lastVertex = Math.max(lastVertex, vertexIndex);
       }
     }
-    position.updateRange.offset = firstVertex * 3;
-    position.updateRange.count = (lastVertex - firstVertex + 1) * 3;
+    position.addUpdateRange(firstVertex * 3, (lastVertex - firstVertex + 1) * 3);
     position.needsUpdate = true;
     waypointTransformDirtyIds.clear();
     return true;
@@ -14552,9 +14938,7 @@ end group
     }
 
     applyThreeCameraFromPV(P, V);
-    state.glb.renderer.resetState();
-    state.glb.renderer.render(state.threeItems.waypointLineScene, state.glb.camera);
-    state.glb.renderer.resetState();
+    state.glb.backend.renderPass(state.threeItems.waypointLineScene,state.glb.camera);
   }
 
   function drawWaypointLabels(PV){
@@ -14581,8 +14965,8 @@ end group
   function cloneGlbMaterials(root){
     root?.traverse?.(obj => {
       if (!obj.isMesh) return;
-      if (Array.isArray(obj.material)) obj.material = obj.material.map(material => material?.clone?.() || material);
-      else if (obj.material) obj.material = obj.material.clone();
+      if (Array.isArray(obj.material)) obj.material = obj.material.map(material => BHDNativeLoader.cloneMaterial(material));
+      else if (obj.material) obj.material = BHDNativeLoader.cloneMaterial(obj.material);
     });
   }
 
@@ -14724,43 +15108,132 @@ end group
     root.add(lod);
   }
 
+  let watchedWebGLContext=false;
+  function watchMainWebGLContext(){
+    if(watchedWebGLContext)return;watchedWebGLContext=true;
+    cv.addEventListener("webglcontextlost",event=>{
+      event.preventDefault();graphicsContextLost=true;
+      graphicsFailure="WebGL 2 context lost; your mission is still in memory. Save if needed.";
+      refreshGraphicsBackendInfo();addLog("[graphics] "+graphicsFailure);
+    });
+    cv.addEventListener("webglcontextrestored",()=>{
+      graphicsContextLost=false;graphicsFailure="";
+      refreshGraphicsBackendInfo();addLog("[graphics] WebGL 2 context restored");requestRender();
+    });
+  }
+  function disposeGraphicsResource(resource){
+    try{resource?.dispose();}catch(err){addLog("[graphics] Resource cleanup: "+err.message);}
+  }
+  function resetGiGraphicsCanvas(){
+    const p=giPreviewState();p.observer?.disconnect();p.observer=null;
+    const canvas=giPreviewEl("giTerrainViewport");canvas.replaceWith(canvas.cloneNode(false));initGeneralInfoPreviewControls();
+  }
+  function requestGraphicsRecovery(message){
+    if(graphicsRecovery||graphicsStartupFailed)return graphicsRecovery;
+    graphicsFailure=message;storeGraphicsPreference("webgl2");
+    // Run after the current render pass has restored its source materials.
+    graphicsRecovery=Promise.resolve().then(async()=>{
+      const old=state.glb.backend;
+      if(old?.kind!=="webgpu")return;
+      const {backend,THREE}=await BHDRendererBackend.create({canvas:cv,profile:"main",kind:"webgl2"});
+      // Existing objects, instancing, geometries, textures and all mission
+      // state are CPU-owned. Only backend-specific terrain/water and
+      // marker materials/geometry need replacing.
+      backend.resize(cv.width,cv.height);
+      const terrain=state.threeTerrain,overlays=state.threeOverlays,items=state.threeItems;
+      const replacements=new Map(),chunkMaterials=[];
+      const basic=m=>backend.createBasicMaterial({color:m.color.clone(),map:m.map,side:m.side,transparent:m.transparent,opacity:m.opacity,depthTest:m.depthTest,depthWrite:m.depthWrite,toneMapped:m.toneMapped,fog:m.fog});
+      if(terrain.material)replacements.set(terrain.material,basic(terrain.material));
+      for(const chunk of state.mapTiles.overlayChunks.values())if(chunk.material){const m=basic(chunk.material);replacements.set(chunk.material,m);chunkMaterials.push([chunk,m]);}
+      if(overlays.waterMaterial)replacements.set(overlays.waterMaterial,basic(overlays.waterMaterial));
+      state.glb.backend=backend;state.glb.renderer=backend.renderer;state.glb.camera=backend.createMainCamera();
+      if(terrain.material){
+        terrain.material=replacements.get(terrain.material);
+        configureMapTileTerrainMaterial(terrain.material,{texture:null,left:0,bottom:0,width:SECTOR_STRIDE,height:SECTOR_STRIDE,enabled:false});
+      }
+      for(const [chunk,material] of chunkMaterials){
+        chunk.material=material;
+        configureMapTileTerrainMaterial(material,{texture:chunk.texture,left:chunk.left,bottom:chunk.bottom,width:chunk.width,height:chunk.height,enabled:!!chunk.texture});
+        updateMapTileChunkMaterialBinding(chunk);
+      }
+      if(overlays.waterMaterial)overlays.waterMaterial=replacements.get(overlays.waterMaterial);
+      for(const mesh of [...terrain.visibleTileMap.values(),...terrain.meshPool,...overlays.waterMap.values(),...overlays.waterPool])if(replacements.has(mesh.material))mesh.material=replacements.get(mesh.material);
+      for(const scene of [terrain.scene,overlays.scene,state.glb.scene,state.glb.gizmoScene])if(scene)scene.fogNode=null;
+      for(const m of replacements.keys())disposeGraphicsResource(m);
+      for(const points of items.pointsByGroup.values()){points.removeFromParent();disposeGraphicsResource(points.geometry);disposeGraphicsResource(points.material);}
+      if(items.waypointLines){items.waypointLines.removeFromParent();disposeGraphicsResource(items.waypointLines.geometry);disposeGraphicsResource(items.waypointLines.material);}
+      items.ready=false;invalidateThreeItemGeometryCaches();
+      cv.style.opacity="";document.getElementById("experimentalGpuCanvas")?.remove();
+      watchMainWebGLContext();disposeGraphicsResource(old);
+      updateNativeTextureQuality(BHDNativeLoader.textureQualityInfo().mode,backend.getCapabilities().maxAnisotropy);
+      // Previews own separate devices and canvases. Recreate them on WebGL
+      // without closing the editor dialog or altering its input fields.
+      const ip=state.insertGlbPreview;
+      ip.revision++;
+      if(ip.initPromise)try{await ip.initPromise;}catch(_){}
+      if(ip.backend?.kind==="webgpu"){
+        releaseInsertPreviewObject(ip);disposeGraphicsResource(ip.backend);
+        ip.backend=ip.renderer=ip.scene=ip.camera=null;ip.fallback=false;
+        const canvas=insertGlbPreviewCanvas.cloneNode(false);insertGlbPreviewCanvas.replaceWith(canvas);insertGlbPreviewCanvas=canvas;
+      }
+      const p=giPreviewState();
+      if(p.backend?.kind==="webgpu"){disposeGeneralInfoPreview();resetGiGraphicsCanvas();}
+      graphicsFailure=message+"; recovered without reloading. Your mission and undo history were retained.";
+      if(insertOverlay.classList.contains("open"))renderInsertGlbPreview();
+      if(isGeneralInfoPreviewVisible())refreshGeneralInfoPreview();
+      addLog("[graphics] "+graphicsFailure);
+    }).catch(err=>{
+      graphicsStartupFailed=true;graphicsFailure=message+"; WebGL 2 recovery failed: "+err.message+". Save your map before reloading.";
+      addLog("[graphics] "+graphicsFailure);
+    }).finally(()=>{graphicsRecovery=null;refreshGraphicsBackendInfo();requestRender();});
+    refreshGraphicsBackendInfo();return graphicsRecovery;
+  }
+
   async function ensureGlbRendererReady(){
     if (state.glb.ready) return true;
+    if(graphicsStartupFailed)return false;
     if (state.glb.initPromise) return state.glb.initPromise;
 
     state.glb.initPromise = (async () => {
       try {
-        const THREE = await import(THREE_MODULE_URL);
-        const { GLTFLoader } = await import(GLTF_LOADER_URL);
-        // Keep Three's fog uniforms and depth varying, with the DFBHD blend curves.
-        THREE.ShaderChunk.fog_fragment = `
-          #ifdef USE_FOG
-            #ifdef FOG_EXP2
-              float fogFactor = 1.0 - exp(-fogDensity * vFogDepth);
-            #else
-              float fogFactor = clamp((vFogDepth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-            #endif
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
-          #endif
-        `;
-        const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
-        renderer.autoClear = false;
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.2;
+        let created;
+        if(BHDRendererBackend.resolvePreference(graphicsPreference)==="webgpu"){
+          // Keep the input canvas intact. A separate presentation canvas
+          // allows fallback to the legacy context without losing input events.
+          const gpuCanvas=document.createElement("canvas");
+          gpuCanvas.id="experimentalGpuCanvas";gpuCanvas.setAttribute("aria-hidden","true");
+          gpuCanvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+          cv.before(gpuCanvas);
+          try{
+            created=await BHDRendererBackend.create({canvas:gpuCanvas,profile:"main",kind:"webgpu",onFailure:message=>{
+              requestGraphicsRecovery(message);
+            }});
+            cv.style.opacity="0";
+            created.backend.resize(cv.width,cv.height);
+          }catch(err){
+            gpuCanvas.remove();cv.style.opacity="";
+            graphicsFailure="WebGPU unavailable: "+(err.message||err);
+            storeGraphicsPreference("webgl2");
+            addLog("[graphics] "+graphicsFailure+"; using WebGL 2");
+          }
+        }
+        if(!created)created=await BHDRendererBackend.create({canvas:cv,profile:"main"});
+        const {backend,THREE,GLTFLoader}=created;
+        const renderer=backend.renderer;
 
         const scene3d = new THREE.Scene();
-        scene3d.add(new THREE.HemisphereLight(0xf6f8ff, 0x4f657d, 1.05));
-        scene3d.add(new THREE.AmbientLight(0xffffff, 0.22));
-        const dir1 = new THREE.DirectionalLight(0xffffff, 0.95); dir1.position.set(5, 8, 6); scene3d.add(dir1);
-        const dir2 = new THREE.DirectionalLight(0xffffff, 0.8); dir2.position.set(-6, 3, -5); scene3d.add(dir2);
+        scene3d.add(new THREE.HemisphereLight(0xf6f8ff, 0x4f657d, 1.05 * LEGACY_EDITOR_LIGHT_SCALE));
+        scene3d.add(new THREE.AmbientLight(0xffffff, 0.22 * LEGACY_EDITOR_LIGHT_SCALE));
+        const dir1 = new THREE.DirectionalLight(0xffffff, 0.95 * LEGACY_EDITOR_LIGHT_SCALE); dir1.position.set(5, 8, 6); scene3d.add(dir1);
+        const dir2 = new THREE.DirectionalLight(0xffffff, 0.8 * LEGACY_EDITOR_LIGHT_SCALE); dir2.position.set(-6, 3, -5); scene3d.add(dir2);
 
-        const camera3d = new THREE.PerspectiveCamera(60, 1, 0.01, 20000);
-        camera3d.matrixAutoUpdate = false;
+        const camera3d=backend.createMainCamera();
 
         state.glb.THREE = THREE;
         state.glb.GLTFLoader = GLTFLoader;
-        state.glb.renderer = renderer;
+        state.glb.backend=backend;
+        state.glb.renderer = renderer; // raw renderer retained for diagnostics
+        updateNativeTextureQuality(BHDNativeLoader.textureQualityInfo().mode,backend.getCapabilities().maxAnisotropy);
         state.glb.missionFog = {linear:new THREE.Fog(0), exponential:new THREE.FogExp2(0)};
         state.glb.scene = scene3d;
         state.glb.camera = camera3d;
@@ -14773,10 +15246,16 @@ end group
           state.glb.lodConfigLogged = true;
         }
         state.glb.ready = true;
+        if(backend.kind==="webgl2")watchMainWebGLContext();
+        refreshGraphicsBackendInfo();
       } catch (err) {
+        state.glb.backend?.dispose();
+        state.glb.backend=null;state.glb.renderer=null;
         addLog(`[3d_items] error starting GLB renderer: ${err?.message || err}`);
         state.glb.ready = false;
         state.glb.initPromise = null;
+        graphicsStartupFailed=true;graphicsFailure="Graphics initialization failed: "+(err.message||err);
+        refreshGraphicsBackendInfo();
       }
       return state.glb.ready;
     })();
@@ -14920,7 +15399,15 @@ end group
     if (!key) return null;
     if (state.glb.templateByGraphic.has(key)) return state.glb.templateByGraphic.get(key);
 
-    const path = `resources/BHD/3d_items/${key}.glb`;
+    const nativeEntry = BHDNativeLoader.entryFor(key);
+    if(nativeEntry){
+      try{
+        const nativeRoot=await BHDNativeLoader.load(state.glb.THREE,loadBinaryResource,nativeEntry,state.glb.activeLodLevels,lodDistanceForLevel);
+        state.glb.templateByGraphic.set(key,nativeRoot);
+        return nativeRoot;
+      }catch(err){addLog(`[3d_items] 3DI failed: ${nativeEntry.file} (${err?.message||err}); trying GLB fallback`);}
+    }
+    const path = `resources/BHD/3d_items/glb/${BHDNativeLoader.fallbackFor(key)||key+".glb"}`;
     let localLoader = null;
     try {
       const glbData = await loadBinaryResource(path);
@@ -14946,7 +15433,7 @@ end group
           if (m.map) m.map.colorSpace = state.glb.THREE.SRGBColorSpace;
           if (m.emissiveMap) m.emissiveMap.colorSpace = state.glb.THREE.SRGBColorSpace;
 
-          // Evita shaders PBR complexos que falham em alguns drivers WebGL1.
+          // Keep the existing Phong appearance for converted GLB materials.
           // Preferimos Phong para manter resposta especular e reduzir faces "apagadas".
           const emissiveBase = m.emissive ? m.emissive.clone() : new state.glb.THREE.Color(0x000000);
           if (emissiveBase.r < 0.02 && emissiveBase.g < 0.02 && emissiveBase.b < 0.02){
@@ -14979,6 +15466,7 @@ end group
       });
 
       convertNamedTopLevelObjectsToLodGroups(root);
+      root.userData.source="glb";
 
       state.glb.templateByGraphic.set(key, root);
       return root;
@@ -14990,7 +15478,7 @@ end group
       if (failedDef) updateInsertGlbOption(failedDef);
       if (!state.glb.missingGraphics.has(key)){
         state.glb.missingGraphics.add(key);
-        addLog(`[3d_items] GLB missing or invalid: ${path}`);
+        addLog(`[3d_items] Model missing or invalid: ${path}`);
       }
       return placeholder;
     } finally {
@@ -15337,18 +15825,21 @@ end group
   function createViewModeMaterial(baseMat, mode, colorHex){
     const { THREE } = state.glb;
     const baseColor = baseMat?.color?.clone?.() || new THREE.Color(0xffffff);
-    if (mode === "unlit") return new THREE.MeshBasicMaterial({
+    if (mode === "unlit") return BHDNativeLoader.copyDetail(baseMat,new THREE.MeshBasicMaterial({
       map: baseMat?.map || null, color: baseColor, transparent: !!baseMat?.transparent,
       opacity: Number.isFinite(baseMat?.opacity) ? baseMat.opacity : 1, side: baseMat?.side,
       alphaTest: baseMat?.alphaTest || 0, vertexColors: !!baseMat?.vertexColors, toneMapped: false,
-    });
-    if (mode === "ghosted" || mode === "xray") return new THREE.MeshBasicMaterial({
+    }));
+    if (mode === "ghosted" || mode === "xray"){
+      const material=new THREE.MeshBasicMaterial({
       map: mode === "ghosted" ? (baseMat?.map || null) : null,
       color: mode === "ghosted" ? baseColor : new THREE.Color(0x8fd3ff),
       transparent: true, opacity: mode === "ghosted" ? 0.38 : 0.22,
       side: THREE.DoubleSide, alphaTest: baseMat?.alphaTest || 0, depthTest: mode === "ghosted",
       depthWrite: false, fog: false, toneMapped: false,
-    });
+      });
+      return mode==="ghosted"?BHDNativeLoader.copyDetail(baseMat,material):material;
+    }
     if (mode === "wireframe" || mode === "transparent_wireframe"){
       const mat = createWireframeMaterialFrom(baseMat, colorHex);
       if (mode === "transparent_wireframe"){
@@ -15505,6 +15996,7 @@ end group
   function clearGlbInstanceBatches({ clearRecords = false } = {}){
     for (const batch of state.glb.instanceBatches.values()){
       state.glb.scene?.remove?.(batch.group);
+      for(const mesh of batch.group.children)if(mesh.isInstancedMesh)state.glb.backend.releaseInstanceMesh(mesh);
     }
     state.glb.instanceBatches.clear();
     state.glb.batchedItemLookup.clear();
@@ -15592,7 +16084,7 @@ end group
       const itemIds=members.map(({it})=>it.id);
       for(let meshIndex=0;meshIndex<meshes.length;meshIndex++){
         const source=meshes[meshIndex];
-        const instanced=new THREE.InstancedMesh(source.geometry,source.material,members.length);
+        const instanced=state.glb.backend.createInstanceMesh(source.geometry,source.material,members.length);
         instanced.name=`GLB_INSTANCE_BATCH_MESH:${meshIndex}`;
         instanced.renderOrder=batchRenderOrder;
         instanced.userData.instanceItemIds=itemIds;
@@ -15600,7 +16092,7 @@ end group
         instanced.frustumCulled=!itemIds.some(id=>vehicleSimulation?.moved.has(id));
         instanced.castShadow=source.castShadow;instanced.receiveShadow=source.receiveShadow;
         for(let instanceIndex=0;instanceIndex<members.length;instanceIndex++)instanced.setMatrixAt(instanceIndex,composeGlbItemInstanceMatrix(members[instanceIndex].it,source.baseMatrix));
-        instanced.instanceMatrix.needsUpdate=true;group.add(instanced);
+        state.glb.backend.completeInstanceMesh(instanced);group.add(instanced);
       }
       state.glb.scene.add(group);
       for(let index=0;index<members.length;index++){
@@ -16278,14 +16770,14 @@ end group
         topGraphics,
         missingGlbFiles: Array.from(state.glb.missingGraphics.values())
           .sort((a,b) => a.localeCompare(b))
-          .map((graphic) => `resources/BHD/3d_items/${graphic}.glb`),
+          .map((graphic) => `resources/BHD/3d_items/glb/${graphic}.glb`),
         itemsMissingDefForType: stats.itemsMissingDefForType,
         itemsMissingGraphicInDefAndItem: stats.itemsMissingGraphicInDefAndItem,
       };
       if (generation !== state.glb.documentGeneration) return;
       state.glb.lastStats = syncReport;
       state.glb.lastSyncReport = syncReport;
-      addLog(`[3d_items] cobertura GLB: total=${syncReport.totalItems} renderizaveis=${syncReport.renderableItems} instancias=${syncReport.finalInstances} sem_graphic=${syncReport.skippedMissingGraphic} sem_type_id=${syncReport.skippedMissingTypeId} sem_def_para_type=${syncReport.skippedDefNotFoundForTypeId} sem_graphic_def_item=${syncReport.skippedMissingGraphicInDefAndItem} ausentes_pos_sync=${syncReport.missingInstancesAfterSync} graficos_distintos=${syncReport.distinctGraphics} top=${topGraphics.join(', ') || '<none>'}`);
+      addLog(`[3d_items] cobertura 3DI/GLB: total=${syncReport.totalItems} renderizaveis=${syncReport.renderableItems} instancias=${syncReport.finalInstances} sem_graphic=${syncReport.skippedMissingGraphic} sem_type_id=${syncReport.skippedMissingTypeId} sem_def_para_type=${syncReport.skippedDefNotFoundForTypeId} sem_graphic_def_item=${syncReport.skippedMissingGraphicInDefAndItem} ausentes_pos_sync=${syncReport.missingInstancesAfterSync} graficos_distintos=${syncReport.distinctGraphics} top=${topGraphics.join(', ') || '<none>'}`);
       addLog(`[3d_items] itens sem_def_para_type (${syncReport.itemsMissingDefForType.length}): ${formatGlbStatItems(syncReport.itemsMissingDefForType)}`);
       addLog(`[3d_items] itens sem_graphic_def_item (${syncReport.itemsMissingGraphicInDefAndItem.length}): ${formatGlbStatItems(syncReport.itemsMissingGraphicInDefAndItem)}`);
       if (!syncReport.missingGlbFiles.length){
@@ -16341,10 +16833,8 @@ end group
       const batch = state.glb.batchedItemLookup.get(id);
       if (!batch) continue;
       for (const mesh of batch.group.children){
-        mesh.setMatrixAt(batch.index,composeGlbItemInstanceMatrix(item,mesh.userData.baseMatrix));
-        mesh.instanceMatrix.needsUpdate = true;
+        state.glb.backend.updateInstanceMatrix(mesh,batch.index,composeGlbItemInstanceMatrix(item,mesh.userData.baseMatrix));
         mesh.frustumCulled = !mesh.userData.instanceItemIds.some(itemId => vehicleSimulation?.moved.has(itemId));
-        mesh.boundingSphere = null;
       }
     }
     vehiclePreviewDirtyIds.clear();
@@ -16366,32 +16856,23 @@ end group
     measure('circles',syncItemCircles);
     measure('helpers',syncEditorHelpers);
 
-    const { renderer, scene } = state.glb;
+    const { backend, scene } = state.glb;
     applyThreeCameraFromPV(P, V);
     measure('areas',updateAreaTriggerVolumes);
     measure('selection',updateSelectedGlbVisual);
 
-    scene.fog = fog;
-    renderer.resetState();
-    measure('submit',()=>renderer.render(scene, state.glb.camera));
-    renderer.resetState();
+    backend.setSceneFog(scene,fog);
+    updateNativeObjectLighting();
+    backend.beginPass();
+    try{measure('submit',()=>backend.submit(scene,state.glb.camera));}finally{backend.endPass();}
     const previous=state.renderDiagnostics.glbMs||{};
     state.renderDiagnostics.glbMs=Object.fromEntries(Object.entries(samples).map(([name,value])=>[name,previous[name]==null?value:previous[name]*0.9+value*0.1]));
-    const info=renderer.info?.render||{};
-    state.renderDiagnostics.glbRenderInfo={calls:info.calls||0,triangles:info.triangles||0,lines:info.lines||0,points:info.points||0};
+    state.renderDiagnostics.glbRenderInfo=backend.renderInfo();
   }
 
   function applyThreeCameraFromPV(P, V){
     if (!state.glb.ready || !state.glb.camera || !state.glb.THREE) return;
-    const { THREE, camera } = state.glb;
-    if (!state.glb.scratchProjectionMatrix) state.glb.scratchProjectionMatrix = new THREE.Matrix4();
-    if (!state.glb.scratchViewMatrix) state.glb.scratchViewMatrix = new THREE.Matrix4();
-    const projection = state.glb.scratchProjectionMatrix.fromArray(P);
-    const view = state.glb.scratchViewMatrix.fromArray(V);
-    camera.projectionMatrix.copy(projection);
-    camera.projectionMatrixInverse.copy(projection).invert();
-    camera.matrixWorldInverse.copy(view);
-    camera.matrixWorld.copy(view).invert();
+    state.glb.backend.setCameraMatrices(state.glb.camera,P,V);
   }
 
   function clearGlbSelectionOutline(instance){
@@ -16515,7 +16996,7 @@ end group
     const { P, V } = currentPV();
     applyThreeCameraFromPV(P, V);
     if (!state.glb.raycaster) state.glb.raycaster = new state.glb.THREE.Raycaster();
-    if (topViewLocked){
+    if (topViewLocked||state.glb.backend.kind==="webgpu"){
       // Top View uses an orthographic projection matrix on a PerspectiveCamera,
       // so Three.js cannot infer the correct ray type by itself.
       const ray = screenRay(sx, sy);
@@ -16746,7 +17227,7 @@ end group
   }
   function drawThreeGizmo(){
     if(!state.glb.ready||!state.glb.gizmoScene||!state.glb.gizmoGroup?.visible)return;
-    const renderer=state.glb.renderer;renderer.clearDepth();renderer.resetState();renderer.render(state.glb.gizmoScene,state.glb.camera);renderer.resetState();
+    state.glb.backend.renderPass(state.glb.gizmoScene,state.glb.camera,true);
   }
 
   function flushTransformDragUi(){
@@ -16868,7 +17349,7 @@ end group
   }
 
   const AI_TEXTFILE_FILE_INDEX={"boat.aip": ["boat.aip"], "G_Aveng2.AIP": ["G_Aveng2.AIP"], "G_Avengr.AIP": ["G_Avengr.AIP"], "G_BMP.AIP": ["G_BMP.AIP"], "G_bmpG.AIP": ["G_bmpG.AIP"], "G_Bradly.AIP": ["G_Bradly.AIP"], "G_BRDM.AIP": ["G_BRDM.AIP"], "G_Buggy.AIP": ["G_Buggy.AIP"], "G_buggyS.AIP": ["G_buggyS.AIP"], "G_Jeep.AIP": ["G_Jeep.AIP"], "G_JeepS.AIP": ["G_JeepS.AIP"], "G_MIM23.AIP": ["G_MIM23.AIP"], "G_MIM23R.AIP": ["G_MIM23R.AIP"], "G_SA6.AIP": ["G_SA6.AIP"], "G_sa6R.AIP": ["G_sa6R.AIP"], "G_SA8.AIP": ["G_SA8.AIP"], "G_SA8R.AIP": ["G_SA8R.AIP"], "G_Snow.AIP": ["G_Snow.AIP"], "G_SnowR.AIP": ["G_SnowR.AIP"], "G_SnowS.AIP": ["G_SnowS.AIP"], "G_tngska.AIP": ["G_tngska.AIP"], "G_tngskR.AIP": ["G_tngskR.AIP"], "GMG.AIP": ["GMG.AIP"], "GMG_F.AIP": ["GMG_F.AIP"], "GMG_P.AIP": ["GMG_P.AIP"], "GMGF_P.AIP": ["GMGF_P.AIP"], "ground1.AIP": ["ground1.AIP"], "GS.AIP": ["GS.AIP"], "GS_F.AIP": ["GS_F.AIP"], "GS_P.AIP": ["GS_P.AIP"], "GT.AIP": ["GT.AIP"], "GT_F.AIP": ["GT_F.AIP"], "GTR.AIP": ["GTR.AIP"], "GU.AIP": ["GU.AIP"], "GU_F.AIP": ["GU_F.AIP"], "GU_S.AIP": ["GU_S.AIP"], "H_AH6.AIP": ["H_AH6.AIP"], "h_ah6b_z.aip": ["h_ah6b_z.aip"], "h_ah6z.aip": ["h_ah6z.aip"], "H_Apach2.AIP": ["H_Apach2.AIP"], "H_Apache.AIP": ["H_Apache.AIP"], "H_BHawk.AIP": ["H_BHawk.AIP"], "h_bhawkf.aip": ["h_bhawkf.aip"], "H_BHawkN.AIP": ["H_BHawkN.AIP"], "H_BHawkZ.AIP": ["H_BHawkZ.AIP"], "h_bhawmp.aip": ["h_bhawmp.aip"], "H_ComanZ.AIP": ["H_ComanZ.AIP"], "H_Havoc.aip": ["H_Havoc.aip"], "H_HavocR.AIP": ["H_HavocR.AIP"], "H_Helix.AIP": ["H_Helix.AIP"], "H_Hind.aip": ["H_Hind.aip"], "H_Hokum.AIP": ["H_Hokum.AIP"], "H_Hokum2.AIP": ["H_Hokum2.AIP"], "H_Hokum3.AIP": ["H_Hokum3.AIP"], "H_MGNF.AIP": ["H_MGNF.AIP"], "HELO1.AIP": ["HELO1.AIP"], "HMG.AIP": ["HMG.AIP"], "HS_F.AIP": ["HS_F.AIP"], "HU.AIP": ["HU.AIP"], "P_AF1.AIP": ["P_AF1.AIP"], "P_cessna.aip": ["P_cessna.aip"], "P_drone.aip": ["P_drone.aip"], "P_Drone2.AIP": ["P_Drone2.AIP"], "plane.AIP": ["plane.AIP"], "planesit.AIP": ["planesit.AIP"], "PR_F.AIP": ["PR_F.AIP"], "PR_S.AIP": ["PR_S.AIP"], "PRETTY.AIP": ["PRETTY.AIP"], "PRF_F.AIP": ["PRF_F.AIP"], "PRF_S.AIP": ["PRF_S.AIP"], "PS_F.AIP": ["PS_F.AIP"], "PS_FZ.AIP": ["PS_FZ.AIP"], "PSE_F.AIP": ["PSE_F.AIP"], "PSE_FZ.AIP": ["PSE_FZ.AIP"], "Pu_s.aip": ["Pu_s.aip"], "sitboat.aip": ["sitboat.aip"], "sitgrnd1.AIP": ["sitgrnd1.AIP"], "T_Cannon.AIP": ["T_Cannon.AIP"], "T_Gun.AIP": ["T_Gun.AIP"], "T_Rocket.AIP": ["T_Rocket.AIP"], "T_SAM.AIP": ["T_SAM.AIP"], "W_big.AIP": ["W_big.AIP"], "W_Cargo.AIP": ["W_Cargo.AIP"], "W_Frig.AIP": ["W_Frig.AIP"], "W_LCAC.AIP": ["W_LCAC.AIP"], "W_Zode.AIP": ["W_Zode.AIP"], "Wingman.AIP": ["Wingman.AIP"], "WMG_F.AIP": ["WMG_F.AIP"], "WMG_VF.AIP": ["WMG_VF.AIP"], "WMP.AIP": ["WMP.AIP"], "WU.AIP": ["WU.AIP"], "WU_F.AIP": ["WU_F.AIP"]};
-  const TERRAIN_FILE_INDEX={"CINE": ["CINE.TRN"], "DVD1": ["DVD1.TRN"], "dvd2": ["dvd2.trn"], "dvd3": ["dvd3.trn"], "DVD4": ["DVD4.TRN"], "dvd5": ["dvd5.trn"], "dvdg1": ["dvdg1.trn"], "DVDG2": ["DVDG2.TRN"], "dvg1": ["dvg1.trn"], "dvt1": ["dvt1.trn"], "Flat": ["Flat.TRN"], "MIS1": ["MIS1.TRN"], "mis10": ["mis10.trn"], "MIS11": ["MIS11.TRN"], "MIS13": ["MIS13.TRN"], "Mis14": ["Mis14.trn"], "MIS15": ["MIS15.TRN"], "MIS16": ["MIS16.TRN"], "MIS17": ["MIS17.TRN"], "MIS18": ["MIS18.TRN"], "MIS19B": ["MIS19B.TRN"], "MIS2": ["MIS2.TRN"], "MIS3": ["MIS3.TRN"], "MIS4": ["MIS4.TRN"], "MIS5": ["MIS5.TRN"], "MIS6": ["MIS6.TRN"], "MIS7": ["MIS7.TRN"], "MIS8": ["MIS8.TRN"], "MIS9": ["MIS9.TRN"], "MIST1": ["MIST1.TRN"], "MIST2": ["MIST2.TRN"], "rmp02b": ["rmp02b.trn"], "rmp03p": ["rmp03p.trn"], "rmp03r": ["rmp03r.trn"], "TKHR_04": ["TKHR_04.trn"], "ts_01": ["ts_01.trn"], "ts_02": ["ts_02.trn"], "TS_05": ["TS_05.trn"], "TS_09": ["TS_09.trn"], "ts_11": ["ts_11.trn"], "TSBHD_04": ["TSBHD_04.trn"], "TSBHD_06": ["TSBHD_06.trn"], "zoo": ["zoo.trn"]};
+  const TERRAIN_FILE_INDEX={"CINE": ["cine.cpt", "CINE.TRN", "cine_c.tga"], "DVD1": ["dvd1.cpt", "DVD1.TRN", "dvd1_c.tga"], "dvd2": ["dvd2.cpt", "dvd2.trn", "Dvd2_c.tga"], "dvd3": ["dvd3.cpt", "dvd3.trn", "dvd3_c.tga"], "DVD4": ["dvd4.cpt", "DVD4.TRN", "Dvd4_c.tga"], "dvd5": ["dvd5.cpt", "dvd5.trn", "dvd5_c.tga"], "dvdg1": ["dvdg1.cpt", "dvdg1.trn", "dvdg1_c.tga"], "DVDG2": ["dvdg2.cpt", "DVDG2.TRN", "dvdg2_c.tga"], "dvg1": ["dvg1.cpt", "dvg1.trn", "dvg1_c.tga"], "dvt1": ["dvt1.cpt", "dvt1.trn", "dvt1_c.tga"], "Flat": ["flat.cpt", "Flat.TRN", "FLAT_C.tga"], "MIS1": ["dvdg1.cpt", "dvdg1_c.tga", "MIS1.TRN"], "mis10": ["dvdg2.cpt", "dvdg2_c.tga", "mis10.trn"], "MIS11": ["dvd1.cpt", "dvd1_c.tga", "MIS11.TRN"], "MIS13": ["dvd1.cpt", "dvd1_c.tga", "MIS13.TRN"], "Mis14": ["dvdg2.cpt", "dvdg2_c.tga", "Mis14.trn"], "MIS15": ["dvd1.cpt", "dvd1_c.tga", "MIS15.TRN"], "MIS16": ["dvd1.cpt", "dvd1_c.tga", "MIS16.TRN"], "MIS17": ["dvd1.cpt", "dvd1_c.tga", "MIS17.TRN"], "MIS18": ["dvd1.cpt", "dvd1_c.tga", "MIS18.TRN"], "MIS19B": ["dvd1.cpt", "dvd1_c.tga", "MIS19B.TRN"], "MIS2": ["dvdg1.cpt", "dvdg1_c.tga", "MIS2.TRN"], "MIS3": ["dvdg1.cpt", "dvdg1_c.tga", "MIS3.TRN"], "MIS4": ["dvd1.cpt", "dvd1_c.tga", "MIS4.TRN"], "MIS5": ["dvd1.cpt", "dvd1_c.tga", "MIS5.TRN"], "MIS6": ["dvd1.cpt", "dvd1_c.tga", "MIS6.TRN"], "MIS7": ["dvd1.cpt", "dvd1_c.tga", "MIS7.TRN"], "MIS8": ["dvd1.cpt", "dvd1_c.tga", "MIS8.TRN"], "MIS9": ["dvd1.cpt", "dvd1_c.tga", "MIS9.TRN"], "MIST1": ["dvt1.cpt", "dvt1_c.tga", "MIST1.TRN"], "MIST2": ["dvdg2.cpt", "dvdg2_c.tga", "MIST2.TRN"], "rmp02b": ["rmp02b.cpt", "rmp02b.trn", "rmp02b_c.tga"], "rmp03p": ["rmp03p.cpt", "rmp03p.trn", "rmp03p_c.tga"], "rmp03r": ["rmp03r.cpt", "rmp03r.trn", "rmp03r_c.tga"], "TKHR_04": ["TKHR_04.cpt", "TKHR_04.trn", "TKHR_04_c.tga"], "ts_01": ["ts_01.cpt", "ts_01.trn", "ts_01_c.tga"], "ts_02": ["ts_02.cpt", "ts_02.trn", "ts_02_c.tga"], "TS_05": ["TS_05.cpt", "TS_05.trn", "TS_05_c.tga"], "TS_09": ["TS_09.cpt", "TS_09.trn", "TS_09_c.tga"], "ts_11": ["ts_11.cpt", "ts_11.trn", "ts_11_c.tga"], "TSBHD_04": ["TSBHD_04.cpt", "TSBHD_04.trn", "TSBHD_04_c.tga"], "TSBHD_06": ["TSBHD_06.cpt", "TSBHD_06.trn", "TSBHD_06_c.tga"], "zoo": ["zoo.cpt", "zoo.trn", "zoo_c.tga"]};
   async function loadTerrainFromMis(terrainOverride = null){
     stopVehicleSimulation();
     const generation = ++state.terrainLoad.generation;
@@ -17036,7 +17517,7 @@ end group
     if (canvasChanged){
       cv.width=pixelWidth;
       cv.height=pixelHeight;
-      if(state.glb.renderer) state.glb.renderer.setSize(pixelWidth,pixelHeight,false);
+      if(state.glb.backend) state.glb.backend.resize(pixelWidth,pixelHeight);
     }
     if(gizmoCanvasEl&&(gizmoCanvasEl.width!==pixelWidth||gizmoCanvasEl.height!==pixelHeight)){
       gizmoCanvasEl.width=pixelWidth;
@@ -17137,6 +17618,7 @@ end group
   }
 
   function renderFrame(){
+    if(graphicsRecovery||graphicsContextLost||graphicsStartupFailed){scheduleNextFrame();return;}
     const frameStarted=performance.now(),now=frameStarted, elapsed=(now-lastT)/1000, dt=Math.min(0.05,elapsed); lastT=now;
     tickVehicleSimulation(Math.min(0.25,elapsed));
     const {forwardXY,right,forward}=cameraBasis(); const canMoveWithKeys=(document.pointerLockElement===cv && state.cameraLookActive); let dir=vec3(0,0,0); if(canMoveWithKeys&&move.w) dir=vec3Add(dir,forwardXY); if(canMoveWithKeys&&move.s) dir=vec3Sub(dir,forwardXY); if(canMoveWithKeys&&move.d) dir=vec3Add(dir,right); if(canMoveWithKeys&&move.a) dir=vec3Sub(dir,right); if(canMoveWithKeys&&move.e) dir=vec3Add(dir,vec3(0,0,1)); if(canMoveWithKeys&&move.q) dir=vec3Sub(dir,vec3(0,0,1)); const dlen=vec3Len(dir); const speedTable=[12.5,25,50,100,200,300,450,600]; const lvl=Math.max(1,Math.min(8,renderUiState.speedLevel|0)); const scalar=Math.max(0.1,renderUiState.speedScalar||1); const base=speedTable[lvl-1]*scalar; const spd=base; state.camera.speed=spd; const targetVel=dlen>0?vec3Scale(dir,spd/dlen):vec3(0,0,0); const smoothBoost=1.3; const accel=12.0/smoothBoost, decel=10.0/smoothBoost; const blend=Math.min(1, (dlen>0?accel:decel)*dt); camVel=vec3Add(camVel, vec3Scale(vec3Sub(targetVel,camVel), blend)); cam.pos=vec3Add(cam.pos,vec3Scale(camVel,dt));
@@ -17145,10 +17627,12 @@ end group
     let fog = null;
     if (state.glb.renderer){
       fog = updateThreeMissionFog();
-      state.glb.renderer.setClearColor(fog?.color || new state.glb.THREE.Color(0.05, 0.06, 0.08), 1);
-      state.glb.renderer.clear(true, true, true);
+      state.glb.backend.beginFrame(fog?.color || new state.glb.THREE.Color(0.05,0.06,0.08));
     }
-    const {P,V,PV}=currentPV(); const renderStats=renderLayersByBackend(P, V, PV, forward, fog); const drawCalls=renderStats.drawCalls;
+    const {P,V,PV}=currentPV(); let renderStats;
+    try{renderStats=renderLayersByBackend(P,V,PV,forward,fog);}
+    finally{state.glb.backend?.endFrame();}
+    const drawCalls=renderStats.drawCalls;
     updateMeasurementOverlay();
     logRenderDiagnostics(drawCalls);
     const waterRender = getRenderWaterHeightRaw();
@@ -17172,7 +17656,7 @@ water_z_used          ${waterZUsedLabel}
 water_source          ${waterRender.source}
 
 Mode: ${renderMode==='C' ? 'Colormap' : (renderMode==='H' ? 'Heightmap' : 'Delta')}
-Render backend: ${state.renderBackend}
+Render backend: ${state.glb.backend?.kind||"unavailable"} (${graphicsPreference})
 Grid: ${renderUiState.showGrid ? formatGridValue(gridSizeMeters()) : 'off'}
 Top view lock: ${topViewLocked?'on':'off'}
 Top view span: ${topViewLocked?(topViewScale*2).toFixed(2):'-'}
@@ -17676,7 +18160,7 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
     if(!state.gizmoVisual||!state.glb.gizmoGroup?.visible||!state.glb.gizmoRaycaster)return null;
     const rect=cv.getBoundingClientRect(),sx=clientX-rect.left,sy=clientY-rect.top,nx=(sx/rect.width)*2-1,ny=1-(sy/rect.height)*2;
     state.glb.gizmoPointerNdc.set(nx,ny);state.glb.gizmoGroup.updateMatrixWorld(true);
-    if(topViewLocked){
+    if(topViewLocked||state.glb.backend.kind==="webgpu"){
       const ray=screenRay(sx,sy),THREE=state.glb.THREE;
       state.glb.gizmoRaycaster.set(new THREE.Vector3(ray.origin.x,ray.origin.y,ray.origin.z),new THREE.Vector3(ray.dir.x,ray.dir.y,ray.dir.z));
     } else state.glb.gizmoRaycaster.setFromCamera(state.glb.gizmoPointerNdc,state.glb.camera);
