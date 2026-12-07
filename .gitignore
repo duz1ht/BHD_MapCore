@@ -10,3 +10,10 @@ localres.pff
 med.pff
 resources/BHD/3d_items/3di/
 resources/BHD/native/textures/
+
+# Electron development dependencies
+node_modules/
+
+# Desktop build outputs
+release/
+.packaging/

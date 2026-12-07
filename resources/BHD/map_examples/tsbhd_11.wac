@@ -1,0 +1,696 @@
+;wac file - nestable IF/THEN/ELSE/ENDIF boolean logic
+;
+;WAC post directory w:\vp\program\wac - commands listed in GAME.WAC
+;WAC debug screen under shift-F12, numlock arrows to select and scroll
+;
+;GLOBAL WAC is GAME.WAC (executed first)
+;
+;MISSION WAC is misname.WAC (executed second)
+;
+;Left to Right order of operations
+;
+;---WAC LANGUAGE COMMANDS
+;nestable flow control
+;       IF THEN ELSE ENDIF
+;boolean logic
+;       AND OR XOR
+;function modifier
+;       NOT
+;comments
+;       ; /
+;
+;Syntax - parens optional, line returns and tabbing optional
+;
+;       if trigger1(params) and trigger2(params) then
+;               event1(params)
+;               event2(params)
+;       endif
+;
+;Example
+;
+;   I want to open doors in group 12 the first time I enter area 1501
+;
+;       if location(1501) and never() then
+;               opendoors(12)
+;       endif
+;
+
+;---VARIABLES & IMMEDIATES (a variable can always be used as an immediate)
+;"STRING"       immediate string value
+;#              immediate decimal number
+;anim_move      immediate equate from ADM file
+;ammo_name      immediate ammo name (ex. ammo2tgt ammo_rocket 1)
+;fx_fxname      immediate effect name (ex. fxrain fx_effect_lightning)
+;effect_name    immediate effect name (ex. fxrain effect_lightning)
+;SS_SoundSet    immediate soundset name
+;sSoundSet      immediate soundset name (alternate syntax)
+;face_name      immediate face name (ex. ssnface 45 face_happy)
+;V#             V0 to v511 game variables, cleared at start of mission
+;G#             G0 to vG11 global variables, not cleared during link
+;M#             Music Script Variable
+;result         current return/accumulator value (mostly for debug)
+;ticks          number of seconds into game
+;GameOver       true is game is over
+;Win            true if blue team won
+;Lose           true if red team won
+;wind           used by SWING, FLICKER, and particle wind2
+;health         player's health/hp value
+;mana           player's mana
+;neartype       the type of the nearest enemy (from items.def dialog)
+;neardist       the distance to the nearest organic
+;nearmove       the anim move of the nearest organic (setable)
+;nearid         the unique dcb/id of the nearest organic
+;neartid        the id of the organic's target or 0 if no target
+;nearblind
+;nearflying
+;nearguard
+;nearSSN
+;nearWP
+;nearGroup
+;nearHP
+
+;deadDist       the nearest corpse info
+;DdeadType
+;ddeadSSN
+;DdeadMove
+;DdeadGroup
+
+;bbadDist        the nearest badguy info (team 2)
+;bbadType
+;bbadSSN
+;bbadMove
+;bbadGroup
+
+
+
+
+;---TRIGGERS (# param can be number or variable)
+;never()        true if current IF has never fired, for one time only events
+;elapse(#)      true if past # seconds since current IF activated
+;
+;-IF Link (these commands fire once only for every fire of linked IF)
+;previous       true if previous IF fired
+;chain(#)       true if previous IF fired # seconds ago
+;link(#1,#2)    true if IF #1 away from current IF fired #2 seconds ago
+;
+;-Game Time (seconds of WAC script running)
+;past(#)        true if past # seconds into game, keeps firing after #
+;before(#)      true if before # seconds into game.  keeps firing before #
+;ontick(#)      true if ontick #, only fires once
+;
+;random(#)      randomly true 1 in # times, sets RND for additional tests
+;location(#)    true if you are at that music location
+;area(#)        true if within MED area without checking vertical
+;area3D(#)      true if within MED 3D area
+;outside()      true if you are not in a blink box
+;waveready()    true if no talking going on
+;groupdead(#)   true if entire group is dead
+;groupalive(#)  true if anyone in group is alive
+;ssnwounded(#)  true if ssn is wounded
+;ssndead(#)     true if ssn is dead
+;ssnalive(#)    true if ssn is alive
+;ssnride(#)     true if any organic is standing on SSN
+;ssnridessn     true if organic SSN is standing on SSN (order not important)
+;meride(#)      true if player is standing on SSN
+;ssngun(#)      true if SSN is using an emplaced weapon
+;ssnloc(#,#)    true if vehicle or person is in music location
+;ssnarea(#,#)   true if vehicle or person is in 2D med area #
+;ssnarea3D(#,#) true if vehicle or person is in 3D med area #
+;dooropen(#)    true if group # has door open
+;event(#)       true if med event has triggered
+;squadevent(#)  true if squad event is in que, sets squadSSN to talker
+;
+;---VARIABLE COMPARE
+;eq(#,#)        true if #==#
+;ne(#,#)        true if #!=#
+;lt(#,#)        true if #<#
+;gt(#,#)        true if #>#
+;le(#,#)        true if #<=#
+;ge(#,#)        true if #>=#
+;true(#)        true if #!=0
+;false(#)       true if #==0
+;
+;---VARIABLE MODIFY
+;set(var,#)             set var to #
+;add(var,#)             add # to var
+;sub(var,#)             subtract # from var, clamp at 0
+;inc(var)               add 1 to var
+;dec(var)               subtract 1 from var, clamp at 0
+
+;---EVENTS (# param can be number or variable)
+;squadclear             clears squadevent selected by squadevent(#)
+;forceanim(anim)        forces all organics into anim slot (debug only)
+;report("text")         pop-up debug report window
+;report#("text",#)      pop-up debug report window with number
+;text("text")           output text to chat - right side
+;text#("text",#)        output text to chat w/# - right side
+;consol("text")         output text to consol - left side
+;consol#("text",#)      output text to consol w/# - left side
+;
+;flash                  produce a flash of lightning & thunder
+;farflash               produce a far away flash of lightning & thunder
+;quake(#)               earthquake for # 10th of a seconds
+;
+;colorfade(#)           seconds for color to transition (zero is normal)
+;sun(#,#,#)             sets sun rgb    ENV override
+;sky(#,#,#)             sets sky rgb
+;ground(#,#,#)          sets ground rgb
+;ceiling(#,#,#)         sets ceiling rgb
+;floor(#,#,#)           sets floor rgb (inside ground)
+;lightning(#,#,#)       sets the color of the lightning
+;cloud(#,#,#)           sets the cloud color
+;gain(#,#,#)            sets the brightness of the whole scene
+;
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes at color fade rate
+;fog(#,#,#)             same as fogcolor
+;skyfogcolor(#,#,#)     set skyfogcolor to R,G,B
+;skyfog(#,#,#)          same as skyfogcolor
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters
+;movefog(#,#)           move fogdist to # meters over # seconds
+;skyspeed(#)            sets the sky movement speed
+;skyheight(#)           sets the height of the sky
+;
+;sound(sSSNAME, dist, head)  plays soundset at distance(meters) and heading(bangle)
+;
+;nearwave("wave.wav", dist) plays wave file from the mouth of the nearest enemy with max dist to be heard
+;nearanim(anim_move)    sets the nearest enemy to ADM move slot
+;SSNwave(ssn, "wave.wav", dist) plays wave file from the mouth of the ssn with max dist to be heard
+;SSNanim(ssn, anim_move)    sets the ssn to ADM move slot
+;SSNradio(ssn, "wave.wav")  sets the ssn to talk on radio
+;
+;SSNmax(ssn, maxengage) set max engage distance
+;SSNmin(ssn, minengage) set min engage distance
+;SSNatt(ssn, maxattack) set max attack distance
+;SSNSpawn(ssn, spawn count) set the spawn count, 0=don't respawn
+;GroupMax(group, maxengage) set max engage distance
+;GroupMin(group, minengage) set min engage distance
+;GroupAtt(group, maxattack) set max attack distance
+;GroupSpawn(group, spawn count) set the spawn count, 0=don't respawn
+;remove(grp)            remove group # without a trace
+;kill(grp)              kill group #
+;removeSSN(ssn)         remove SSN # without a trace
+;killSSN(ssn)           kill SSN #
+;teleport(grp,tgt)      teleport group # to target #
+;telessn(ssn, tgt)      teleport SSN # to target #
+;targetfx(tgt)          create med particle fx at target #
+;sound2tgt(ss,tgt)      create ssoundset at target # (ex. sound2tgt sSoundSet 1)
+;ss2ssn(ss,ssn)         create ssoundset at center of ssn
+;ammo2tgt(ammo,tgt)     create ammo # at target # (ex. ammo2tgt ammo_rocket 1)
+;fx2tgt(fx,tgt)         create fx # at target # (ex. fx2tgt effect_lightning 1)
+;opendoors(group)       open doors in group #
+;closedoors(group)      close doors in group #
+;SSNtoWP(ssn, wp)       redirect SSN to WP list
+;GtoWP(group, wp)       redirect Group to WP list
+;ammorain(ammo)         rain down ammo # somewhere near player
+;ammoarea(ammo, area)   rain down ammo # somewhere inside area #
+;fxrain(fx)             rain down effect # somewhere near player
+;ssncspd(ssn,speed)     set ssn to combat speed of #
+;ssnpspd(ssn,speed)     set ssn to patrol speed of #
+;ssnuse(ssn)            snap ssn to emplaced weapon if within 3 meters
+;ssnrelease(ssn)        remove ssn from emplaced weapon
+;ssn2ssn(ssn, ssn)      have ssn goto ssn and try to snap to emplaced
+;ssnface(ssn, face)     set face expression of ssn
+;ssnguard(ssn, #)       set ssn to guard 1=ON, 0=Off
+;ssnturn(ssn, heading)  turn ssn to heading 0-360
+;
+;example select 1 or 2 randomly
+;       if random 2 then
+;               text "1"
+;       else
+;               text "2"
+;       endif
+;
+;example select 1 or 3 randomly
+;       if random 3 then
+;               text "1"
+;       else if eq(rnd, 2)
+;               text "2"
+;       else if eq(rnd, 3)
+;               text "3"
+;       endif
+;       endif
+;       endif
+
+;*********************************************************
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes at color fade rate
+;fog(#,#,#)             same as fogcolor
+;skyfogcolor(#,#,#)     set skyfogcolor to R,G,B
+;skyfog(#,#,#)          same as skyfogcolor
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters
+;movefog(#,#)           move fogdist to # meters over # seconds
+;*********************************************************
+
+;=============================================
+; MISSION EXIT AREA VARIABLES
+;=============================================
+if eq(V2, 1) then
+ssnradio(67, "CmdD090A.wav")  
+text "Exiting Mission Area"
+set V2, 0
+endif
+
+if eq(V3, 1) then
+ssnradio(67, "CmdD090A.wav")  
+set V3, 0
+endif
+
+
+;=============================================
+; DIALOG INTRO
+;=============================================
+if never() and waveready() and event(1) then
+SSNradio(10000, "TCmdD222.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay135.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "TCmdD223.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay357.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "TCmdD224.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay358.wav") 
+endif
+
+;=============================================
+; DIALOG LANDING
+;=============================================
+if never() and waveready() and event(2) then
+SSNwave(98, "TDltC032.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA030.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(100, "TDltB027.wav", 1000)
+endif
+
+;=============================================
+; DIALOG EXIT LANDING
+;=============================================
+if never() and waveready() and event(6) then
+SSNwave(98, "TDltC110.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay359.wav") 
+endif
+
+;=============================================
+; DIALOG SMOKE COMMENTS
+;=============================================
+if never() and waveready() and event(7) then
+SSNwave(100, "TDltB126.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay360.wav") 
+endif
+
+;=============================================
+; DIALOG SMOKE CLEAR
+;=============================================
+if never() and waveready() and event(8) then
+SSNradio(10000, "Tplay361.wav") 
+endif
+
+;=============================================
+; DIALOG CHECK CORNERS
+;=============================================
+if never() and waveready() and event(9) then
+SSNwave(100, "TDltA127.wav", 1000)
+endif
+
+;=============================================
+; DIALOG FIRST ALLEY FIGHT AREA
+;=============================================
+if never() and waveready() and event(10) then
+SSNwave(98, "TDltC111.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(100, "TDltB127.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(98, "TDltC112.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA128.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(100, "TDltB128.wav", 1000)
+endif
+
+;=============================================
+; DIALOG CHECK CORNERS
+;=============================================
+if never() and waveready() and event(12) then
+SSNradio(10000, "Tplay362.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA129.wav", 1000)
+endif
+
+;=============================================
+; DIALOG PLAYER TAKES TO LONG TO KILL AAGUN
+;=============================================
+if never() and waveready() and event(67) then
+SSNwave(100, "TDltB129.wav", 1000)
+endif
+
+;=============================================
+; DIALOG PLAYER DESTROYS FIRST AAGUN
+;=============================================
+if never() and waveready() and event(27) then
+SSNwave(102, "TDltA130.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay364.wav") 
+endif
+
+;=============================================
+; DIALOG AFTER FIRST AAGUN TEAM COMMENTS ON FORTRESS
+;=============================================
+if never() and waveready() and event(68) then
+SSNwave(98, "TDltC113.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA131.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay365.wav") 
+endif
+
+;=============================================
+; DIALOG AFTER FIRST AAGUN PLAYER TELLS TEAM TO MOVE UP
+;=============================================
+if never() and waveready() and event(15) then
+SSNradio(10000, "Tplay366.wav") 
+endif
+
+;=============================================
+; DIALOG SECOND VBL ATTACK
+;=============================================
+if never() and waveready() and event(39) then
+SSNwave(100, "TDltB130.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA133.wav", 1000)
+endif
+
+;=============================================
+; DIALOG WHEN PLAYER REACHES SECOND AAGUN
+;=============================================
+if never() and waveready() and event(16) then
+SSNwave(100, "TDltB131.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay367.wav") 
+endif
+
+;=============================================
+; DIALOG WHEN PLAYER DESTROYS SECOND AAGUN
+;=============================================
+if never() and waveready() and event(28) then
+SSNwave(98, "TDltA134.wav", 1000)
+endif
+
+;=============================================
+; DIALOG WHEN PLAYER ENTERS HELL AREA
+;=============================================
+if never() and waveready() and event(18) then
+SSNwave(100, "TDltB132.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA135.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay369.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA136.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(100, "TDltB133.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(98, "TDltC114.wav", 1000)
+endif
+
+;=============================================
+; DIALOG PLAYER FINDS HOSTAGE
+;=============================================
+if never() and waveready() and event(19) then
+SSNwave(100, "TDltD001.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay383.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltD002.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay384.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "TCmdD227.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay385.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Rdio004.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "TPltD001.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltC115.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay426.wav") 
+endif
+
+;=============================================
+; DIALOG PLAYER DESTROYS FINAL AAGUN
+;=============================================
+if never() and waveready() and event(30) then
+SSNradio(10000, "Tplay371.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "TCmdD240.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay372.wav") 
+endif
+
+;=============================================
+; DIALOG HELI REACHES HOSTAGE WAYPOINT
+;=============================================
+if never() and waveready() and event(56) then
+SSNradio(10000, "TPltD002.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(260, "TsasA025.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(261, "TsasB018.wav", 1000)
+endif
+
+;=============================================
+; DIALOG HELIS ENTER AND BEING TO SHOOT STUFF
+;=============================================
+if never() and waveready() and event(61) then
+SSNradio(10000, "TPltA010.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "TPltB103.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "TPltC006.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA137.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(100, "TDltB134.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay373.wav") 
+endif
+
+;=============================================
+; DIALOG PLAYER ENTERS COURTYARD AT FORTRESS GATE
+;=============================================
+if never() and waveready() and event(22) then
+SSNradio(10000, "Tplay374.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltC116.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltB135.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltB136.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltC117.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay375.wav") 
+endif
+
+;=============================================
+; DIALOG PLAYER NEARS FORTRESS GATE
+;=============================================
+if never() and waveready() and event(23) then
+SSNradio(10000, "Tplay376.wav") 
+endif
+
+;=============================================
+; DIALOG PLAYER ENTERS FORTRESS GATE AREA
+;=============================================
+if never() and waveready() and event(24) then
+SSNwave(100, "TDltB137.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(98, "TDltA138.wav", 1000)
+endif
+
+;=============================================
+; DIALOG PLAYER ENTERS INNER FORTRESS COURTYARD AREA
+;=============================================
+if never() and waveready() and event(25) then
+SSNradio(10000, "Tplay378.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(98, "TDltC118.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA139.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(100, "TDltB138.wav", 1000)
+endif
+
+;=============================================
+; DIALOG PLAYER ENTERS KEEP TO KILL GENERAL
+;=============================================
+if never() and waveready() and event(26) then
+SSNradio(10000, "Tplay379.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(100, "TDltB139.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay380.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNwave(102, "TDltA140.wav", 1000)
+endif
+
+if never() and waveready() and previous() then
+SSNwave(112, "TrbL001.wav", 1000)
+endif
+
+;=============================================
+; DIALOG RANDOM CHATTER FROM ENEMIES ABOUT PROTECTING THE GENERAL
+;=============================================
+if never() and waveready() and event(69) then
+SSNwave(126, "TrbsA001.wav", 1000)
+endif
+
+;=============================================
+; DIALOG RANDOM CHATTER FROM ENEMIES ABOUT PROTECTING THE GENERAL
+;=============================================
+if never() and waveready() and event(70) then
+SSNwave(112, "TrbsB001.wav", 1000)
+endif
+
+;=============================================
+; DIALOG RANDOM CHATTER FROM ENEMIES ABOUT PROTECTING THE GENERAL
+;=============================================
+if never() and waveready() and event(71) then
+SSNwave(108, "TrbsC001.wav", 1000)
+endif
+
+;=============================================
+; DIALOG REBEL LEADER DIES
+;=============================================
+if never() and waveready() and event(52) then
+SSNwave(128, "TrbL002.wav", 1000)
+endif
+
+;=============================================
+; DIALOG PLAYER ENTERS KEEP TO KILL GENERAL
+;=============================================
+if never() and waveready() and event(72) then
+SSNradio(10000, "Tplay381.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "TCmdD225.wav") 
+endif
+
+if never() and waveready() and previous() then
+SSNradio(10000, "Tplay382.wav") 
+endif

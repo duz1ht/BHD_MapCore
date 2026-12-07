@@ -44,10 +44,22 @@ const toViewer=(x,y,z)=>[-y,x,z];
     // GPM procedural records follow the materials in RDTA (0x5c per
     // subobject). Local channel indices are remapped by the game loader.
     model.procedures=[];
+    // FUN_00510e10: after the last RDTA, 0x2c control records then
+    // 0x40 alignment matrices. Header offsets on disk are 0xbc and 0xc4.
+    let tail=pos;
+    for(let i=chosen;i<model.lodCount;i++){r.need(tail,136);tail+=136+r.u32(tail);}
+    const controlCount=r.u32(0xbc),matrixCount=r.u32(0xc4);
+    model.controls=[];model.alignments=[];
+    if(!skinned&&controlCount<=256&&matrixCount<=1024&&tail+controlCount*44+matrixCount*64<=r.n){
+      model.controls=Array.from({length:controlCount},(_,i)=>r.str(tail+i*44,16));
+      const start=tail+controlCount*44;
+      model.alignments=Array.from({length:matrixCount},(_,i)=>Array.from({length:16},(_,j)=>r.f32(start+i*64+j*4)));
+    }
     if(!skinned&&rdta+rdtaSize-q===meshCount*92){
       for(let i=0;i<meshCount;i++){
         const a=q+i*92;
-        model.procedures.push({flags:r.u32(a),parent:r.u8(a+4),align:r.u32(a+8),channels:[12,20,28].map(o=>({type:r.u8(a+o),index:r.u8(a+o+1),lo:r.i16(a+o+4),hi:r.i16(a+o+6)}))});
+        const channel=o=>({type:r.u8(a+o),index:r.u8(a+o+1),rate:r.u16(a+o+2),lo:r.i16(a+o+4),hi:r.i16(a+o+6)});
+        model.procedures.push({flags:r.u32(a),parent:r.u8(a+4),bone:r.u8(a+5),align:r.u32(a+8),channels:[12,20,28].map(channel),scaleChannels:[36,44,52].map(channel)});
       }
     }
     model.lod=chosen;model.counts={verts:vertCount,faces:model.triangles.length,meshes:meshCount,mats:matCount};return model
@@ -77,7 +89,29 @@ const toViewer=(x,y,z)=>[-y,x,z];
     while(i<w*h){if(!rle)put(pixel());else{const head=r.u8(p++),count=(head&127)+1;if(head&128){const c=pixel();for(let n=0;n<count&&i<w*h;n++)put(c);}else for(let n=0;n<count&&i<w*h;n++)put(pixel());}}
     return {width:w,height:h,rgba:out};
   }
-  function decodePcx(buffer){const r=new Reader(buffer);if(r.u8(0)!==10||r.u8(2)!==1||r.u8(3)!==8)throw Error('PCX não suportado');const w=r.u16(8)-r.u16(4)+1,h=r.u16(10)-r.u16(6)+1,planes=r.u8(65),line=r.u16(66);if(planes!==1||r.n<897||r.u8(r.n-769)!==12)throw Error('PCX paletizado inválido');let p=128,raw=new Uint8Array(line*h),i=0;while(i<raw.length&&p<r.n-769){let v=r.u8(p++),count=1;if((v&0xc0)===0xc0){count=v&63;v=r.u8(p++)}raw.fill(v,i,Math.min(i+count,raw.length));i+=count}const pal=new Uint8Array(buffer,r.n-768,768),out=new Uint8Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=raw[y*line+x],o=(y*w+x)*4;out[o]=pal[n*3];out[o+1]=pal[n*3+1];out[o+2]=pal[n*3+2];out[o+3]=n?255:0}return{width:w,height:h,rgba:out}}
+  function decodePcx(buffer){
+    const r=new Reader(buffer);r.need(0,128,"Truncated PCX header");
+    if(r.u8(0)!==10||r.u8(2)!==1||r.u8(3)!==8)throw Error("Unsupported PCX");
+    const w=r.u16(8)-r.u16(4)+1,h=r.u16(10)-r.u16(6)+1,planes=r.u8(65),line=r.u16(66);
+    if(w<=0||h<=0||line<w||![1,3].includes(planes)||w*h>16777216||line*h*planes>67108864)throw Error("Invalid PCX dimensions");
+    const end=planes===1?r.n-769:r.n;
+    if(end<128||(planes===1&&r.u8(end)!==12))throw Error("Invalid PCX palette");
+    const raw=new Uint8Array(line*h*planes);let p=128,i=0;
+    while(i<raw.length&&p<end){
+      let v=r.u8(p++),count=1;
+      if((v&0xc0)===0xc0){count=v&63;if(!count||p>=end)throw Error("Invalid PCX RLE");v=r.u8(p++);}
+      if(i+count>raw.length)throw Error("PCX RLE overflow");
+      raw.fill(v,i,i+count);i+=count;
+    }
+    if(i!==raw.length)throw Error("Truncated PCX pixels");
+    const pal=planes===1?new Uint8Array(buffer,r.n-768,768):null,out=new Uint8Array(w*h*4);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const src=y*line*planes+x,dst=(y*w+x)*4;
+      if(pal){const n=raw[src];out[dst]=pal[n*3];out[dst+1]=pal[n*3+1];out[dst+2]=pal[n*3+2];out[dst+3]=n?255:0;}
+      else{out[dst]=raw[src];out[dst+1]=raw[src+line];out[dst+2]=raw[src+line*2];out[dst+3]=255;}
+    }
+    return {width:w,height:h,rgba:out};
+  }
   function decodeDds(buffer){const r=new Reader(buffer);if(r.str(0,4)!=='DDS')throw Error('DDS inválido');const h=r.u32(12),w=r.u32(16),four=r.str(84,4),out=new Uint8Array(w*h*4),block=four==='DXT1'?8:16;if(!['DXT1','DXT3','DXT5'].includes(four))throw Error(`DDS ${four||'sem compressão'} não suportado`);const rgb=c=>{const rr=((c>>11)&31)*255/31,g=((c>>5)&63)*255/63,b=(c&31)*255/31;return[rr,g,b]},put=(x,y,c,a)=>{if(x>=w||y>=h)return;const o=(y*w+x)*4;out[o]=c[0];out[o+1]=c[1];out[o+2]=c[2];out[o+3]=a};let p=128;for(let by=0;by<h;by+=4)for(let bx=0;bx<w;bx+=4,p+=block){r.need(p,block,'DDS truncado');let alpha=Array(16).fill(255),cp=p;if(four==='DXT3'){for(let n=0;n<16;n++){const v=r.u8(p+(n>>1)*1);alpha[n]=((n&1)?v>>4:v&15)*17}cp+=8}else if(four==='DXT5'){const a0=r.u8(p),a1=r.u8(p+1),at=[a0,a1],bits=0n|BigInt(r.u8(p+2))|(BigInt(r.u8(p+3))<<8n)|(BigInt(r.u8(p+4))<<16n)|(BigInt(r.u8(p+5))<<24n)|(BigInt(r.u8(p+6))<<32n)|(BigInt(r.u8(p+7))<<40n);if(a0>a1)for(let n=1;n<=6;n++)at.push(((7-n)*a0+n*a1)/7);else{for(let n=1;n<=4;n++)at.push(((5-n)*a0+n*a1)/5);at.push(0,255)}for(let n=0;n<16;n++)alpha[n]=at[Number((bits>>BigInt(n*3))&7n)];cp+=8}const c0=r.u16(cp),c1=r.u16(cp+2),colors=[rgb(c0),rgb(c1)];if(c0>c1||four!=='DXT1'){colors.push(colors[0].map((v,i)=>(2*v+colors[1][i])/3));colors.push(colors[0].map((v,i)=>(v+2*colors[1][i])/3))}else{colors.push(colors[0].map((v,i)=>(v+colors[1][i])/2));colors.push([0,0,0])}const bits=r.u32(cp+4);for(let n=0;n<16;n++){const ci=(bits>>(n*2))&3;put(bx+n%4,by+(n>>2),colors[ci],four==='DXT1'&&c0<=c1&&ci===3?0:alpha[n])}}return{width:w,height:h,rgba:out}}
 return {parse,decodeTga,decodePcx,decodeDds};
 

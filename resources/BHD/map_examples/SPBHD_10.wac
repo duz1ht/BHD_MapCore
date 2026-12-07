@@ -1,0 +1,716 @@
+;wac file - nestable IF/THEN/ELSE/ENDIF boolean logic
+;
+;WAC post directory w:\vp\program\wac - commands listed in GAME.WAC
+;WAC debug screen under shift-F12, numlock arrows to select and scroll
+;
+;GLOBAL WAC is GAME.WAC (executed first)
+;
+;MISSION WAC is misname.WAC (executed second)
+;
+;Left to Right order of operations
+;
+;---WAC LANGUAGE COMMANDS
+;nestable flow control
+;       IF THEN ELSE ENDIF
+;boolean logic
+;       AND OR XOR
+;function modifier
+;       NOT
+;comments
+;       ; /
+;
+;Syntax - parens optional, line returns and tabbing optional
+;
+;       if trigger1(params) and trigger2(params) then
+;               event1(params)
+;               event2(params)
+;       endif
+;
+;Example
+;
+;   I want to open doors in group 12 the first time I enter area 1501
+;
+;       if location(1501) and never() then
+;               opendoors(12)
+;       endif
+;
+
+;---VARIABLES & IMMEDIATES (a variable can always be used as an immediate)
+;"STRING"       immediate string value
+;#              immediate decimal number
+;anim_move      immediate equate from ADM file
+;ammo_name      immediate ammo name (ex. ammo2tgt ammo_rocket 1)
+;fx_fxname      immediate effect name (ex. fxrain fx_effect_lightning)
+;effect_name    immediate effect name (ex. fxrain effect_lightning)
+;SS_SoundSet    immediate soundset name
+;sSoundSet      immediate soundset name (alternate syntax)
+;face_name      immediate face name (ex. ssnface 45 face_happy)
+;V#             V0 to v511 game variables, cleared at start of mission
+;G#             G0 to vG11 global variables, not cleared during link
+;M#             Music Script Variable
+;result         current return/accumulator value (mostly for debug)
+;ticks          number of seconds into game
+;wind           used by SWING, FLICKER, and particle wind2
+;health         player's health/hp value
+;mana           player's mana
+;neartype       the type of the nearest enemy (from items.def dialog)
+;neardist       the distance to the nearest organic
+;nearmove       the anim move of the nearest organic (setable)
+;nearid         the unique dcb/id of the nearest organic
+;neartid        the id of the organic's target or 0 if no target
+;nearblind
+;nearflying
+;nearguard
+;nearSSN
+;nearWP
+;nearGroup
+;nearHP
+
+;deadDist       the nearest corpse info
+;DdeadType
+;ddeadSSN
+;DdeadMove
+;DdeadGroup
+
+;bbadDist        the nearest badguy info (team 2)
+;bbadType
+;bbadSSN
+;bbadMove
+;bbadGroup
+
+
+
+
+;---TRIGGERS (# param can be number or variable)
+;never()        true if current IF has never fired, for one time only events
+;elapse(#)      true if past # seconds since current IF activated
+;
+;-IF Link (these commands fire once only for every fire of linked IF)
+;previous       true if previous IF fired
+;chain(#)       true if previous IF fired # seconds ago
+;link(#1,#2)    true if IF #1 away from current IF fired #2 seconds ago
+;
+;-Game Time (seconds of WAC script running)
+;past(#)        true if past # seconds into game, keeps firing after #
+;before(#)      true if before # seconds into game.  keeps firing before #
+;ontick(#)      true if ontick #, only fires once
+;
+;random(#)      randomly true 1 in # times, sets RND for additional tests
+;location(#)    true if you are at that music location
+;area(#)        true if within MED area without checking vertical
+;area3D(#)      true if within MED 3D area
+;outside()      true if you are not in a blink box
+;waveready()    true if no talking going on
+;groupdead(#)   true if entire group is dead
+;groupalive(#)  true if anyone in group is alive
+;ssndead(#)     true if ssn is dead
+;ssnalive(#)    true if ssn is alive
+;ssnride(#)     true if any organic is standing on SSN
+;ssnridessn     true if organic SSN is standing on SSN (order not important)
+;meride(#)      true if player is standing on SSN
+;ssngun(#)      true if SSN is using an emplaced weapon
+;ssnloc(#,#)    true if vehicle or person is in music location
+;ssnarea(#,#)   true if vehicle or person is in 2D med area #
+;ssnarea3D(#,#) true if vehicle or person is in 3D med area #
+;dooropen(#)    true if group # has door open
+;event(#)       true if med event has triggered
+;squadevent(#)  true if squad event is in que, sets squadSSN to talker
+;
+;---VARIABLE COMPARE
+;eq(#,#)        true if #==#
+;ne(#,#)        true if #!=#
+;lt(#,#)        true if #<#
+;gt(#,#)        true if #>#
+;le(#,#)        true if #<=#
+;ge(#,#)        true if #>=#
+;true(#)        true if #!=0
+;false(#)       true if #==0
+;
+;---VARIABLE MODIFY
+;set(var,#)             set var to #
+;add(var,#)             add # to var
+;sub(var,#)             subtract # from var, clamp at 0
+;inc(var)               add 1 to var
+;dec(var)               subtract 1 from var, clamp at 0
+
+;---EVENTS (# param can be number or variable)
+;squadclear             clears squadevent selected by squadevent(#)
+;forceanim(anim)        forces all organics into anim slot (debug only)
+;report("text")         pop-up debug report window
+;report#("text",#)      pop-up debug report window with number
+;text("text")           output text to chat - right side
+;text#("text",#)        output text to chat w/# - right side
+;consol("text")         output text to consol - left side
+;consol#("text",#)      output text to consol w/# - left side
+;
+;flash                  produce a flash of lightning & thunder
+;farflash               produce a far away flash of lightning & thunder
+;quake(#)               earthquake for # 10th of a seconds
+;
+;colorfade(#)           seconds for color to transition (zero is normal)
+;sun(#,#,#)             sets sun rgb    ENV override
+;sky(#,#,#)             sets sky rgb
+;ground(#,#,#)          sets ground rgb
+;ceiling(#,#,#)         sets ceiling rgb
+;floor(#,#,#)           sets floor rgb (inside ground)
+;lightning(#,#,#)       sets the color of the lightning
+;cloud(#,#,#)           sets the cloud color
+;gain(#,#,#)            sets the brightness of the whole scene
+;
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes at color fade rate
+;fog(#,#,#)             same as fogcolor
+;skyfogcolor(#,#,#)     set skyfogcolor to R,G,B
+;skyfog(#,#,#)          same as skyfogcolor
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters
+;movefog(#,#)           move fogdist to # meters over # seconds
+;skyspeed(#)            sets the sky movement speed
+;skyheight(#)           sets the height of the sky
+;
+;sound(sSSNAME, dist, head)  plays soundset at distance(meters) and heading(bangle)
+;
+;nearwave("wave.wav", dist) plays wave file from the mouth of the nearest enemy with max dist to be heard
+;nearanim(anim_move)    sets the nearest enemy to ADM move slot
+;SSNwave(ssn, "wave.wav", dist) plays wave file from the mouth of the ssn with max dist to be heard
+;SSNanim(ssn, anim_move)    sets the ssn to ADM move slot
+;SSNradio(ssn, "wave.wav")  sets the ssn to talk on radio
+;
+;SSNmax(ssn, maxengage) set max engage distance
+;SSNmin(ssn, minengage) set min engage distance
+;SSNatt(ssn, maxattack) set max attack distance
+;SSNSpawn(ssn, spawn count) set the spawn count, 0=don't respawn
+;GroupMax(group, maxengage) set max engage distance
+;GroupMin(group, minengage) set min engage distance
+;GroupAtt(group, maxattack) set max attack distance
+;GroupSpawn(group, spawn count) set the spawn count, 0=don't respawn
+;remove(grp)            remove group # without a trace
+;kill(grp)              kill group #
+;removeSSN(ssn)         remove SSN # without a trace
+;killSSN(ssn)           kill SSN #
+;teleport(grp,tgt)      teleport group # to target #
+;telessn(ssn, tgt)      teleport SSN # to target #
+;targetfx(tgt)          create med particle fx at target #
+;sound2tgt(ss,tgt)      create ssoundset at target # (ex. sound2tgt sSoundSet 1)
+;ss2ssn(ss,ssn)         create ssoundset at center of ssn
+;ammo2tgt(ammo,tgt)     create ammo # at target # (ex. ammo2tgt ammo_rocket 1)
+;fx2tgt(fx,tgt)         create fx # at target # (ex. fx2tgt effect_lightning 1)
+;opendoors(group)       open doors in group #
+;closedoors(group)      close doors in group #
+;SSNtoWP(ssn, wp)       redirect SSN to WP list
+;GtoWP(group, wp)       redirect Group to WP list
+;ammorain(ammo)         rain down ammo # somewhere near player
+;ammoarea(ammo, area)   rain down ammo # somewhere inside area #
+;fxrain(fx)             rain down effect # somewhere near player
+;ssncspd(ssn,speed)     set ssn to combat speed of #
+;ssnpspd(ssn,speed)     set ssn to patrol speed of #
+;ssnuse(ssn)            snap ssn to emplaced weapon if within 3 meters
+;ssnrelease(ssn)        remove ssn from emplaced weapon
+;ssn2ssn(ssn, ssn)      have ssn goto ssn and try to snap to emplaced
+;ssnface(ssn, face)     set face expression of ssn
+;ssnguard(ssn, #)       set ssn to guard 1=ON, 0=Off
+;ssnturn(ssn, heading)  turn ssn to heading 0-360
+;
+;example select 1 or 2 randomly
+;       if random 2 then
+;               text "1"
+;       else
+;               text "2"
+;       endif
+;
+;example select 1 or 3 randomly
+;       if random 3 then
+;               text "1"
+;       else if eq(rnd, 2)
+;               text "2"
+;       else if eq(rnd, 3)
+;               text "3"
+;       endif
+;       endif
+;       endif
+
+;*********************************************************
+
+
+
+
+
+
+
+;************** Start of Mission - Prep inside helo ****************
+if event(1) and never() and waveready() then
+endif
+
+if chain(2) and never() and waveready() then
+	ssnradio(3,"dltb400.wav")
+	ssnturn(3,140)			;look toward player while talking
+	SSNanim(3,anim_idle_8)
+endif
+
+if chain(5) and never() and waveready() then
+	SSNanim(3,anim_idle_2)
+	ssnturn(3,190)
+endif
+
+
+
+
+;************** Get DF Team unattached from miniguns on Insert Helo ****************
+if event(4) and never() then 
+endif
+	
+if chain(2) and never() then
+	ssnrelease(1)
+endif
+
+if chain(1) and never() then
+	ssnrelease(2)
+endif
+
+
+
+;************** Insert Helo Lands - Yell to run out ****************
+if event(4) and never() and waveready() then
+	ssnwave(10000,"play436.wav",150)
+endif
+
+;************** In case the guys just hang out on the roof ****************
+if chain(20) and never() then
+	if not event(11) and never() and waveready() then
+		ssnradio(1,"dltA400.wav")
+	endif
+endif
+
+
+;************** and keep hanging out on the roof... ****************
+if chain(6) and never() and waveready() then
+	ssnradio(2,"dltB401.wav")
+endif
+
+;************** and keep hanging out on the roof... ****************
+if chain(10) and never() then
+	if not event(11) and never() and waveready() then
+		ssnradio(10000,"Play438.wav")
+	endif
+endif
+
+;************** and keep hanging out on the roof... ****************
+if chain(10) and never() then
+	if not event(11) and never() and waveready() then
+		ssnradio(10000,"Play437.wav")
+	endif
+endif
+
+
+
+;************** DF Teammate spots an open skylight on the roof ****************
+if event(11) and not event(126) and never() and waveready() then
+	ssnradio(1,"dltb403.wav")
+	SSNanim(1,anim_idle_7)
+endif
+
+;************** I'm going down! Follow me! ****************
+if chain(3) and not event(126) and never() then
+	ssnradio(10000,"play440.wav")
+endif
+
+
+;***************** 2nd floor is ALMOST clear *******************
+if event(23) and ssnalive(19) and never() then
+	ssnradio(1,"DltB404.wav")
+endif
+
+
+;***************** 2nd floor is CLEAR! ***********************8
+if event(24) and waveready() and never() then
+	ssnradio(1,"DltB507.wav")
+endif
+
+;***************** in case player hangs around on 2nd floor too long
+if chain(4) and not event(25) and elapse(8) and waveready() then
+	ssnradio(1,"DltB560.wav")
+endif
+
+
+
+;************** DF Teammate tells player about captured Tier1 ****************
+if event(26) and ssnalive(3060) and ssnalive(3261) and never() and waveready() then
+	ssnradio(3060,"dltb405.wav")
+	ssnturn(3060,270)
+	SSNanim(3060,anim_idle_11)
+endif
+
+
+;************** player acknowlegement ***********
+if chain(2) and never() and waveready() then
+	ssnradio(10000,"Play951.wav")
+endif
+
+;************** Command says look for more
+if chain(3) and never() and waveready() then
+	ssnradio(3874,"CmdD571.wav")		;(not really said by 3874)
+endif
+
+;************** Teammate finds the bunker in the basement
+if chain(3) and not event(27) and never() and waveready() then
+	ssnradio(3062,"DltC529.wav")
+endif
+
+
+
+;************** then lets go downstairs ***********
+if chain(4) and not event(27) and never() and waveready() then
+	ssnwave(10000,"Play950.wav",150)
+endif
+
+;*************** in case the player hangs around on the 1st floor
+if chain(6) and not event(27) and never() then
+	ssnradio(3062,"DltB536.wav")
+endif
+
+;******followup - go down to next waypoint, damnit! ***
+if chain(3) and not event(27) and never() then
+	ssnradio(1,"DltA578.wav")
+endif
+
+;******followup - go down to next waypoint, damnit! ***
+if chain(6) and not event(27) and never() then
+	ssnwave(10000,"Play950.wav",150)
+endif
+
+
+
+;************** Tier One gets injured *************
+if event(120) and ssnalive(3261) and never() then
+	ssnradio(1,"DltA564.wav")
+endif
+
+
+;************** Player kills a Tier One Official! *******************
+if event(121) and never() then
+	ssnradio(1,"DltA565.wav")
+endif
+
+
+;*************** Player reaches the boiler room ***********************
+;    Reached dead end...
+if event(27) and never() and waveready() and ssnalive(3062) then
+	ssnradio(3062,"dltC540.wav")
+	SSNanim(3062,anim_idle_8)	;look at the player
+endif
+
+;*************** must be barred
+if chain(4) and not event(28) and never() then
+	ssnradio(3061,"DltA566.wav")
+	ssnturn(3063,270)
+	SSNanim(3063,anim_idle_7)
+endif
+
+;***************player waits around but has not blown the door yet
+if chain(10) and not event(28) and never() then
+	ssnradio(3063,"dltC530.wav")
+endif
+
+
+;***************player waits around but has not blown the door yet
+if chain(10) and not event(28) and never() then
+	ssnradio(3061,"DltA566.wav")
+endif
+
+
+
+;*************** Player about to blow open the metal door ***********
+if event(28) and never() then
+	ssnwave(10000,"Play956.wav",150)
+endif
+
+
+;*************** Metal door is blown open ***********
+if event(29) and never() then
+	ssnradio(10000,"Play447.wav")
+endif
+
+;********* followup *********
+if chain(3) and never() then
+	ssnradio(10000,"Play448.wav")
+endif
+
+
+;************* Spotting the Tier1 fleeing ********************
+if event(30) and never() then
+	ssnradio(3062,"DltC532.wav")
+endif
+
+;************* followup **************
+if chain(1) and never() and waveready() then
+	ssnradio(3063),"dltB407.wav")
+endif
+
+;************ comment on reinforced glass window ********************
+if event(31) and never() then
+endif
+if chain(5)and waveready() and never() then
+	ssnradio(3062,"dltA568.wav")
+endif
+
+;************ Player followup ************
+if chain(1) and never() and waveready() then
+	ssnradio(10000,"Play449.wav")
+endif
+
+
+;************* Group 1 enters basement bedroom but not yet trap door room
+if event(34) and not event(36) and never() and waveready() then
+	ssnradio(3063,"dltB408.wav")
+endif
+
+
+;************ Trap Door enemies killed *********************
+if event(37) and not event(39) and never() and waveready() then
+	ssnradio(10000,"Play454.wav")
+endif
+
+;****  trap door found ***
+if chain(5) and event(36) and not event(39) and never() then
+	ssnradio(3063,"dltC535.wav")
+endif
+
+
+;************ Basement level 2 - Enemies are alerted
+if event(129) and never() then
+	sound2tgt(ss_VX_ATTACKED1,40)	;1-shot sound of alerted enemies
+endif
+
+
+
+;************* Basement level 2 is clear! ******************
+if event(43) and never() then
+	ssnradio(1,"DltB536.wav")
+endif
+
+if chain(4) and never() then
+	ssnradio(1,"DltB559.wav")
+endif
+
+
+
+
+;*************** Emerge into TierOne Room *********************
+if event(44) and never() and waveready() then
+	ssnradio(10000,"play455.wav")
+endif
+
+
+;*************** Tunnel fog color ***********************
+if event(57) or event(60) then
+	if eq(v0,0) then
+		set(v0,1)			;in black fog
+		fogcolor(0,0,0)
+		skyfogcolor(0,0,0)
+	endif
+endif
+
+;*************** Restore normal fog color *********************
+if event(61) or event(44) then
+	if eq(v0,1) then
+		set(v0,0)
+		fogcolor(180,148,159)
+		skyfogcolor(210,167,173)
+	endif
+endif
+
+
+
+;*********** Somali woman in the tunnel yells in fear *********
+
+if area3D(44) and ssnalive(3520) and never() then
+	ssnwave(3520,"SoFa011C.wav",50)
+endif
+
+if chain(1) and ssnalive(3520) and elapse(1) then
+	ssnanim(3520,anim_guard_cover)
+endif
+
+
+
+
+;********** Player gets to campfire guy
+if area3D(33) and never() then
+	ssnturn(3119,0)
+endif
+
+if chain(2) and never() then
+	ssnturn(3119,180)
+endif
+
+
+
+
+
+;*************** reached the .50 cal room! ******************
+if event(45) and never() then
+	ssnwave(3132,"EsoA037.wav",200)
+endif
+
+;*************** teammate reports heavy fire!
+if chain(2) and never() then
+	ssnradio(1,"DltB550.wav")
+endif
+
+
+;************** in the .50 cal room, either metal fuel drum is blown up
+if event(47) and ssnalive(3132) and never() then
+	ssnrelease(3132)		;make enemy release the gun
+	SSNanim(3132, anim_cover_idle)	;then make him disoriented
+endif
+
+;
+if chain(1) and never() then
+	SSNanim(3132, anim_cover_idle)	;then make him disoriented
+endif
+
+if chain(3) and ssnalive(3132) and never() then
+	ssnuse(3132)
+endif
+
+;******************************************************************
+;******************************************************************
+;*******  the hoards are coming! **********************************
+;******************************************************************
+;******************************************************************
+
+
+;******** tunnel booms****************************************
+
+; first boom
+if event(65) and not event(80) and never() then
+	ss2ssn(ss_explo_artillery,10000)
+	quake(20)
+endif
+
+; all successive booms
+if chain(8) and not event(80) and elapse(6) then
+	if random(3) then
+		sound2tgt(ss_explo_artillery,27)
+		quake(12)
+	else
+		if random(2) then
+			sound2tgt(ss_vx_chaos1,27)
+		else
+			sound2tgt(ss_gs_rpg1,27)
+			quake(10)
+		endif
+	endif
+endif
+
+
+if event(68) and not event(81) and elapse(4) then
+	if random(3) then
+		sound2tgt(ss_explo_artillery,28)
+		quake(10)
+	else
+		if random(2) then
+			sound2tgt(ss_vx_chaos1,28)
+		else
+			sound2tgt(ss_gs_rpg1,28)
+			quake(10)
+		endif
+	endif
+endif
+
+
+if event(71) and not event(82) and elapse(3) then
+	if random(3) then
+		sound2tgt(ss_explo_artillery,30)
+		quake(10)
+	else
+		if random(2) then
+			sound2tgt(ss_vx_chaos1,30)
+		else
+			sound2tgt(ss_gs_rpg1,30)
+			quake(8)
+		endif
+	endif
+endif
+
+
+if event(74) and not event(83) and elapse(2) then
+	if random(2) then
+		sound2tgt(ss_explo_artillery,31)
+		quake(12)
+	else
+		if random(2) then
+			sound2tgt(ss_vx_chaos1,31)
+		else
+			sound2tgt(ss_explo_artillery,31)
+			quake(6)
+		endif
+	endif
+endif
+
+
+;********** Tunnel Collapse !!! ******************
+if event(56) and never() then
+	ss2ssn(ss_explo_artillery,10000)
+	quake(20)
+endif
+
+
+
+
+
+;********** enemy hiding in the corner
+if area3D(40) and never() then
+	ssnwave(42,"EsoB036A.wav",200)
+endif
+
+
+
+
+;*********** Satchel charge in the Weapons cache **************
+if event(54) and never() then
+	ssnwave(10000,"Play446.wav",150)
+endif
+
+
+
+;************** Almost out of the tunnels *******************
+if event(63) and never() then
+	ssnradio(10000,"Play529.wav")
+endif
+
+;** reply
+if chain(7) and never() then
+	ssnradio(3874,"PltC536.wav")		;(not really said by 3874)
+endif
+
+
+
+
+;*************** OUT of the Tunnels! ***************************
+
+;*************** clearing up ahead
+if event(92) and never() then
+endif
+
+
+;*************** in case player is not heading north fast enough
+if chain(15) and not event(94) and never() then
+	ssnradio(3874,"CmdD600.wav")		;(not really said by 3874)
+endif
+
+;
+;************ Player gets to yard - teammate warns of RPG! ***
+if area3D(46) and ssnalive(3424) and never() then
+	ssnradio(1,"DltC406.wav")
+endif
+
+
+;************* Finale troops say "We'll take care of the Tier Ones"
+if event(104) and never() then
+endif
+if chain(3) and never() then
+	ssnradio(3494,"Four005.wav")
+endif
+
+
+

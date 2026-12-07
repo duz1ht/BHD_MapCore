@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>BHD MapCore</title>
+  <link rel="icon" type="image/png" href="resources/BHD/editor_icons/mapcore-logo.png">
   <style>
     :root{
       --bg:#f2f2f2;
@@ -111,55 +112,6 @@
       --control-hover-bg:#223044;
       --control-active-bg:#2a3a52;
     }
-    body[data-theme="forest"]{
-      --bg:#e8efe7;
-      --panel:#f6faf4;
-      --panel-muted:#e6f0e1;
-      --panel-subtle:#dde9d8;
-      --panel-alt:#edf4e9;
-      --surface:#ffffff;
-      --surface-subtle:#f4f8f2;
-      --surface-soft:#dce8d8;
-      --line:#b7c8b3;
-      --line-strong:#96ad90;
-      --line-heavy:#8da687;
-      --line-soft:#cedacb;
-      --line-muted:#a7bba3;
-      --line-card:#c3d2be;
-      --text:#1e2d22;
-      --text-strong:#18241b;
-      --text-muted:#4f6654;
-      --text-soft:#6d816f;
-      --text-disabled:#708470;
-      --text-subtle:#334436;
-      --text-secondary:#425645;
-      --disabled-bg:#e1e9df;
-      --disabled-text:#6c7f6d;
-      --accent:#3f8f60;
-      --accent-soft:#e4f4e8;
-      --accent-glow:rgba(63,143,96,.16);
-      --accent-glow-strong:rgba(63,143,96,.3);
-      --overlay:rgba(33,51,34,.42);
-      --overlay-soft:rgba(34,58,39,.1);
-      --overlay-border:rgba(33,52,35,.16);
-      --shadow-sm:0 2px 10px rgba(41,66,43,.18);
-      --shadow-md:0 2px 12px rgba(41,66,43,.26);
-      --console-panel:#1a2f24;
-      --console-bg:#15261d;
-      --console-line:#3f5b4b;
-      --console-text:#d6e9da;
-      --console-title:#bfdac7;
-      --console-added:#7bec99;
-      --console-removed:#ff8f95;
-      --console-stamp:#85d8ff;
-      --tag-warn:#f2e0ab;
-      --tag-warn-hover:#ebd287;
-      --highlight:#f4da67;
-      --highlight-current:#ef9e2f;
-      --highlight-text:#18241b;
-      --control-hover-bg:#edf5ea;
-      --control-active-bg:#dcead7;
-    }
     *{
       scrollbar-width:thin;
       scrollbar-color:var(--scrollbar-thumb) transparent;
@@ -191,19 +143,56 @@
       border-bottom:1px solid var(--line);
       padding:10px;
       position:relative;
-      z-index:20;
+      /* Above viewport toolbars/panels (up to 26), below modal overlays (50+). */
+      z-index:40;
     }
     .globalMenuContent{
       display:flex;
       align-items:center;
       gap:8px;
     }
+    body[data-window-overlay="true"] #globalMenuWrap{
+      --titlebar-right:calc(100% - env(titlebar-area-x, 0px) - env(titlebar-area-width, 0px));
+      padding:0;
+      -webkit-app-region:drag;
+      user-select:none;
+    }
+    body[data-window-overlay="true"] .globalMenuContent{
+      box-sizing:border-box;
+      width:env(titlebar-area-width, calc(100% - 150px));
+      margin-left:env(titlebar-area-x, 0px);
+      min-height:env(titlebar-area-height, 38px);
+      padding:3px 8px;
+      gap:6px;
+      flex-wrap:nowrap;
+    }
+    body[data-window-overlay="true"] .menuBar{gap:2px;flex-wrap:nowrap;flex-shrink:0;}
+    body[data-window-overlay="true"] .menuRootBtn{
+      background:transparent;border-color:transparent;min-width:0;padding:4px 8px;text-align:center;
+    }
+    body[data-window-overlay="true"] .menuRootBtn:hover,
+    body[data-window-overlay="true"] .menuRoot.open>.menuRootBtn{background:var(--control-hover-bg);border-color:var(--line);}
+    body[data-window-overlay="true"] .menuBar,
+    body[data-window-overlay="true"] .globalModeActions,
+    body[data-window-overlay="true"] .globalSettingsActions,
+    body[data-window-overlay="true"] #editorSettingsPanel{-webkit-app-region:no-drag;}
+    body[data-window-overlay="true"] #editorSettingsPanel{right:calc(var(--titlebar-right) + 8px);}
+    #windowDragTitle{display:none;}
+    body[data-window-overlay="true"] #windowDragTitle{
+      display:block;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;
+      white-space:nowrap;text-align:center;font-size:12px;color:var(--text-muted);
+      -webkit-app-region:drag;cursor:default;
+    }
+    body[data-window-overlay="true"] .globalSettingsActions{margin-left:0;}
+    body[data-window-overlay="true"] .editorBrandLogo{width:24px;height:24px;}
     .globalModeActions{
       display:flex;
       align-items:center;
       gap:6px;
     }
-    .globalSettingsActions{margin-left:auto;display:flex;align-items:center;flex-shrink:0}
+    .editorBrandLogo{width:30px;height:30px;object-fit:contain;flex-shrink:0;border-radius:4px;}
+    .globalSettingsActions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0}
+    #editorVersion{color:var(--text-muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;}
     #editorSettingsPanel{
       position:absolute;top:calc(100% + 4px);right:10px;z-index:50;
       width:240px;max-width:calc(100vw - 20px);display:none;
@@ -212,6 +201,11 @@
       padding:10px;font-size:12px;
     }
     #editorSettingsPanel.open{display:block}
+    #themeToggle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+    #themeToggle button{padding:6px 4px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:12px;cursor:pointer;}
+    #themeToggle button:hover{background:var(--control-hover-bg);}
+    #themeToggle button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--text-strong);font-weight:600;}
+    #themeToggle button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
     .globalModeBtn{
       width:30px;
       height:30px;
@@ -275,6 +269,13 @@
 
     .modeBtn{min-width:26px;height:22px;padding:0 8px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px;cursor:pointer}
     .modeBtn.active{background:#2c7be5;border-color:#67a2ff;color:#fff}
+    .simulationSourceBtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+    .simulationSourceIcon{width:14px;height:14px;flex:none;display:block}
+    .simulationSourceIcon[hidden]{display:none}
+    .simulationSourceBtn[data-mode="unavailable"]{background:var(--surface);border-color:var(--line);color:var(--text)}
+    .simulationSourceBtn[data-mode="on"]{background:#17492f;border-color:#369c62;color:#dcffe8}
+    .simulationSourceBtn[data-mode="this"]{background:#624a13;border-color:#d5aa3c;color:#fff0bc}
+    .simulationSourceBtn[data-mode="all"]{background:#652b2b;border-color:#cf6565;color:#ffe3e3}
     #topbar .modeBtn:disabled{opacity:.5;cursor:default}
     .gridCtl{display:flex;align-items:center;gap:4px}
     .gridVal{min-width:64px;display:inline-block;text-align:left}
@@ -941,7 +942,7 @@
     #keyboardShortcutsOverlay.open{ display:flex; }
     #keyboardShortcutsWindow{
       width:min(820px,100%);
-      max-height:min(760px,100%);
+      height:min(760px,100%);
       background:var(--panel-muted);
       border:1px solid var(--line-heavy);
       padding:10px;
@@ -1234,6 +1235,11 @@
       z-index:15;
     }
     .menuSubmenu:hover > .menuDropdown{ display:block; }
+    .recentMissionMenu > .menuDropdown{width:min(360px,40vw);max-height:min(60vh,440px);overflow:auto;}
+    .recentMissionMenu:focus-within > .menuDropdown{display:block;}
+    .recentMissionMenu .menuItemBtn{display:block;overflow:hidden;text-overflow:ellipsis;text-align:left;}
+    .recentMissionMenu .menuItemBtn > span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .recentMissionDirectory{font-size:10px;color:var(--text-muted);font-weight:normal;}
     .menuItemBtn{
       display:flex;
       align-items:center;
@@ -1677,16 +1683,27 @@
 <body>
   <div id="globalMenuWrap">
     <div class="globalMenuContent">
+      <img class="editorBrandLogo" src="resources/BHD/editor_icons/mapcore-logo.png" alt="BHD MapCore" draggable="false">
       <div class="menuBar" id="menuBar"></div>
       <div class="globalModeActions" aria-label="Editor modes">
         <button id="insertModeBtn" class="globalModeBtn" type="button" title="Insert Mode (I)" aria-label="Insert Mode" aria-keyshortcuts="I" aria-pressed="false"><img src="resources/BHD/editor_icons/insert_mode.svg" alt="" /></button>
         <button id="tileEditModeBtn" class="globalModeBtn" type="button" title="Tile Edit Mode" aria-label="Tile Edit Mode" aria-pressed="false"><img src="resources/BHD/editor_icons/tile_edit_mode.svg" alt="" /></button>
       </div>
+      <span id="windowDragTitle" aria-hidden="true">BHD MapCore</span>
       <div class="globalSettingsActions">
+        <span id="editorVersion" hidden></span>
         <button id="editorSettingsBtn" class="globalModeBtn" type="button" title="Editor Settings" aria-label="Editor Settings" aria-haspopup="true" aria-expanded="false" aria-controls="editorSettingsPanel"><img src="resources/BHD/editor_icons/settings.svg" alt="" /></button>
       </div>
     </div>
     <div id="editorSettingsPanel" aria-hidden="true">
+        <section class="floatingPanelSection">
+          <div class="floatingPanelTitle">Theme</div>
+          <div id="themeToggle" role="group" aria-label="Theme">
+            <button type="button" data-theme-preference="auto" aria-pressed="true" title="Follow system appearance">Auto</button>
+            <button type="button" data-theme-preference="day" aria-pressed="false">Day</button>
+            <button type="button" data-theme-preference="night" aria-pressed="false">Night</button>
+          </div>
+        </section>
         <section class="floatingPanelSection">
           <div class="floatingPanelTitle">Rendering Backend</div>
           <select id="graphicsBackendPreference" aria-label="Rendering Backend" style="width:100%">
@@ -1760,11 +1777,14 @@
       <button id="modeD" class="modeBtn" title="Delta/Variation (R)">D</button>
       <button id="exportBtn" type="button" class="modeBtn">Go to</button>
       <button id="simulateVehiclesBtn" type="button" class="modeBtn" aria-pressed="false" disabled>Simulate Vehicles</button>
-      <button id="playerAboardBtn" type="button" class="modeBtn" aria-pressed="false" disabled>Player Aboard</button>
       <label class="tbCtl vehicleSimulationSpeed">Speed
         <input id="vehicleSimulationSpeed" type="range" min="0.10" max="10" step="0.10" value="1" aria-label="Vehicle simulation speed" aria-valuetext="1.00×" disabled />
         <span id="vehicleSimulationSpeedValue" aria-hidden="true">1.00×</span>
       </label>
+      <button id="playerAboardBtn" type="button" class="modeBtn" aria-pressed="false" disabled>Player Aboard</button>
+      <button id="simulationAipBtn" class="modeBtn simulationSourceBtn" type="button" data-mode="unavailable" disabled><img hidden class="simulationSourceIcon" src="resources/BHD/editor_icons/simulation_check.svg" alt="" aria-hidden="true"><span>AIP</span></button>
+      <button id="simulationWacBtn" class="modeBtn simulationSourceBtn" type="button" data-mode="unavailable" disabled><img hidden class="simulationSourceIcon" src="resources/BHD/editor_icons/simulation_check.svg" alt="" aria-hidden="true"><span>WAC</span></button>
+      <select id="boardingPreviewRoute" aria-label="Preview departure waypoint list" title="Choose an authored waypoint list for this preview only" hidden style="max-width:180px"></select>
       <input id="boardingScriptFile" type="file" accept=".wac" hidden />
       <div id="status">No file loaded.</div>
     </div>
@@ -2262,6 +2282,7 @@
               <div class="insertPreviewPanel">
                 <canvas id="insertGlbPreview" aria-label="Selected item 3D preview"></canvas>
                 <div id="insertGlbPreviewStatus">Select an item to preview.</div>
+                <details id="insertProceduralPreview" hidden><summary>Procedural Preview</summary><div id="insertProceduralControls" style="display:grid;gap:6px;padding-top:6px"></div></details>
                 <div id="insertUsageCount" class="hint">In map: 0 instances</div>
               </div>
               <label class="checkRow"><input id="insertRandomFacing" type="checkbox" /> Random Facing</label>
@@ -2545,11 +2566,14 @@
   </div>
   </div>
 
-<script src="resources/BHD/items_lists/itemsDef.js"></script>
 <script src="resources/BHD/native/catalog.js"></script>
 <script src="resources/BHD/native/native-parser.js"></script>
 <script src="resources/BHD/native/native-loader.js"></script>
+<script src="resources/BHD/native/environment.js"></script>
+<script src="resources/BHD/native/terrain-rendering.js"></script>
+<script src="resources/BHD/vendor/three-r187.js"></script>
 <script src="resources/BHD/native/renderer-backend.js"></script>
+<script src="platform/filesystem.js"></script>
 
 <script>
   const DEFAULT_NEW_MAP_MIS = `begin general_information
@@ -2691,6 +2715,12 @@ end group
   let vehicleSimulation = null;
   let vehicleSimulationStart = null;
   let vehicleBoardingScript = null;
+  let vehicleGlobalScript = null;
+  let vehicleScriptsResolved = false;
+  let vehicleSourceChanging=false;
+  let vehicleSourceAvailability={aip:new Set(),wac:new Set()};
+  let vehicleSourceAvailabilityRequest=null;
+  const vehicleSourceModes={aip:{mode:"on",id:null},wac:{mode:"on",id:null}};
   const vehiclePreviewDirtyIds = new Set();
   const state = {
     rawText: "",
@@ -2797,7 +2827,6 @@ end group
     defaultWpNames: [],
     aiTextfileNames: [],
     aiTextfileLabels: new Map(),
-    isLocalRuntime: window.location.protocol === "file:",
     editorFolderHandle: null,
     currentMisFileHandle: null,
     missionFormat: "mis",
@@ -2907,10 +2936,9 @@ end group
       atlasImage: null,
       overlayChunks: new Map(),
       overlayPixels: 0,
-      overlayCellCache: new Map(),
       overlayBuildQueue: new Map(),
       overlayEvictions: 0,
-      overlayResolutionCounts: { 128:0, 256:0, 512:0, 1024:0 },
+      overlayResolutionCounts: { 128:0, 256:0, 512:0, 1024:0, 2048:0 },
       borderLines: null,
       overlayResolution: 0,
       paintedTiles: 0,
@@ -2991,6 +3019,7 @@ end group
     },
     referenceGlb: null,
     referenceGlbRestore: null,
+    referenceGlbRemoved: false,
     currentReferenceSidecarHandle: null,
   };
 
@@ -3037,6 +3066,7 @@ end group
       return value;
     };
     if (!state.glb.ready) ensureGlbRendererReady();
+    measure("sky",()=>drawMissionEnvironment(P,V));
     result.drawCalls = measure('terrain', () => drawTerrainThree(P, V, forward, fog));
     measure('overlays', () => drawOverlaysThree(P, V, forward, fog));
     measure('points', () => drawItemsThree(P, V));
@@ -3078,6 +3108,9 @@ end group
   const exportBtn = document.getElementById("exportBtn");
   const simulateVehiclesBtn = document.getElementById("simulateVehiclesBtn");
   const playerAboardBtn = document.getElementById("playerAboardBtn");
+  const simulationAipBtn=document.getElementById("simulationAipBtn");
+  const simulationWacBtn=document.getElementById("simulationWacBtn");
+  const boardingPreviewRoute = document.getElementById("boardingPreviewRoute");
   const vehicleSimulationSpeed = document.getElementById("vehicleSimulationSpeed");
   const vehicleSimulationSpeedValue = document.getElementById("vehicleSimulationSpeedValue");
   const boardingScriptFile = document.getElementById("boardingScriptFile");
@@ -3275,6 +3308,7 @@ end group
     showStats: false,
     showGrid: true,
     showFog: true,
+    showSky: true,
     infiniteWorkGrid: true,
     showAnchorPoints: true,
     showAreaTriggers: showAreaTriggersEl?.checked !== false,
@@ -3532,6 +3566,7 @@ end group
       if(state.tilePaletteView==="instances")scheduleRenderTileInstances();
     }
     updateShowCategoryCounts();
+    if(hasMisLoaded())void refreshVehicleSourceAvailability();
   }
 
   function markItemTransformDirty(itemId){
@@ -3861,13 +3896,7 @@ end group
   async function readFileFromEditorFolder(path, resourceType = "resource"){
     if (!state.editorFolderHandle) return null;
     try{
-      const parts = String(path || "").split("/").filter(Boolean);
-      let dir = state.editorFolderHandle;
-      for (let i = 0; i < parts.length - 1; i++){
-        dir = await dir.getDirectoryHandle(parts[i]);
-      }
-      const fileHandle = await dir.getFileHandle(parts[parts.length - 1]);
-      const file = await fileHandle.getFile();
+      const file = await BHDPlatform.readRelativeFile(state.editorFolderHandle, path);
       addLog(`Loaded ${resourceType} via editor folder: ${path}`);
       return file;
     } catch (err){
@@ -3887,11 +3916,11 @@ end group
   }
 
   async function loadBinaryResource(path){
-    if (state.isLocalRuntime){
+    if (BHDPlatform.usesFolderResources){
       return readArrayBufferFromEditorFolder(path);
     }
     try{
-      const res = await fetch(path);
+      const res = await BHDPlatform.fetchResource(path);
       if (!res.ok){
         addLog(`ERROR loading binary via fetch: ${path} (HTTP ${res.status})`);
         return null;
@@ -3906,11 +3935,11 @@ end group
   }
 
   async function loadTextResource(path){
-    if (state.isLocalRuntime){
+    if (BHDPlatform.usesFolderResources){
       return readTextFromEditorFolder(path);
     }
     try{
-      const res = await fetch(path);
+      const res = await BHDPlatform.fetchResource(path);
       if (!res.ok){
         addLog(`ERROR loading resource via fetch: ${path} (HTTP ${res.status})`);
         return null;
@@ -4745,12 +4774,12 @@ end group
   }
 
   async function loadAndApplyItemCatalogs(){
-    const defText = (window.BHD_ITEMS_DEF_TEXT || "").toString();
-    const defs = parseItemsDef(defText);
-    const otherItemsText = await loadTextResource("resources/BHD/items_lists/otheritems.js");
-    if (state.isLocalRuntime && state.editorFolderHandle){
+    const defText = await loadTextResource("resources/BHD/items_lists/items.def");
+    const defs = defText ? parseItemsDef(defText) : [];
+    const otherItemsText = await loadTextResource("resources/BHD/items_lists/otheritems.def");
+    if (BHDPlatform.usesFolderResources && state.editorFolderHandle){
       state.availableGlbFiles = await listGlbFilesFromEditorFolder();
-    } else if (!state.isLocalRuntime){
+    } else if (!BHDPlatform.usesFolderResources){
       state.availableGlbFiles = null;
     }
     const soundDef = extractSoundDefinitionFromOtherItems(otherItemsText);
@@ -4758,16 +4787,15 @@ end group
     state.soundGraphicScaleFromOtherItems = soundDef.graphicScale;
     const otherItemDefs = otherItemsText ? parseItemsDef(otherItemsText) : [];
     const mergedDefs = mergeItemCatalogDefs(defs, otherItemDefs);
-    if (!mergedDefs.length){
-      defStatusEl.textContent = "Warning: embedded catalog is empty (ITEMS.DEF).";
-      addLog("WARNING: Embedded ITEMS.DEF parsed with 0 defs.");
-      return { defsCount: 0, otherDefsCount: 0 };
+    if (!defs.length){
+      defStatusEl.textContent = "Warning: items.def unavailable or empty.";
+      addLog("WARNING: items.def parsed with 0 defs.");
     }
     applyDefs(mergedDefs);
     if (otherItemDefs.length){
-      addLog(`Loaded fallback otheritems.js (${otherItemDefs.length} defs)`);
+      addLog(`Loaded supplemental otheritems.def (${otherItemDefs.length} defs)`);
     } else {
-      addLog("WARNING: otheritems.js unavailable or empty; fallback defs not loaded.");
+      addLog("WARNING: otheritems.def unavailable or empty; supplemental defs not loaded.");
     }
     return { defsCount: defs.length, otherDefsCount: otherItemDefs.length };
   }
@@ -4875,10 +4903,9 @@ end group
   async function listGlbFilesFromEditorFolder(){
     if (!state.editorFolderHandle) return null;
     try{
-      let dir = state.editorFolderHandle;
-      for (const part of ["resources", "BHD", "3d_items", "glb"]) dir = await dir.getDirectoryHandle(part);
+      const dir = await BHDPlatform.directoryAt(state.editorFolderHandle, ["resources", "BHD", "3d_items", "glb"]);
       const files = new Set();
-      for await (const [fileName, handle] of dir.entries()){
+      for await (const [fileName, handle] of BHDPlatform.entries(dir)){
         if (handle.kind === "file" && /\.glb$/i.test(fileName)) files.add(fileName.toLowerCase());
       }
       addLog(`[3d_items] folder indexed: ${files.size} GLB files`);
@@ -4901,7 +4928,7 @@ end group
   }
 
   function queueHttpGlbCheck(def){
-    if (state.isLocalRuntime) return;
+    if (BHDPlatform.usesFolderResources) return;
     const filename = insertGraphicFilename(def);
     if (!filename || BHDNativeLoader.entryFor(def?.graphic) || state.glbAvailability.has(filename)) return;
     const graphic = String(def?.graphic || "").trim();
@@ -4912,7 +4939,7 @@ end group
   }
 
   function runHttpGlbChecks(){
-    if (state.isLocalRuntime){
+    if (BHDPlatform.usesFolderResources){
       state.glbCheckQueue.length = 0;
       return;
     }
@@ -4923,9 +4950,9 @@ end group
         const url = `resources/BHD/3d_items/glb/${requestFilename.split("/").map(encodeURIComponent).join("/")}`;
         let available = false;
         try{
-          let response = await fetch(url, { method: "HEAD" });
+          let response = await BHDPlatform.fetchResource(url, { method: "HEAD" });
           if (response.status === 405 || response.status === 501){
-            response = await fetch(url, { headers: { Range: "bytes=0-0" } });
+            response = await BHDPlatform.fetchResource(url, { headers: { Range: "bytes=0-0" } });
           }
           available = response.ok;
           response.body?.cancel();
@@ -4988,12 +5015,17 @@ end group
     renderInsertGlbPreview();
   }
 
+  function isInsertModeEngaged(){
+    return state.insertModeActive || insertOverlay.classList.contains("open");
+  }
+
   function openInsertDialog(){
     if (!state.defsSorted.length){ statusEl.textContent = "The item catalog is not loaded."; return; }
     state.pastePlacementActive = false;
     state.pastePreviewWorld = null;
     insertOverlay.classList.add("open");
     insertOverlay.setAttribute("aria-hidden", "false");
+    renderMenuBar();
     insertItemSearch.value = state.insertSearchTerm;
     renderInsertDialog();
     statusEl.textContent = "Insert Mode: select an item and placement options.";
@@ -5045,13 +5077,38 @@ end group
     return preview.initPromise;
   }
   function releaseInsertPreviewObject(preview){
+    const controls=document.getElementById("insertProceduralPreview");controls.hidden=true;controls.open=false;document.getElementById("insertProceduralControls").replaceChildren();
     if(!preview.object)return;
     preview.scene?.remove(preview.object);
     disposeGlbInstanceMaterials(preview.object);preview.object=null;
   }
+  function configureInsertProceduralPreview(preview){
+    const panel=document.getElementById("insertProceduralPreview"),container=document.getElementById("insertProceduralControls"),root=preview.object;
+    const names=root?.userData.proceduralControls||[],timed=root?.userData.proceduralTime;
+    panel.hidden=!names.length&&!timed;
+    if(panel.hidden)return;
+    const values=Object.create(null);let seconds=0;
+    const render=()=>{if(preview.object!==root)return;BHDNativeLoader.applyProcedures(state.glb.THREE,root,values,seconds);preview.backend.renderPreview(preview.scene,preview.camera);};
+    const sliders=[];
+    function addSlider(name,max,step,unit,set){
+      const label=document.createElement("label"),caption=document.createElement("span"),input=document.createElement("input");
+      caption.textContent=name+" (0"+unit+")";input.type="range";input.min="0";input.max=String(max);input.step=String(step);input.value="0";input.setAttribute("aria-label",name);
+      const update=()=>{const v=Number(input.value);caption.textContent=name+" ("+v+unit+")";set(v);};
+      input.addEventListener("input",()=>{update();render();});sliders.push({input,update});
+      label.append(caption,input);container.append(label);
+    }
+    for(const name of names)addSlider(name,100,1,"%",v=>values[name]=v/100);
+    if(timed)addSlider("Preview time",30,.01," s",v=>seconds=v);
+    const reset=document.createElement("button");reset.type="button";reset.textContent="Reset Preview";
+    reset.addEventListener("click",()=>{for(const {input,update} of sliders){input.value="0";update();}render();});
+    const hint=document.createElement("div");hint.className="hint";hint.textContent="Visual preview only. Does not change the mission.";
+    container.append(reset,hint);
+  }
   async function renderInsertGlbPreview(){
     const preview = state.insertGlbPreview;
     const revision = ++preview.revision;
+    document.getElementById("insertProceduralPreview").hidden=true;
+    document.getElementById("insertProceduralControls").replaceChildren();
     const def = state.defsById.get(String(state.insertDefinitionId));
     const graphic = String(def?.graphic || "").trim();
     if (!def){
@@ -5122,6 +5179,7 @@ end group
     preview.backend.resize(width,height);
     updateNativeObjectLighting();
     preview.backend.renderPreview(preview.scene, preview.camera);
+    configureInsertProceduralPreview(preview);
     const label=template.userData.nativeFile || (template.userData.source==="glb" ? `${graphic}.glb` : `${graphic} - model unavailable`);
     insertGlbPreviewStatus.textContent=preview.backend.failed?"WebGPU preview failed":label+(preview.fallback?" (WebGL 2 fallback)":"");
   }
@@ -5154,8 +5212,8 @@ end group
   }
 
   function toggleInsertMode(){
+    if (isInsertModeEngaged()) return stopInsertMode();
     if(state.tileEditModeActive){statusEl.textContent="Disable Tile Edit Mode before inserting other items.";return;}
-    if (state.insertModeActive) return stopInsertMode();
     openInsertDialog();
   }
 
@@ -5472,14 +5530,11 @@ end group
   async function listAiTextfileNamesFromEditorFolder(){
     if (!state.editorFolderHandle) return null;
     try{
-      let dir = state.editorFolderHandle;
-      for (const part of ["resources", "ai_textfile"]){
-        dir = await dir.getDirectoryHandle(part);
-      }
+      const dir = await BHDPlatform.directoryAt(state.editorFolderHandle, ["resources", "BHD", "map_examples", "aip"]);
 
       const names = [];
       const seen = new Set();
-      for await (const [fileName, handle] of dir.entries()){
+      for await (const [fileName, handle] of BHDPlatform.entries(dir)){
         if (handle.kind !== "file") continue;
         if (!/\.aip$/i.test(fileName)) continue;
         const base = String(fileName || "").replace(/\.aip$/i, "").trim();
@@ -5526,7 +5581,7 @@ end group
       : parseAiTextfileLabelsFromMeditens(meditensText);
 
     let names = null;
-    if (state.isLocalRuntime && state.editorFolderHandle){
+    if (BHDPlatform.usesFolderResources && state.editorFolderHandle){
       names = await listAiTextfileNamesFromEditorFolder();
     }
     if (!names || !names.length){
@@ -5541,16 +5596,13 @@ end group
   async function listTerrainNamesFromEditorFolder(){
     if (!state.editorFolderHandle) return null;
     try{
-      let dir = state.editorFolderHandle;
-      for (const part of ["resources", "BHD", "terrains"]){
-        dir = await dir.getDirectoryHandle(part);
-      }
+      const dir = await BHDPlatform.directoryAt(state.editorFolderHandle, ["resources", "BHD", "terrains"]);
 
       const names = [];
       const seen = new Set();
-      for await (const [, handle] of dir.entries()){
+      for await (const [, handle] of BHDPlatform.entries(dir)){
         if (handle.kind !== "directory") continue;
-        for await (const [fileName, fileHandle] of handle.entries()){
+        for await (const [fileName, fileHandle] of BHDPlatform.entries(handle)){
           if (fileHandle.kind !== "file") continue;
           if (!/\.trn$/i.test(fileName)) continue;
           const terrainName = terrainNameFromTrnFile(fileName);
@@ -5573,7 +5625,7 @@ end group
 
   async function refreshGeneralTerrainOptions(){
     let names = null;
-    if (state.isLocalRuntime && state.editorFolderHandle){
+    if (BHDPlatform.usesFolderResources && state.editorFolderHandle){
       names = await listTerrainNamesFromEditorFolder();
     }
     if (!names || !names.length){
@@ -5681,37 +5733,10 @@ end group
     return String(state.rawText || "").trim().length > 0;
   }
 
-  function parseEnvRgb(raw){
-    const m = String(raw || "").trim().match(/^(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-    if (!m) return null;
-    return {
-      r: Math.max(0, Math.min(255, Math.trunc(Number(m[1]) || 0))),
-      g: Math.max(0, Math.min(255, Math.trunc(Number(m[2]) || 0))),
-      b: Math.max(0, Math.min(255, Math.trunc(Number(m[3]) || 0))),
-    };
-  }
-
-  function parseEnvironmentFile(rawText){
-    const env = {};
-    const lines = String(rawText || "").split(/\r?\n/);
-    for (const line of lines){
-      const stripped = line.split(";")[0].trim();
-      if (!stripped) continue;
-      const m = stripped.match(/^([a-z0-9_]+)\s+(.+)$/i);
-      if (!m) continue;
-      env[m[1].toLowerCase()] = m[2].trim();
-    }
-    const sun=parseEnvRgb(env.sun_rgb),sky=parseEnvRgb(env.sky_rgb),ground=parseEnvRgb(env.ground_rgb),vertex=parseEnvRgb(env.vertex_rgb);
-    return {
-      objectLighting:sun&&sky&&ground&&vertex?{sun,sky,ground,vertex}:null,
-      fogLevel: env.fog_level === undefined ? DEFAULT_ENV_FOG.fogLevel : Math.trunc(Number(env.fog_level) || 0),
-      fogType: env.fog_type === undefined ? DEFAULT_ENV_FOG.fogType : Math.trunc(Number(env.fog_type) || 0),
-      fogRgb: parseEnvRgb(env.fog_rgb) || DEFAULT_ENV_FOG.fogRgb,
-    };
-  }
+  const parseEnvironmentFile = BHDEnvironment.parse;
 
   async function preloadEnvironmentFiles(){
-    if (state.isLocalRuntime && !state.editorFolderHandle){
+    if (BHDPlatform.usesFolderResources && !state.editorFolderHandle){
       addLog("Environment preload skipped: set Editor Folder first in local mode.");
       return;
     }
@@ -5777,6 +5802,26 @@ end group
     return {color, start, end, density:env.fogType === 0 ? Math.log(64) / end : 0};
   }
 
+  function currentMissionEnvironment(){
+    const general=state.sectionBlocks.find(section=>section.kind==="general_information");
+    if(!general||!hasMisLoaded())return null;
+    const preview=state.sectionEditorOpen&&state.sectionKind===general.kind&&state.sectionSelectedId===general.id;
+    const name=preview?giEnvironment.value:general.kv.sunset;
+    return {env:getEnvironmentFog(name),fog:renderUiState.showFog?missionFogSettings(general.kv,preview):null};
+  }
+  function drawMissionEnvironment(P,V){
+    if(!state.glb.ready)return;
+    const {backend,camera,THREE}=state.glb;
+    if(state.glb.environment?.backend!==backend){
+      state.glb.environment?.dispose();
+      state.glb.environment=new BHDEnvironment.EnvironmentView(backend,loadBinaryResource,requestRender,addLog);
+    }
+    const view=state.glb.environment,mission=currentMissionEnvironment();
+    view.update(mission?.env?.skyMap?mission.env:null,mission?.fog,!topViewLocked&&renderMode==="C"&&renderUiState.showSky);
+    if(!view.enabled)return;
+    applyThreeCameraFromPV(P,V);
+    view.follow(new THREE.Vector3(cam.pos.x,cam.pos.y,cam.pos.z));view.render(camera);
+  }
   function updateNativeObjectLighting(){
     const general=state.sectionBlocks.find(section=>section.kind==="general_information");
     const preview=general&&state.sectionEditorOpen&&state.sectionKind===general.kind&&state.sectionSelectedId===general.id;
@@ -5867,6 +5912,7 @@ end group
   }
   function disposeGeneralInfoPreview(){
     const p=giPreviewState();p.generation++;
+    p.environment?.dispose();p.environment=null;
     disposeGiObject(p.terrain);
     p.terrain=p.atlas=null;p.terrainKey=p.atlasKey=null;
     if(p.backend){if(!p.backend.failed)try{p.backend.clear();}catch(_){}disposeGraphicsResource(p.backend);p.backend=null;p.renderer=null;}
@@ -5899,7 +5945,22 @@ end group
     p.backend.resize(w,h);p.camera.aspect=w/h;p.camera.updateProjectionMatrix();
     const r=p.distance*Math.cos(p.elevation);
     p.camera.position.set(p.target.x+r*Math.cos(p.angle),p.target.y+r*Math.sin(p.angle),p.target.z+p.distance*Math.sin(p.elevation));
-    p.camera.lookAt(p.target);p.backend.renderPreview(p.scene,p.camera);
+    p.camera.lookAt(p.target);
+    const env=getEnvironmentFog(giEnvironment.value),general=state.sectionBlocks.find(s=>s.kind==="general_information");
+    const fog=general?missionFogSettings(general.kv,true):null;
+    const T=p.THREE,active=p.mode==="C";
+    if(!p.environment)p.environment=new BHDEnvironment.EnvironmentView(p.backend,loadBinaryResource,renderGeneralInfoPreview,addLog);
+    p.environment.update(env?.skyMap?env:null,fog,active);
+    if(p.terrain?.children[0])BHDTerrainRendering.updateLighting(p.terrain.children[0].material,env,active,p.terrain.userData.previewData.detail,p.terrain.userData.previewData.detailInfo.scale);
+    p.scene.background.setHex(active&&env.horizon?BHDEnvironment.hex(env.horizon):0x39464e);
+    if(p.environment.enabled&&p.environment.ready){
+      p.environment.follow(p.camera.position);
+      if(p.environment.scene.parent!==p.scene)p.scene.add(p.environment.scene);
+      p.environment.scene.visible=true;
+    }else p.environment.scene.visible=false;
+    const previewFog=active&&fog?(fog.density?new T.FogExp2(fog.color,fog.density):new T.Fog(fog.color,fog.start,fog.end)):null;
+    p.backend.setSceneFog(p.scene,previewFog);
+    p.backend.renderPreview(p.scene,p.camera);
   }
   function resetGeneralInfoPreviewCamera(){
     const p=giPreviewState();if(!p.terrain)return;
@@ -5907,7 +5968,7 @@ end group
   }
   async function loadGiTerrainData(name){
     let folder=null,files=[];
-    if(state.isLocalRuntime&&state.editorFolderHandle){const local=await listTerrainFilesFromEditorFolder(name);if(local){folder=local.folder;files=local.files;}}
+    if(BHDPlatform.usesFolderResources&&state.editorFolderHandle){const local=await listTerrainFilesFromEditorFolder(name);if(local){folder=local.folder;files=local.files;}}
     if(!folder){folder=Object.keys(TERRAIN_FILE_INDEX).find(n=>n.toLowerCase()===name.toLowerCase());files=TERRAIN_FILE_INDEX[folder]||[];}
     if(!folder)throw Error("Terrain assets unavailable: "+name);
     const base="resources/BHD/terrains/"+folder,trn=files.find(f=>/\.trn$/i.test(f));
@@ -5925,13 +5986,15 @@ end group
     const count=rows.length?rows[0].length:Number(text.match(/polytrn_sectorcount\s+(\d+)/i)?.[1]??8);
     const sectorAt=(x,y)=>rows.length?Number(rows[TERRAIN_BASE_FLIP_Y?count-1-y:y]?.[x]||0):1;
     const heightAt=(sector,x,y)=>{const off=getSectorOffset(sector);const sx=Math.max(0,Math.min(SECTOR_SIZE-1,Math.floor(x))),sy=Math.max(0,Math.min(SECTOR_SIZE-1,Math.floor(TERRAIN_BASE_FLIP_Y?SECTOR_SIZE-y:y)));return depth[(off.y+sy)*DEPTH_W+off.x+sx]*scale*2/MIS_POS_SCALE;};
-    return {image:decodeTGA(colorBuffer),count,sectorAt,heightAt,depth,scale};
+    const detailInfo=BHDTerrainRendering.detailInfo(text);
+    return {image:decodeTGA(colorBuffer),count,sectorAt,heightAt,depth,scale,detailInfo};
   }
   function buildGiTerrain(THREE,data,backend){
     const group=new THREE.Group(),img=data.image;
     const tex=new THREE.DataTexture(img.pixels,img.w,img.h,THREE.RGBAFormat,THREE.UnsignedByteType);
-    tex.flipY=true;tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
+    tex.flipY=true;tex.colorSpace=THREE.NoColorSpace;tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
     const material=backend.createBasicMaterial({map:tex,side:THREE.DoubleSide,toneMapped:false});
+    BHDTerrainRendering.configure(backend,material,{left:0,bottom:0,width:512,height:512,enabled:false});
     group.userData.previewTextures={C:tex};
     group.userData.previewData=data;
     const cache=new Map(),n=32;
@@ -5991,7 +6054,7 @@ end group
         }
       }
       const tex=new T.DataTexture(px,DEPTH_W,DEPTH_H,T.RGBAFormat,T.UnsignedByteType);
-      tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
+      tex.flipY=false;tex.colorSpace=T.NoColorSpace;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
       tex.minFilter=tex.magFilter=delta?T.NearestFilter:T.LinearFilter;tex.needsUpdate=true;textures[mode]=tex;
     }
     const material=terrain.children[0].material;material.map=textures[mode];material.needsUpdate=true;
@@ -6003,6 +6066,7 @@ end group
     const status=giPreviewEl("giPreviewStatus"),tileStatus=giPreviewEl("giTileStatus");
     const current=()=>p.generation===generation&&state.sectionEditorOpen&&state.sectionKind==="general_information";
     status.textContent="Loading terrain…";tileStatus.textContent="Loading tiles…";
+    p.environment?.dispose();p.environment=null;
     disposeGiObject(p.terrain);p.terrain=null;p.atlas=null;p.target=null;p.terrainKey=p.atlasKey=null;
     giPreviewEl("giTilePreviewGrid").replaceChildren();
     if(p.backend)p.backend.clear();
@@ -6012,6 +6076,8 @@ end group
         const [T,data]=await Promise.all([state.glb.THREE?Promise.resolve(state.glb.THREE):BHDRendererBackend.loadModules().then(m=>m.THREE),loadGiTerrainData(terrain)]);
         if(!current())return;
         p.THREE=T;
+        data.detail=await BHDTerrainRendering.loadDetail(T,loadBinaryResource,data.detailInfo,addLog);
+        if(!current())return;
         if(!p.backend){
           const preferred=state.glb.backend?.kind||"webgl2",pixelRatio=Math.min(window.devicePixelRatio||1,2);
           let created;
@@ -6898,7 +6964,7 @@ end group
     if(icon)icon.src=isLocal?'resources/BHD/editor_icons/space_local.svg':'resources/BHD/editor_icons/space_world.svg';
     transformSpaceBtn.setAttribute('aria-pressed',isLocal?'true':'false');
     transformSpaceBtn.setAttribute('aria-label',`Transformation Mode: ${modeLabel}`);
-    transformSpaceBtn.title=`Transformation Mode: ${modeLabel} (X)`;
+    transformSpaceBtn.title=`Transformation Mode: ${modeLabel} (X)\nTranslation uses selected space; rotation uses Heading and Pitch axes supported by MIS/BMS.`;
   }
 
   function toggleTransformSpace(){
@@ -7626,6 +7692,9 @@ end group
   const VEHICLE_AI_STEP = 1 / VEHICLE_AI_TICK_RATE;
   const HELICOPTER_PITCH_PER_SPEED = 1.40625 * VEHICLE_AI_STEP;
   const HELICOPTER_ROLL_PER_SPEED = 11.25 * VEHICLE_AI_STEP;
+  const HELICOPTER_FORWARD_THRUST = 0x9c9 * VEHICLE_AI_TICK_RATE / 65536;
+  const HELICOPTER_LATERAL_THRUST = 0x686 * VEHICLE_AI_TICK_RATE / 65536;
+  const HELICOPTER_HORIZONTAL_DRAG = 254 / 256;
   const GROUND_VEHICLE_ACCELERATION = 128 / 65536 * VEHICLE_AI_TICK_RATE ** 2;
   const INERTIAL_VEHICLE_STEERING = {chel:8,cpln:8,cbot:16,cbbt:64,cjbt:128};
   const vehiclePreviewProfiles = new Map();
@@ -7647,7 +7716,10 @@ end group
     const speed=Number(text.match(/^\s*patrol_speed\s+([\d.]+)/im)?.[1]);
     const turnRate=Number(text.match(/^\s*turn_rate\s+([\d.]+)/im)?.[1]);
     const climbRate=Number(text.match(/^\s*patrol_climb\s+([\d.]+)/im)?.[1]);
+    const patrolAltitude=Number(text.match(/^\s*patrol_altitude\s+(-?[\d.]+)/im)?.[1]);
+    if(![speed,turnRate,climbRate,patrolAltitude].some(Number.isFinite))return null;
     return {speed:Number.isFinite(speed)?speed/3.6:VEHICLE_PREVIEW_SPEED_KPH/3.6,
+      patrolAltitude:Number.isFinite(patrolAltitude)?patrolAltitude:25,
       turnRate:Number.isFinite(turnRate)&&turnRate>0?turnRate:60,
       climbRate:climbRate>0?climbRate:6,
       maintainSpeed:/^\s*hunt_flags\s+[^\r\n;]*\bMAINTAIN_SPEED\b/im.test(text)};
@@ -7657,24 +7729,26 @@ end group
     return normalizeAiTextfileValue(item.kv.ai_textfile || def?.kv?.default_aip).toLowerCase();
   }
 
+  function vehicleSimulationAipName(item){
+    if(getItemShowCategory(item)!=="vehicle")return "";
+    const def=getCatalogDefForItem(item),movement=String(def?.kv?.move_function||def?.kv?.ai_function).toLowerCase();
+    return movement==='cveh'||Object.hasOwn(INERTIAL_VEHICLE_STEERING,movement)?vehiclePreviewProfileName(item,def):"";
+  }
+
   async function loadVehiclePreviewProfiles(items){
-    const names=new Set();
-    for (const item of items){
-      const def=getCatalogDefForItem(item);
-      const movement=String(def?.kv?.move_function || def?.kv?.ai_function).toLowerCase();
-      if (movement!=='cveh' && !Object.hasOwn(INERTIAL_VEHICLE_STEERING,movement)) continue;
-      names.add(vehiclePreviewProfileName(item,def));
-    }
+    const names=new Set(items.map(vehicleSimulationAipName).filter(Boolean));
     await Promise.all(Object.keys(AI_TEXTFILE_FILE_INDEX).filter(file=>{
       const name=normalizeAiTextfileValue(file).toLowerCase();
       return names.has(name)&&!vehiclePreviewProfiles.has(name);
     }).map(async file=>{
-      const bytes=await loadBinaryResource(`resources/BHD/ai_textfile/${file}`);
-      if (bytes) vehiclePreviewProfiles.set(normalizeAiTextfileValue(file).toLowerCase(),readVehiclePreviewProfile(bytes));
+      const bytes=await loadBinaryResource(`resources/BHD/map_examples/aip/${file}`);
+      const profile=bytes&&readVehiclePreviewProfile(bytes);
+      if(profile)vehiclePreviewProfiles.set(normalizeAiTextfileValue(file).toLowerCase(),profile);
     }));
   }
 
-  // Preview the flat IF blocks that test boarding and control vehicle movement.
+  // Preview supported flat WAC IF blocks, including prerequisites and
+  // chained departure rules. This is not a full WAC interpreter.
   function parseVehicleBoardingScript(text){
     const tests={ssnride:1,ssnloc:2,chain:1,elapse:1,past:1,never:0,eq:2,ne:2};
     const commands={gtowp:2,ssntowp:2,ssnpspd:2,set:2};
@@ -7712,13 +7786,123 @@ end group
       }
     }
     if (block) block.valid=false;
-    const rules=blocks.filter(rule=>rule.valid&&rule.actions.length&&rule.conditions.some(test=>test.name==='ssnride'));
+    const rules=blocks.filter(rule=>rule.valid&&rule.actions.length);
     for (const rule of rules){
       for (const test of rule.conditions){
         if (test.name==='ssnride'&&Number.isInteger(test.args[0])) riders.add(test.args[0]);
       }
     }
-    return {rules,riders};
+    return {rules,riders,blockCount:blocks.length,unsupportedBlocks:blocks.length-rules.length};
+  }
+
+  function simulationSourceEnabled(setting,id){
+    return !setting||setting.mode==="on"||(setting.mode==="this"&&setting.id!==id);
+  }
+
+  function nextSimulationSourceMode(setting,selectedId){
+    if(setting.mode==="on")return selectedId==null?{mode:"all",id:null}:{mode:"this",id:selectedId};
+    return {mode:setting.mode==="this"?"all":"on",id:null};
+  }
+
+  function selectedSimulationVehicleId(){
+    if(state.multiSelectedIds.size>1||state.referenceGlb?.selected)return null;
+    const item=getSelected();
+    return item&&getItemShowCategory(item)==="vehicle"?item.id:null;
+  }
+
+  // Only supported movement commands count; SET alone does not control a vehicle.
+  // Variable targets are potentially any vehicle, so conservatively include them.
+  function collectWacVehicleIds(vehicles,rules){
+    const ssns=new Set(),groups=new Set();
+    let dynamic=false;
+    for(const rule of rules){
+      for(const {name,args} of rule.actions){
+        if(!["gtowp","ssntowp","ssnpspd"].includes(name))continue;
+        if(typeof args[0]==="string"){dynamic=true;continue;}
+        (name==="gtowp"?groups:ssns).add(args[0]);
+      }
+    }
+    return new Set(vehicles.filter(v=>dynamic||ssns.has(v.ssn)||groups.has(v.group)).map(v=>v.id));
+  }
+
+  function refreshVehicleSourceAvailability(force=false){
+    if(!hasMisLoaded())return Promise.resolve();
+    const generation=state.glb.documentGeneration,revision=state.itemGeometryRevision;
+    const previous=vehicleSourceAvailabilityRequest;
+    if(!force&&previous?.generation===generation&&previous.revision===revision)return previous.promise;
+    const request={generation,revision,pending:true};
+    vehicleSourceAvailabilityRequest=request;
+    const items=state.items.slice();
+    request.promise=Promise.all([
+      loadVehiclePreviewProfiles(items).catch(error=>addLog("Vehicle AI profiles unavailable: "+error.message)),
+      resolveVehicleScripts().catch(error=>addLog("Vehicle WAC unavailable: "+error.message))
+    ]).then(()=>{
+      if(vehicleSourceAvailabilityRequest!==request||state.glb.documentGeneration!==generation)return;
+      const vehicles=items.filter(item=>getItemShowCategory(item)==="vehicle");
+      vehicleSourceAvailability={
+        aip:new Set(vehicles.filter(item=>vehiclePreviewProfiles.has(vehicleSimulationAipName(item))).map(item=>item.id)),
+        wac:collectWacVehicleIds(vehicles.map(item=>({id:item.id,ssn:Number(item.kv.id),group:Number(item.kv.group_id)||0})),
+          [...(vehicleGlobalScript?.rules??[]),...(vehicleBoardingScript?.rules??[])])
+      };
+      for(const name of ["aip","wac"]){
+        const setting=vehicleSourceModes[name],ids=vehicleSourceAvailability[name];
+        if(!ids.size||(setting.mode==="this"&&!ids.has(setting.id)))vehicleSourceModes[name]={mode:"on",id:null};
+      }
+    }).finally(()=>{
+      request.pending=false;
+      if(vehicleSourceAvailabilityRequest===request)updateVehicleSimulationControls();
+    });
+    updateSimulationSourceButtons(true);
+    return request.promise;
+  }
+
+  function updateSimulationSourceButtons(missionLoaded){
+    for(const [name,button] of [["aip",simulationAipBtn],["wac",simulationWacBtn]]){
+      const setting=vehicleSourceModes[name],label=name.toUpperCase(),item=setting.mode==="this"?getItemByIdFast(setting.id):null;
+      const ids=vehicleSourceAvailability[name],pending=vehicleSourceAvailabilityRequest?.pending,available=missionLoaded&&!pending&&ids.size>0;
+      const mode=available?setting.mode:"unavailable",selected=ids.has(selectedSimulationVehicleId());
+      button.dataset.mode=mode;
+      button.disabled=!available||vehicleSourceChanging;
+      const icon=button.querySelector("img"),labelNode=button.querySelector("span");
+      const iconPath="resources/BHD/editor_icons/simulation_"+(setting.mode==="on"?"check":"cross")+".svg";
+      if(icon.getAttribute("src")!==iconPath)icon.setAttribute("src",iconPath);
+      icon.hidden=!available;
+      labelNode.textContent=mode==="this"?"This "+label:mode==="all"?"All "+label:label;
+      const target=item?" (SSN "+item.kv.id+")":"";
+      button.title=!missionLoaded?"Open a mission to use "+label+".":pending?"Checking "+label+" availability...":
+        !available?(name==="aip"?"No simulated vehicle has a loaded, supported AIP profile.":
+          "No loaded WAC has supported movement commands targeting vehicles in this mission."):
+        setting.mode==="on"?label+" enabled. Click to "+(selected?"exclude the selected vehicle.":"disable all; selected item has no applicable "+label+"."):
+        setting.mode==="this"?label+" disabled for the selected vehicle at the time of clicking"+target+". Click to disable all.":
+        label+" disabled for all vehicles. Click to enable.";
+      button.setAttribute("aria-label",button.title);
+    }
+  }
+
+  async function cycleSimulationSource(name){
+    if(vehicleSourceChanging||!hasMisLoaded())return;
+    const requestedGeneration=state.glb.documentGeneration;
+    await refreshVehicleSourceAvailability();
+    if(vehicleSourceChanging||state.glb.documentGeneration!==requestedGeneration||!vehicleSourceAvailability[name].size)return;
+    vehicleSourceChanging=true;
+    const generation=state.glb.documentGeneration;
+    try{
+    const aboard=vehicleSimulation&&[...vehicleSimulation.vehicles.values()].find(v=>v.playerAboard)?.id;
+    const running=Boolean(vehicleSimulation||vehicleSimulationStart);
+    const selectedId=selectedSimulationVehicleId();
+    vehicleSourceModes[name]=nextSimulationSourceMode(vehicleSourceModes[name],vehicleSourceAvailability[name].has(selectedId)?selectedId:null);
+    updateSimulationSourceButtons(true);
+    if(running){
+      stopVehicleSimulation();
+      await toggleVehicleSimulation();
+      if(generation!==state.glb.documentGeneration)return;
+      const vehicle=vehicleSimulation?.vehicles.get(aboard);
+      if(vehicle){setSimulatedPlayerAboard(vehicleSimulation,vehicle,true);
+        const choices=getBoardingPreviewRoutes(vehicleSimulation,vehicle);
+        if(choices?.length===1)startBoardingPreview(vehicleSimulation,vehicle,choices[0]);}
+      statusEl.textContent="Simulation restarted with "+name.toUpperCase()+" mode: "+vehicleSourceModes[name].mode+".";
+    }
+    }finally{vehicleSourceChanging=false;updateVehicleSimulationControls();requestRender();}
   }
 
   function getBoardablePreviewVehicle(){
@@ -7727,7 +7911,7 @@ end group
     if (!vehicle) return null;
     const def=getCatalogDefForItem(item);
     const ai=String(def?.kv?.ai_function||'').toLowerCase();
-    const isTransport=['chel','cbot'].includes(ai) || /\b(?:landable|fastrope)\b/i.test(def?.attrib?.join(' ')||'');
+    const isTransport=Boolean(vehicle.helicopter)||['chel','cbot'].includes(ai) || /\b(?:landable|fastrope)\b/i.test(def?.attrib?.join(' ')||'');
     return isTransport || vehicle.hasBoardingLogic ? vehicle : null;
   }
 
@@ -7743,6 +7927,18 @@ end group
     playerAboardBtn.title=vehicle ? `${vehicle.playerAboard?'Leave':'Board'} vehicle SSN ${vehicle.ssn}` :
       'Start vehicle simulation and select a vehicle that accepts boarding';
     vehicleSimulationSpeed.disabled=!missionLoaded;
+    updateSimulationSourceButtons(missionLoaded);
+    const choice=vehicle?.playerAboard&&getBoardingPreviewRoutes(vehicleSimulation,vehicle);
+    boardingPreviewRoute.hidden=!choice?.length;
+    if(choice?.length){
+      const key=choice.join(",");
+      if(boardingPreviewRoute.dataset.routes!==key){
+        boardingPreviewRoute.replaceChildren(new Option("Choose departure route", ""));
+        for(const id of choice)boardingPreviewRoute.add(new Option("Waypoint list "+id,id));
+        boardingPreviewRoute.dataset.routes=key;
+      }
+      boardingPreviewRoute.value="";
+    }
   }
 
   function updateVehicleSimulationSpeed(){
@@ -7755,50 +7951,101 @@ end group
     requestRender();
   }
 
-  function toggleSimulatedPlayerAboard(){
-    const vehicle=getBoardablePreviewVehicle();
-    if (!vehicle) return;
-    const simulation=vehicleSimulation, aboard=!vehicle.playerAboard;
+  function setSimulatedPlayerAboard(simulation,vehicle,aboard){
+    // Boarding is player state, not a movement order. Commit the complete
+    // occupancy change before evaluating any positive or negated trigger.
+    if(aboard)for(const other of simulation.vehicles.values())other.playerAboard=false;
     vehicle.playerAboard=aboard;
     evaluateVehicleEvents(simulation);
     evaluateVehicleBoardingScript(simulation);
-    if (aboard && !vehicle.hasBoardingLogic && vehicle.routeId==null){
-      const routeId=findBoardingPreviewRoute(simulation,vehicle);
-      if (routeId!=null){
-        Object.assign(vehicle,{routeId,pointIndex:0,arrived:false,boardingPreview:true});
-        releasePreviewHelicopterForRoute(simulation,vehicle);
+  }
+
+  // Preview fallback for missions whose departure WAC is unavailable.
+  // Never select a downstream redirect or override known scripted departure.
+  function getBoardingPreviewRoutes(simulation,vehicle){
+    if(!vehicle?.helicopter||vehicle.helicopter.landing||vehicle.helicopter.parked||
+       (simulationSourceEnabled(simulation.wacMode,vehicle.id)&&(simulation.boardingScriptLoaded||simulation.boardingRules.some(r=>!r.global)))||vehicle.hasBoardingLogic||
+       (vehicle.pointIndex>=0&&!vehicle.guarded))return null;
+    const matches=(type,target)=>type===19||type===21?target===vehicle.ssn:
+      (type===1||type===3)&&vehicle.group>0&&target===vehicle.group;
+    const ownArrival=row=>!(row[0]&1)&&row[2]===7&&
+      (row[1]===2?row[3]===vehicle.ssn:row[1]===1&&vehicle.group>0&&row[3]===vehicle.group);
+    const referenced=new Set(),redirected=new Set();
+    for(const event of simulation.events.values()){
+      if(event.attrib&4)continue;
+      const arrivals=event.triggers.filter(ownArrival);
+      for(const row of arrivals)if(simulation.routes.get(row[4])?.points.some(p=>p.number===row[5]))referenced.add(row[4]);
+      for(const [,type,target,value,,,subtype] of event.actions){
+        if(!matches(type,target))continue;
+        const redirect=type===1||type===19;
+        const departure=redirect||((type===3||type===21)&&(subtype===2||(subtype===28&&value===5)));
+        if(departure&&(event.due!==null||(event.firedAt===null&&!arrivals.length)))return null;
+        if(redirect)redirected.add(value);
       }
+      if(event.triggers.some(row=>row[1]===7&&row[2]===38&&row[3]===vehicle.ssn))return null;
     }
-    if (aboard && !vehicle.hasBoardingLogic && vehicle.helicopter && vehicle.pointIndex>=0){
-      vehicle.guarded=false;
+    const valid=id=>id>0&&id<125&&simulation.routes.get(id)?.points.length;
+    if(valid(vehicle.routeId)&&vehicle.pointIndex>=0)return [vehicle.routeId];
+    // Do not silently restart a completed flight. An authored landing or
+    // patrol command remains responsible for a second departure.
+    if(vehicle.routeId!=null)return null;
+    const candidates=[...referenced].filter(id=>valid(id)&&!redirected.has(id)).sort((a,b)=>a-b);
+    return candidates.length?candidates:[...simulation.routes.keys()].filter(id=>valid(id)&&!redirected.has(id)).sort((a,b)=>a-b);
+  }
+
+  function startBoardingPreview(simulation,vehicle,routeId){
+    const choices=getBoardingPreviewRoutes(simulation,vehicle);
+    if(!choices?.includes(routeId)||!vehicle.playerAboard)return false;
+    if(vehicle.routeId!==routeId||vehicle.pointIndex<0){
+      // Use the same nearest-waypoint selection as a genuine SSN redirect.
+      if(!applyVehicleEventAction(simulation,[0,19,vehicle.ssn,routeId,-1,-1,0]))return false;
     }
+    vehicle.guarded=false;
+    vehicle.boardingPreview=true;
+    return true;
+  }
+
+  function toggleSimulatedPlayerAboard(){
+    const vehicle=getBoardablePreviewVehicle();
+    if(!vehicle)return;
+    const simulation=vehicleSimulation,aboard=!vehicle.playerAboard;
+    setSimulatedPlayerAboard(simulation,vehicle,aboard);
+    const choices=aboard&&getBoardingPreviewRoutes(simulation,vehicle);
+    const preview=choices?.length===1&&startBoardingPreview(simulation,vehicle,choices[0]);
     updateVehicleSimulationControls();
+    updateEventSimulationStatus();
     statusEl.textContent=aboard ? `Player aboard SSN ${vehicle.ssn}.` : `Player left SSN ${vehicle.ssn}.`;
-    if (aboard){
-      if (vehicle.boardingPreview) statusEl.textContent+=` Previewing waypoint list ${vehicle.routeId} using mission events.`;
-      else if (!vehicle.hasBoardingLogic && vehicle.routeId==null) statusEl.textContent+=' No unique departure route found. Load the mission WAC to preview departure.';
-      else if (vehicle.hasBoardingLogic && vehicle.routeId==null) statusEl.textContent+=' Waiting for the mission to assign a route.';
+    if(aboard){
+      if(preview)statusEl.textContent+=" Preview departure via waypoint list "+vehicle.routeId+" (no WAC).";
+      else if(choices?.length>1)statusEl.textContent+=" Choose the departure waypoint list.";
+      else if(vehicle.guarded)statusEl.textContent+=' Guarding: waiting for a mission command to release Guard.';
+      else if(vehicle.helicopter?.landing||vehicle.helicopter?.parked)statusEl.textContent+=' Waiting for a mission departure command.';
+      else if(vehicle.routeId==null||vehicle.pointIndex<0)statusEl.textContent+=' Waiting for an assigned route. Load the mission WAC if departure is scripted.';
     }
     requestRender();
   }
 
-  function findBoardingPreviewRoute(simulation,vehicle){
-    const referenced=new Set(), redirected=new Set();
-    for (const event of simulation.events.values()){
-      if (event.attrib&4) continue;
-      for (const [flags,type,condition,target,list,number] of event.triggers){
-        const matches=type===2?target===vehicle.ssn:type===1&&vehicle.group>0&&target===vehicle.group;
-        if (!(flags&1) && matches && condition===7 && simulation.routes.get(list)?.points.some(point=>point.number===number)){
-          referenced.add(list);
-        }
-      }
-      for (const [,type,target,list] of event.actions){
-        if ((type===19 && target===vehicle.ssn) || (type===1 && vehicle.group>0 && target===vehicle.group)) redirected.add(list);
-      }
-    }
-    // A route tested by arrival events but never assigned by an event can be the entry route.
-    const candidates=[...referenced].filter(list=>!redirected.has(list));
-    return candidates.length===1?candidates[0]:null;
+  async function resolveVehicleScripts(){
+    if(vehicleScriptsResolved)return;
+    const generation=state.glb.documentGeneration;
+    const read=async path=>{try{const response=await BHDPlatform.fetchResource(path);return response.ok?await response.text():null;}catch(_){return null;}};
+    const name=state.filename?.replace(/\.[^.]+$/,"")+".wac";
+    let mission=null;
+    if(state.currentMisFileHandle?.nativeMission&&BHDPlatform.nativeCompanions){
+      const handle=await BHDPlatform.findCompanion(state.currentMisFileHandle,"wac");
+      if(handle)mission=await (await BHDPlatform.readFile(handle)).text();
+    }else if(name&&!/[\\/]/.test(name))mission=await read("resources/BHD/map_examples/"+name);
+    const global=await read("resources/BHD/map_examples/game.wac");
+    if(generation!==state.glb.documentGeneration)return;
+    if(!vehicleBoardingScript&&mission!==null)vehicleBoardingScript=parseVehicleBoardingScript(mission);
+    vehicleGlobalScript=global===null?null:parseVehicleBoardingScript(global);
+    vehicleScriptsResolved=true;
+  }
+
+  function simulationBoardingRules(global,mission){
+    const globalRules=(global?.rules??[]).map(r=>({...r,global:true,firedAt:null,active:false}));
+    const offset=(global?.blockCount??0)+1;
+    return [...globalRules,...(mission?.rules??[]).map(r=>({...r,index:r.index+offset,global:false,firedAt:null,active:false}))];
   }
 
   async function loadVehicleBoardingScript(file){
@@ -7806,13 +8053,15 @@ end group
     const generation=state.glb.documentGeneration;
     const script=parseVehicleBoardingScript(await file.text());
     if (generation!==state.glb.documentGeneration) return;
-    if (!script.rules.length){
-      statusEl.textContent='No supported vehicle boarding rules found in this WAC.';
-      return;
-    }
     stopVehicleSimulation();
     vehicleBoardingScript=script;
-    statusEl.textContent=`${file.name} loaded for the vehicle simulation.`;
+    await refreshVehicleSourceAvailability(true);
+    if(generation!==state.glb.documentGeneration)return;
+    if(!script.rules.length){
+      statusEl.textContent='WAC loaded but no supported vehicle rules found. Automatic departure preview disabled.';
+      return;
+    }
+    statusEl.textContent=`${file.name} loaded: ${script.rules.length} supported WAC rules; ${script.unsupportedBlocks} blocks not simulated.`;
   }
 
   function createVehicleSimulation(){
@@ -7824,8 +8073,8 @@ end group
         if (routeId == null) continue;
         if (!routes.has(routeId)) routes.set(routeId, {points:[], noLoop:parseWaypointAttrib(getWaypointSectionByNumber(routeId)?.kv?.attrib).noLoop});
         routes.get(routeId).points.push({...positionOf(item), number:getItemWaypointNumber(item),
-          radius:Math.max(1, Number(item.kv.wpdistance) || 0), advanceEvent:Number(item.kv.wp_adv_trigger ?? -1)});
-      } else if (vehicleBoardingScript && isAreaTriggerItem(item)){
+          radius:Math.max(1, Number(item.kv.wpdistance) || 0), advanceEvent:Number(item.kv.wp_adv_trigger ?? item.kv.adv_event ?? -1)});
+      } else if ((vehicleBoardingScript||vehicleGlobalScript) && isAreaTriggerItem(item)){
         const id=getItemWaypointNumber(item);
         if (!locationCorners.has(id)) locationCorners.set(id,{location:null,points:[]});
         const bounds=locationCorners.get(id);
@@ -7835,14 +8084,15 @@ end group
         teleportTargets.set(getItemWaypointNumber(item), positionOf(item));
       } else if (getItemShowCategory(item) === "vehicle"){
         const def=getCatalogDefForItem(item),pose=positionOf(item),ai=String(def?.kv?.ai_function||'').toLowerCase();
+        pose.pitch=-(Number(pose.pitch)||0); // Convert authored facing to simulation nose-down convention.
         const movement=String(def?.kv?.move_function||ai).toLowerCase();
         const isGround=movement==='cveh',turnDivisor=INERTIAL_VEHICLE_STEERING[movement];
-        const profile=vehiclePreviewProfiles.get(vehiclePreviewProfileName(item,def));
+        const profile=simulationSourceEnabled(vehicleSourceModes.aip,item.id)?vehiclePreviewProfiles.get(vehiclePreviewProfileName(item,def)):undefined;
         const vehicle={id:item.id, ssn:Number(item.kv.id), group:Number(item.kv.group_id) || 0,
           playerAboard:false, pose, previousPose:{...pose}, renderPose:{...pose},
           routeId:getItemWaypointId(item), initialPoint:getItemWaypointNumber(item), pointIndex:-1, arrived:false,
           guarded:Boolean(getItemAttribValue(item) & 2), speed:(isGround||turnDivisor?profile?.speed:undefined)??VEHICLE_PREVIEW_SPEED_KPH/3.6,
-          useWaypointZ:ai === "chel" || ai === "cpln", followsTerrain:ai !== "cbot",
+          useWaypointZ:movement === "chel" || ai === "chel" || ai === "cpln", followsTerrain:ai !== "cbot",
           groundOffset:pose.z - rawToWorld(getItemTerrainRawZ(item.x,item.y)), visited:new Set()};
         if (isGround){
           const [,width,length]=String(def?.kv?.shadow||'').trim().split(/\s+/).map(Number);
@@ -7851,8 +8101,8 @@ end group
         }
         if (turnDivisor){
           vehicle.navigation={turnDivisor,turnRate:profile?.turnRate??60,
-            climbRate:profile?.climbRate??6,maintainSpeed:profile?.maintainSpeed??false,
-            aircraft:movement==='chel'||movement==='cpln',vx:0,vy:0,accumulator:0};
+            climbRate:profile?.climbRate??6,patrolAltitude:profile?.patrolAltitude??25,maintainSpeed:profile?.maintainSpeed??false,
+            aircraft:movement==='chel'||movement==='cpln',vx:0,vy:0,vz:0,accumulator:0};
         }
         if (movement==='chel'){
           const offset=vehicle.groundOffset;
@@ -7869,9 +8119,9 @@ end group
     const events = new Map(getSortedEvents().map(sec => [getEventNumber(sec), {...parseEventData(sec),
       attrib:Number(sec.kv.attrib) || 0, delay:Math.max(0,Number(sec.kv.delay_value) || 0),
       reset:Math.max(0,Number(sec.kv.reset_value) || 0), due:null, firedAt:null, pending:null, skipped:new Set()}]));
-    const boarders=new Set(vehicleBoardingScript?.riders);
+    const boarders=new Set();
     for (const event of events.values()){
-      for (const row of event.triggers) if (row[1]===7 && row[2]===38) boarders.add(row[3]);
+      if(!(event.attrib&4))for (const row of event.triggers) if (row[1]===7 && row[2]===38) boarders.add(row[3]);
     }
     for (const vehicle of vehicles.values()) vehicle.hasBoardingLogic=boarders.has(vehicle.ssn);
     const locations=new Map();
@@ -7881,7 +8131,9 @@ end group
       locations.get(location).push(points);
     }
     return {vehicles,routes,teleportTargets,events,locations,groundVehicles,groundRouteRestarts:new Map(),variables:new Map(),elapsed:0,accumulator:0,moved:new Set(),
-      boardingRules:vehicleBoardingScript?.rules.map(rule=>({...rule,firedAt:null,active:false}))??[],
+      wacMode:{...vehicleSourceModes.wac},
+      boardingScriptLoaded:Boolean(vehicleBoardingScript),
+      boardingRules:simulationBoardingRules(vehicleGlobalScript,vehicleBoardingScript),
       boardingVariables:new Map(),boardingFired:new Map()};
   }
 
@@ -7904,8 +8156,7 @@ end group
     }
     if (!hasMisLoaded()) return;
     const start=vehicleSimulationStart={};
-    try { await loadVehiclePreviewProfiles(state.items); }
-    catch (error){ addLog(`Vehicle AI profiles unavailable: ${error.message}`); }
+    await refreshVehicleSourceAvailability();
     if (vehicleSimulationStart!==start) return;
     vehicleSimulationStart=null;
     const simulation = createVehicleSimulation();
@@ -7943,15 +8194,6 @@ end group
     return [...simulation.vehicles.values()].filter(vehicle => (bySsn ? vehicle.ssn : vehicle.group) === id);
   }
 
-  function releasePreviewHelicopterForRoute(simulation,vehicle){
-    if (!vehicle.helicopter?.parked) return;
-    // A scheduled return to patrol can also reset the landing events for the next flight.
-    const awaitingPatrol=[...simulation.events.values()].some(event=>event.due!==null &&
-      event.actions.some(([,type,target,value,,,subtype])=>value===5 && subtype===28 &&
-        ((type===3 && target===vehicle.group) || (type===21 && target===vehicle.ssn))));
-    if (!awaitingPatrol) vehicle.helicopter.parked=false;
-  }
-
   function evaluateVehicleTrigger(simulation, row){
     const [flags,type,condition,reference,a,b] = row;
     let result = null;
@@ -7969,7 +8211,7 @@ end group
     return result === null ? null : (flags & 1) ? !result : result;
   }
 
-  function applyVehicleEventAction(simulation, row, releaseGuard=false){
+  function applyVehicleEventAction(simulation, row, source="mission"){
     const [,type,reference,a,b,,subtype] = row;
     if (type === 0) return true;
     if (type === 5 && subtype >= 1 && subtype <= 5){
@@ -7983,10 +8225,10 @@ end group
       return Boolean(event);
     }
     const bySsn = [19,21,23,25,26,33].includes(type);
-    const targets = vehicleEventTargets(simulation, bySsn, reference);
+    const targets = vehicleEventTargets(simulation, bySsn, reference).filter(v=>source!=="wac"||simulationSourceEnabled(simulation.wacMode,v.id));
     if (type === 1 || type === 19){
       const route = simulation.routes.get(a);
-      if (!route) return false;
+      if (!route?.points.length) return false;
       const restarts=type===1?simulation.groundRouteRestarts.get(reference):null;
       const restart=b<0 && restarts?.has(a);
       for (const vehicle of targets){
@@ -7997,8 +8239,13 @@ end group
           restart && vehicle.drive ? 0 : route.points.reduce((nearest,point,i)=>distance(point)<=distance(route.points[nearest])?i:nearest,0);
         if (index < 0) return false;
         Object.assign(vehicle,{routeId:a,pointIndex:index,arrived:false});
-        releasePreviewHelicopterForRoute(simulation,vehicle);
-        if (releaseGuard) vehicle.guarded=false;
+        if(vehicle.helicopter){
+          vehicle.navigation.capturePoint=null;
+          vehicle.helicopter.hold=null;
+        }
+        // A redirect updates the route, not the landing/patrol AI state.
+        // Route assignment and Guard are separate commands. An SSNRIDE
+        // trigger must never implicitly clear the authored Guard state.
       }
       if (restarts?.delete(a) && !restarts.size) simulation.groundRouteRestarts.delete(reference);
     } else if (type === 11 || type === 23 || ((type === 3 || type === 21) && subtype === 30)){
@@ -8012,7 +8259,7 @@ end group
       const helicopters=targets.filter(vehicle=>vehicle.helicopter);
       for (const vehicle of helicopters){
         if (a===4) startPreviewHelicopterLanding(simulation,vehicle);
-        else Object.assign(vehicle.helicopter,{landing:null,parked:false});
+        else resumePreviewHelicopterPatrol(vehicle);
       }
       return helicopters.length>0;
     } else if (type === 17 || type === 25){
@@ -8022,9 +8269,13 @@ end group
       if (!target) return false;
       for (const vehicle of targets){
         Object.assign(vehicle.pose,target);
+        if(vehicle.helicopter)vehicle.pose.pitch=-(Number(target.pitch)||0);
         if (vehicle.drive) vehicle.drive.speed=0;
-        if (vehicle.navigation) Object.assign(vehicle.navigation,{vx:0,vy:0,accumulator:0});
-        if (vehicle.helicopter) vehicle.helicopter.landing=null;
+        if (vehicle.navigation) Object.assign(vehicle.navigation,{vx:0,vy:0,vz:0,accumulator:0});
+        if (vehicle.helicopter){
+          Object.assign(vehicle.helicopter,{landing:null,hold:null});
+          vehicle.navigation.capturePoint=null;
+        }
         vehicle.groundOffset = target.z - rawToWorld(getItemTerrainRawZ(worldToRaw(target.x),worldToRaw(target.y)));
         vehicle.arrived = false;
         Object.assign(vehicle.previousPose,vehicle.pose);
@@ -8075,16 +8326,15 @@ end group
       event.due = null;
       event.firedAt = elapsed;
       event.skipped.clear();
-      const boardingEvent=event.triggers.some(row=>row[1]===7&&row[2]===38);
       for (const row of event.actions){
-        if (!applyVehicleEventAction(simulation,row,boardingEvent)) event.skipped.add(EVENT_ACTION_TYPES[row[1]] || `Action ${row[1]}`);
+        if (!applyVehicleEventAction(simulation,row)) event.skipped.add(EVENT_ACTION_TYPES[row[1]] || `Action ${row[1]}`);
       }
     }
   }
 
   function evaluateVehicleBoardingScript(simulation){
     const {locations,boardingRules,boardingVariables,boardingFired,elapsed}=simulation;
-    if (!boardingRules.length) return;
+    if (!boardingRules.length||simulation.wacMode?.mode==="all") return;
     const read=value=>typeof value==='number'?value:boardingVariables.get(value)??0;
     const testCondition=(test,rule)=>{
       const [first,second]=test.args.map(read);
@@ -8129,7 +8379,7 @@ end group
           continue;
         }
         const type={gtowp:1,ssntowp:19,ssnpspd:23}[name];
-        applyVehicleEventAction(simulation,[0,type,read(args[0]),read(args[1]),-1],true);
+        applyVehicleEventAction(simulation,[0,type,read(args[0]),read(args[1]),-1],"wac");
       }
     }
   }
@@ -8194,55 +8444,173 @@ end group
     return groundWaypointDistance(point.x-pose.x,point.y-pose.y)<=point.radius;
   }
 
-  function startPreviewHelicopterLanding(simulation,vehicle){
-    const {pose,helicopter}=vehicle;
-    if (helicopter.landing || helicopter.parked) return;
-    const route=simulation.routes.get(vehicle.routeId);
-    const last=route?.points.at(-1);
-    // Arrival can fire within the waypoint radius. Finish the approach over the pad.
-    const onFinalApproach=last && vehicle.arrived && (route.noLoop||route.points.length===1) &&
-      (vehicle.pointIndex===route.points.length-1 || vehicle.pointIndex===-1);
-    const x=onFinalApproach?last.x:pose.x,y=onFinalApproach?last.y:pose.y;
-    const terrain=rawToWorld(getItemTerrainRawZ(worldToRaw(x),worldToRaw(y)));
-    const water=getRenderWaterHeightRaw().raw;
-    const z=Math.max(terrain,water===null?-Infinity:water*.5)+helicopter.clearance;
-    helicopter.landing={x,y,z};
-    Object.assign(vehicle.navigation,{vx:0,vy:0,accumulator:0});
-    if (onFinalApproach) vehicle.pointIndex=-1;
+  function resumePreviewHelicopterPatrol(vehicle){
+    const {helicopter,navigation}=vehicle;
+    const parked=helicopter.parked;
+    Object.assign(helicopter,{landing:null,parked:false,hold:null});
+    navigation.capturePoint=null;
+    if(parked)Object.assign(navigation,{vx:0,vy:0,vz:0,accumulator:0});
   }
 
-  function advancePreviewHelicopterLanding(simulation,vehicle,dt){
-    const {pose,helicopter}=vehicle;
-    const {x,y,z}=helicopter.landing;
-    const level=Math.pow(31/32,dt*VEHICLE_AI_TICK_RATE);
-    pose.pitch*=level;
-    pose.roll*=level;
-    const dx=x-pose.x,dy=y-pose.y,distance=Math.hypot(dx,dy);
-    if (distance>0){
-      const step=Math.min(distance,Math.max(2,Math.min(8,vehicle.speed))*dt);
-      pose.x=step===distance?x:pose.x+dx*step/distance;
-      pose.y=step===distance?y:pose.y+dy*step/distance;
-    } else {
-      // 0x44e3a0 uses half the profile's climb rate, then about 2 m/s below 5 m.
-      const rate=pose.z-z<5?2:vehicle.navigation.climbRate/2;
-      pose.z=Math.max(z,pose.z-rate*dt);
-      if (pose.z===z){
-        const wasAboard=vehicle.playerAboard;
-        vehicle.playerAboard=false;
+  function startPreviewHelicopterLanding(simulation,vehicle){
+    const {pose,helicopter,navigation}=vehicle;
+    if(helicopter.landing||helicopter.parked)return;
+    // FUN_0044e2c0 targets the present position, with zero desired
+    // horizontal speed. Keep existing momentum for a smooth approach.
+    // For a completed final waypoint, center the preview on its pad.
+    const route=simulation.routes.get(vehicle.routeId),last=route?.points.at(-1);
+    const final=last&&vehicle.arrived&&(route.noLoop||route.points.length===1)&&
+      (vehicle.pointIndex===route.points.length-1||vehicle.pointIndex===-1);
+    const x=final?last.x:pose.x,y=final?last.y:pose.y;
+    helicopter.landing={x,y,z:previewHelicopterSurface(x,y)+(helicopter.clearance??0)};
+    helicopter.hold=null;navigation.capturePoint=null;
+    if(final)vehicle.pointIndex=-1;
+  }
+
+  function advancePreviewHelicopterHold(simulation,vehicle,dt,landing=false){
+    const {pose,helicopter,navigation}=vehicle,step=VEHICLE_AI_STEP;
+    const target=landing?helicopter.landing:(helicopter.hold??={x:pose.x,y:pose.y,z:pose.z});
+    const clearance=helicopter.clearance??0;
+    navigation.accumulator+=dt;
+    while(navigation.accumulator+1e-12>=step){
+      navigation.accumulator-=step;
+      const dx=target.x-pose.x,dy=target.y-pose.y,distance=Math.hypot(dx,dy);
+      const speed=Math.min(4,distance*.8);
+      const angle=pose.heading*Math.PI/180,sin=Math.sin(angle),cos=Math.cos(angle);
+      const factor=distance>1e-8?speed/distance:0;
+      advancePreviewHelicopterThrust(vehicle,(dx*sin+dy*cos)*factor,(dx*cos-dy*sin)*factor,step);
+      const horizontalSettled=distance<.12&&Math.hypot(navigation.vx,navigation.vy)<.15;
+      if(horizontalSettled){
+        pose.x=target.x;pose.y=target.y;navigation.vx=navigation.vy=0;
+        pose.pitch*=31/32;pose.roll*=31/32;
+      }
+      const floor=previewHelicopterSurface(pose.x,pose.y)+clearance;
+      const targetZ=Math.max(target.z,floor);
+      // 0x44e3a0: half the AIP climb rate, switching to ~2 m/s
+      // within five meters of the surface. Never force an instant descent.
+      const rate=landing?(pose.z-targetZ<5?2:navigation.climbRate/2):navigation.climbRate;
+      advancePreviewHelicopterAltitude(vehicle,targetZ,step,rate);
+      if(pose.z<floor){pose.z=floor;navigation.vz=Math.max(0,navigation.vz);}
+      simulation.moved.add(vehicle.id);
+      if(landing&&horizontalSettled&&Math.abs(pose.z-targetZ)<1e-6){
+        Object.assign(navigation,{vx:0,vy:0,vz:0,accumulator:0,capturePoint:null});
         pose.pitch=pose.roll=0;
-        helicopter.landing=null;
-        helicopter.parked=true;
-        if (vehicle.boardingPreview && vehicle.pointIndex<0) vehicle.routeId=null;
-        if (state.selectedId===vehicle.id){
+        Object.assign(helicopter,{landing:null,parked:true,hold:null});
+        // Touchdown is not itself a player exit command. Preserve occupancy
+        // for SSNRIDE/NOT SSNRIDE until the player explicitly disembarks.
+        if(typeof state!=='undefined'&&state.selectedId===vehicle.id){
           updateVehicleSimulationControls();
-          if (wasAboard) statusEl.textContent=`SSN ${vehicle.ssn} landed. Player disembarked.`;
+          statusEl.textContent=`SSN ${vehicle.ssn} landed.`;
         }
+        return;
       }
     }
-    simulation.moved.add(vehicle.id);
+  }
+
+  // Retail CHel (0x458470): altitude error / 128 feeds vertical
+  // velocity per AI tick, with 240/256 damping and an AIP climb limit.
+  // Express velocity in m/s rather than the engine's fixed-point m/tick.
+  function advancePreviewHelicopterAltitude(vehicle,targetZ,step,limit=vehicle.navigation.climbRate){
+    const {pose,navigation}=vehicle;
+    const error=targetZ-pose.z;
+    let vz=((navigation.vz||0)+error*VEHICLE_AI_TICK_RATE/128)*240/256;
+    vz=Math.max(-limit,Math.min(limit,vz));
+    const delta=vz*step;
+    // Settle exactly at the target instead of oscillating around it.
+    if(Math.abs(error)<1e-6||(delta*error>0&&Math.abs(delta)>=Math.abs(error))){
+      pose.z=targetZ;navigation.vz=0;
+    }else{
+      pose.z+=delta;navigation.vz=vz;
+    }
+  }
+
+  function previewHelicopterSurface(x,y){
+    const terrain=rawToWorld(getItemTerrainRawZ(worldToRaw(x),worldToRaw(y)));
+    const water=getRenderWaterHeightRaw().raw;
+    return Math.max(terrain,water===null?-Infinity:water*.5);
+  }
+
+  // Retail CHel uses signed longitudinal/lateral velocity feedback, rotor
+  // thrust, angular limits and damping (FUN_00458470). The editor uses
+  // floating-point velocities and a bounded approach controller instead
+  // of reproducing the entire combat/collision AI.
+  function advancePreviewHelicopterThrust(vehicle,desired,lateralDesired,step){
+    const {pose,navigation}=vehicle,rad=Math.PI/180,drag=HELICOPTER_HORIZONTAL_DRAG;
+    const clamp=(v,limit)=>Math.max(-limit,Math.min(limit,v));
+    const angle=pose.heading*rad,sin=Math.sin(angle),cos=Math.cos(angle);
+    const forward=navigation.vx*sin+navigation.vy*cos,lateral=navigation.vx*cos-navigation.vy*sin;
+    const cruisePitch=Math.asin(clamp(desired*(1-drag)/(drag*HELICOPTER_FORWARD_THRUST),.95))/rad;
+    const cruiseRoll=Math.asin(clamp(lateralDesired*(1-drag)/(drag*HELICOPTER_LATERAL_THRUST),.95))/rad;
+    const pitch=clamp(pose.pitch+(desired-forward)*HELICOPTER_PITCH_PER_SPEED+cruisePitch/32,56.25);
+    const roll=clamp(pose.roll+(lateralDesired-lateral)*HELICOPTER_ROLL_PER_SPEED+cruiseRoll/32,67.5);
+    const thrust=Math.sin(pitch*rad)*HELICOPTER_FORWARD_THRUST,side=Math.sin(roll*rad)*HELICOPTER_LATERAL_THRUST;
+    navigation.vx=(navigation.vx+sin*thrust+cos*side)*drag;
+    navigation.vy=(navigation.vy+cos*thrust-sin*side)*drag;
+    pose.pitch=pitch*31/32;pose.roll=roll*31/32;
+    pose.x+=navigation.vx*step;pose.y+=navigation.vy*step;
+  }
+
+  function followPreviewHelicopterRoute(simulation,vehicle,point,dt){
+    const {pose,navigation,helicopter}=vehicle,step=VEHICLE_AI_STEP;
+    const clamp=(v,limit)=>Math.max(-limit,Math.min(limit,v));
+    const rad=Math.PI/180;
+    const route=simulation.routes.get(vehicle.routeId);
+    const stopAtPoint=point.advanceEvent>=0||((route?.noLoop||route?.points.length===1)&&vehicle.pointIndex===route.points.length-1);
+    navigation.accumulator+=dt;
+    while(navigation.accumulator+1e-12>=step){
+      navigation.accumulator-=step;
+      const dx=point.x-pose.x,dy=point.y-pose.y,horizontal=Math.hypot(dx,dy);
+      const floor=previewHelicopterSurface(pose.x,pose.y)+(helicopter.clearance??0);
+      const targetZ=Math.max(floor,vehicle.useWaypointZ?point.z:floor+(navigation.patrolAltitude??25)-(helicopter.clearance??0));
+      // Check the reachable altitude (native patrol altitude is clamped
+      // to clearance); do not get stuck chasing an underground target.
+      const dz=targetZ-pose.z;
+      const distance=vehicle.useWaypointZ?Math.hypot(horizontal,dz):horizontal;
+      if(distance<=point.radius){
+        navigation.capturePoint=null;
+        navigation.accumulator=Math.max(0,navigation.accumulator%step);
+        return true;
+      }
+      const maxSpeed=Math.max(0,vehicle.speed);
+      const horizontalOnly=horizontal>1&&maxSpeed>0;
+      let desired=0;
+      if(horizontalOnly){
+        const targetHeading=Math.atan2(dx,dy)/rad;
+        const difference=((targetHeading-pose.heading)%360+540)%360-180;
+        pose.heading=(pose.heading+clamp(difference/navigation.turnDivisor,navigation.turnRate*step)+360)%360;
+        const remainingAngle=((targetHeading-pose.heading)%360+540)%360-180;
+        // Do not keep accelerating straight ahead while turning back
+        // toward a waypoint. Retain inertia, but brake as needed.
+        desired=maxSpeed*Math.max(0,Math.cos(remainingAngle*rad));
+        // Even MAINTAIN_SPEED needs a capture maneuver when the target
+        // is off-axis or the helicopter has not yet reached its altitude.
+        const angularRate=navigation.turnRate*rad;
+        if(navigation.capturePoint!==point&&horizontal<maxSpeed*2/Math.max(.01,angularRate)&&
+           (Math.abs(remainingAngle)>15||(vehicle.useWaypointZ&&Math.abs(dz)>point.radius*.5)))navigation.capturePoint=point;
+        const capture=navigation.capturePoint===point;
+        if(capture)desired=Math.min(desired,horizontal*angularRate*.8);
+        if(stopAtPoint||!navigation.maintainSpeed||capture){
+          if(!navigation.maintainSpeed&&distance-point.radius<maxSpeed*16*step)desired=Math.min(desired,maxSpeed/2);
+          desired=Math.min(desired,Math.sqrt(2*3*horizontal),horizontal*.9);
+        }
+        // If horizontal alignment is sufficient but height is not,
+        // hold the horizontal target while climbing/descending.
+        if(vehicle.useWaypointZ&&Math.abs(dz)>point.radius&&horizontal<=Math.max(1,point.radius*.5))desired=Math.min(desired,horizontal*.9);
+      }
+      advancePreviewHelicopterThrust(vehicle,desired,0,step);
+      if(!horizontalOnly&&Math.hypot(navigation.vx,navigation.vy)<.02&&Math.abs(pose.pitch)<.1&&Math.abs(pose.roll)<.1){
+        navigation.vx=navigation.vy=0;pose.pitch=pose.roll=0;
+      }
+      advancePreviewHelicopterAltitude(vehicle,targetZ,step);
+      const newFloor=previewHelicopterSurface(pose.x,pose.y)+(helicopter.clearance??0);
+      if(pose.z<newFloor){pose.z=newFloor;navigation.vz=Math.max(0,navigation.vz);}
+      simulation.moved.add(vehicle.id);
+    }
+    return false;
   }
 
   function followPreviewInertialRoute(simulation,vehicle,point,dt){
+    if(vehicle.helicopter)return followPreviewHelicopterRoute(simulation,vehicle,point,dt);
     const {pose,navigation}=vehicle;
     const step=VEHICLE_AI_STEP,maxTurn=navigation.turnRate*step;
     const climb=navigation.climbRate*step;
@@ -8257,15 +8625,6 @@ end group
         navigation.accumulator%=step;
         return true;
       }
-      if (vehicle.helicopter && horizontalDistance<=1 && Math.hypot(navigation.vx,navigation.vy)<1){
-        // A waypoint directly above or below a hovering helicopter needs no horizontal thrust.
-        navigation.vx=navigation.vy=0;
-        pose.pitch*=31/32;
-        pose.roll*=31/32;
-        pose.z+=Math.max(-climb,Math.min(dz,climb));
-        simulation.moved.add(vehicle.id);
-        continue;
-      }
       // The steering response differs among CHel, cpln, and the three boat motors.
       const targetHeading=Math.atan2(dx,dy)*180/Math.PI;
       const turn=((targetHeading-pose.heading+540)%360-180)/navigation.turnDivisor;
@@ -8276,17 +8635,7 @@ end group
       const sideways=navigation.vy*sin-navigation.vx*cos;
       let forwardThrust=speed/128,lateralThrust=0;
       const drag=navigation.aircraft?254/256:252/256;
-      if (vehicle.helicopter){
-        // CHel (0x458470) accelerates along the tilted rotor.
-        const forward=navigation.vx*sin+navigation.vy*cos;
-        const speedCorrection=Math.abs(forward)>speed?forward-speed:0;
-        const pitch=Math.max(-56.25,Math.min(56.25,pose.pitch+(speed-speedCorrection)*HELICOPTER_PITCH_PER_SPEED));
-        const roll=Math.max(-67.5,Math.min(67.5,pose.roll+sideways*HELICOPTER_ROLL_PER_SPEED));
-        forwardThrust=Math.sin(pitch*Math.PI/180)*0x9c9*VEHICLE_AI_TICK_RATE/65536;
-        lateralThrust=Math.sin(roll*Math.PI/180)*0x686*VEHICLE_AI_TICK_RATE/65536;
-        pose.pitch=pitch*31/32;
-        pose.roll=roll*31/32;
-      } else if (navigation.aircraft){
+      if (navigation.aircraft){
         // cpln (0x456d60) banks based on the difference between heading and velocity.
         pose.roll=sideways*45*step*31/32;
       } else {
@@ -8312,33 +8661,36 @@ end group
 
   function advancePreviewVehicle(simulation, vehicle, dt){
     if (vehicle.helicopter?.landing){
-      advancePreviewHelicopterLanding(simulation,vehicle,dt);
+      advancePreviewHelicopterHold(simulation,vehicle,dt,true);
       return;
     }
     if (vehicle.helicopter?.parked) return;
     const route = simulation.routes.get(vehicle.routeId), pose = vehicle.pose;
-    const manualBoarding=!vehicle.helicopter && vehicle.playerAboard && !vehicle.hasBoardingLogic;
-    const waitingForPassenger=!vehicle.helicopter && vehicle.boardingPreview && !vehicle.playerAboard;
-    if (!route || vehicle.pointIndex < 0 || waitingForPassenger || (vehicle.guarded&&!manualBoarding) || vehicle.speed<=0){
+    if (!route || vehicle.pointIndex < 0 || vehicle.guarded || (vehicle.speed<=0&&!(vehicle.helicopter&&vehicle.useWaypointZ))){
       if (vehicle.drive) vehicle.drive.speed=0;
+      if(vehicle.helicopter&&simulation.moved.has(vehicle.id))advancePreviewHelicopterHold(simulation,vehicle,dt);
+      else if(vehicle.helicopter)vehicle.navigation.vz=0;
       return;
     }
     let point = route.points[vehicle.pointIndex];
     if (vehicle.arrived){
       if (point.advanceEvent >= 0 && simulation.events.get(point.advanceEvent)?.firedAt == null){
         if (vehicle.drive) vehicle.drive.speed=0;
+        if(vehicle.helicopter)advancePreviewHelicopterHold(simulation,vehicle,dt);
         return;
       }
       const next = vehicle.pointIndex + 1;
       if (next === route.points.length && (route.noLoop || next === 1)){
         vehicle.pointIndex=-1;
         if (vehicle.drive) vehicle.drive.speed=0;
+        if(vehicle.helicopter)advancePreviewHelicopterHold(simulation,vehicle,dt);
         return;
       }
       vehicle.pointIndex = next % route.points.length;
       vehicle.arrived = false;
       point = route.points[vehicle.pointIndex];
     }
+    if(vehicle.helicopter)vehicle.helicopter.hold=null;
     if (vehicle.drive){
       const isLastStop=(route.noLoop||route.points.length===1)&&vehicle.pointIndex===route.points.length-1;
       if (drivePreviewGroundVehicle(simulation,vehicle,point,isLastStop,dt)){
@@ -8882,7 +9234,7 @@ end group
     data.actions.forEach((row,index)=>lines.push(`    (${index}) ${actionDescription(row)}`,`        Raw: ${row.join(' ')}`));
     return lines.join('\n');
   }
-  function printEvents(all){const secs=all?getSortedEvents():[selectedEvent()].filter(Boolean),text=[eventReportHeader(),'',...secs.flatMap((sec,index)=>index?["",eventReport(sec)]:[eventReport(sec)])].join('\n');const w=window.open('','_blank');if(w){w.document.write(`<title>Event List</title><pre>${escapeHtml(text)}</pre>`);w.document.close();w.print();}}
+  function printEvents(all){const secs=all?getSortedEvents():[selectedEvent()].filter(Boolean),text=[eventReportHeader(),'',...secs.flatMap((sec,index)=>index?["",eventReport(sec)]:[eventReport(sec)])].join('\n');if(BHDPlatform.runtime==='electron'){window.mapcoreDesktop.printEvents(text).catch(err=>{statusEl.textContent='Print failed: '+err.message;});return;}const w=window.open('','_blank');if(w){w.document.write(`<title>Event List</title><pre>${escapeHtml(text)}</pre>`);w.document.close();w.print();}}
 
 
   function getSectionWindowTitle(kind){
@@ -9649,13 +10001,7 @@ end group
     openGlobalReplace();
   }
   function downloadBlob(name, data, type){
-    const blob = new Blob([data], { type });
-    const a = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    a.href = url;
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    BHDPlatform.download(name, data, type);
   }
   function downloadText(name, text){
     downloadBlob(name, text, "text/plain;charset=utf-8");
@@ -10724,6 +11070,7 @@ end group
       const fileName = state.referenceGlb.fileName;
       localStorage.removeItem(referenceSidecarStorageKey());
       state.referenceGlbRestore = null;
+      state.referenceGlbRemoved = true;
       disposeReferenceGlb();
       statusEl.textContent = `Reference GLB removed: ${fileName}`;
       addLog(`[reference_glb] removed=${fileName}`);
@@ -11014,7 +11361,7 @@ end group
   // Deliberately conservative on renderer changes: a loaded mission may have
   // unsaved MIS/BMS, TIL, reference or in-dialog changes. Never auto-reload.
   window.addEventListener("beforeunload",event=>{
-    if(state.rawText&&(graphicsRecovery||graphicsStartupFailed||graphicsContextLost||state.glb.backend?.failed||state.glb.backend?.kind!==BHDRendererBackend.resolvePreference(graphicsPreference))){
+    if(BHDPlatform.runtime!=="electron" && (hasUnsavedMission() || hasPendingEditorDialog() || missionSavePending || missionLoadPending)){
       event.preventDefault();event.returnValue="";
     }
   });
@@ -11369,11 +11716,12 @@ end group
   [giWaterEnabled, giFogDistEnabled, giFogColorEnabled, giNvgAvailable].forEach(el => {
     if (el) el.addEventListener("change", updateGeneralInfoEnables);
   });
-  giEnvironment.addEventListener("change", applyEnvironmentFogToInputs);
+  giEnvironment.addEventListener("change",()=>{applyEnvironmentFogToInputs();renderGeneralInfoPreview();});
   giFogDistEnabled.addEventListener("change", applyEnvironmentFogToInputs);
   giFogColorEnabled.addEventListener("change", applyEnvironmentFogToInputs);
   [giEnvironment, giFogDistEnabled, giFogColorEnabled].forEach(el => el.addEventListener("change", requestRender));
-  [giFogLevel, giFogR, giFogG, giFogB].forEach(el => el.addEventListener("input", requestRender));
+  [giFogLevel, giFogR, giFogG, giFogB].forEach(el => el.addEventListener("input",()=>{requestRender();renderGeneralInfoPreview();}));
+  [giFogDistEnabled,giFogColorEnabled].forEach(el=>el.addEventListener("change",renderGeneralInfoPreview));
   giTerrain.addEventListener("change", applyTerrainWaterToInput);
   giTerrain.addEventListener("change", refreshGeneralInfoPreview);
   giTiles.addEventListener("change", refreshGeneralInfoPreview);
@@ -11557,6 +11905,52 @@ end group
     statusEl.textContent = `Command '${label}' is not implemented in the web editor yet.`;
   }
 
+  let savedMissionSnapshot = null, missionSavePending = null, missionLoadPending = 0, leaveConfirmation = null;
+
+  function missionSnapshot(){
+    if(!state.rawText)return null;
+    const ref=referenceGlbRecord() || state.referenceGlbRestore;
+    return JSON.stringify([getCurrentMisText(),state.mapTiles.headerReserved,state.mapTiles.records.map(r=>[r.x,r.y,r.tileIndex,r.flags,r.reserved]),ref ? [ref.glb,ref.transform,state.referenceGlb?.fileHandle?.id||null] : null]);
+  }
+  function hasUnsavedMission(){
+    return !!state.rawText && (savedMissionSnapshot === null || missionSnapshot() !== savedMissionSnapshot || state.referenceGlbRemoved);
+  }
+  function hasPendingEditorDialog(){
+    return state.modalOpen || state.sectionEditorOpen;
+  }
+  async function confirmLeaveMission(action){
+    if(missionSavePending || missionLoadPending){statusEl.textContent="Wait for the current file operation to finish.";return false;}
+    if(leaveConfirmation)return false;
+    if(!hasUnsavedMission() && !hasPendingEditorDialog())return true;
+    leaveConfirmation=(async()=>{
+      const choice=await showNewMapConfirmation(action);
+      if(choice==="discard")return true;
+      if(choice!=="save")return false;
+      if(hasPendingEditorDialog()){statusEl.textContent="Apply or close the open editing dialog before saving.";return false;}
+      return await saveCurrentMap() && !hasUnsavedMission();
+    })();
+    try{return await leaveConfirmation;}finally{leaveConfirmation=null;}
+  }
+  window.DZMapEditor.prepareDesktopClose=()=>externalMissionPending?false:confirmLeaveMission("close");
+  let externalMissionPending=false;
+  async function openExternalMission(handle){
+    if(externalMissionPending)return false;
+    externalMissionPending=true;
+    try{
+      await editorBoot;
+      if(!await confirmLeaveMission("open"))return false;
+      const file=await BHDPlatform.readFile(handle);
+      await loadMisFile(file,handle);
+      return state.currentMisFileHandle?.id===handle.id;
+    }catch(err){addLog("ERROR opening external mission: "+err.message);statusEl.textContent="Failed to open mission: "+err.message;return false;}
+    finally{externalMissionPending=false;}
+  }
+  window.DZMapEditor.openExternalMission=openExternalMission;
+  if(BHDPlatform.runtime==="electron"){
+    window.addEventListener("mapcore-drop-mission",e=>{try{openExternalMission(JSON.parse(e.detail));}catch(_){}});
+    window.addEventListener("mapcore-drop-error",e=>{statusEl.textContent=String(e.detail);});
+  }
+
   function hasMapLoaded(){
     return Boolean(state.filename || state.rawText || state.items.length || state.sectionBlocks.length);
   }
@@ -11581,8 +11975,7 @@ end group
     state.cameraLookStart = null;
     state.pastePlacementActive = false;
     state.pastePreviewWorld = null;
-    state.insertModeActive = false;
-    resetInsertPreview();
+    stopInsertMode("");
     state.gizmoDrag = null;
     state.gizmoVisual = null;
     state.hoveredGizmoHandle = null;
@@ -11596,10 +11989,8 @@ end group
     closeSectionEditor();
     modalOverlay.classList.remove("open");
     modalOverlay.setAttribute("aria-hidden", "true");
-    insertOverlay.classList.remove("open");
-    insertOverlay.setAttribute("aria-hidden", "true");
-    cv.style.cursor = "";
 
+    savedMissionSnapshot = null;
     const newMapMis = createDefaultNewMapMis();
     state.rawText = newMapMis;
     const parsed = parseMIS(newMapMis);
@@ -11621,6 +12012,7 @@ end group
     state.currentReferenceSidecarHandle = null;
     updateLoadedMapFilesHint();
     state.referenceGlbRestore = null;
+    state.referenceGlbRemoved = false;
     state.itemClipboard = null;
     state.itemClipboardSection = null;
     state.itemClipboardItems = [];
@@ -11662,6 +12054,15 @@ end group
   }
 
   async function saveCurrentMap(options = {}){
+    if(missionSavePending)return missionSavePending;
+    const snapshot=missionSnapshot();
+    if(snapshot===null)return false;
+    missionSavePending=saveCurrentMapImpl(options);
+    try{const saved=await missionSavePending;if(saved && missionSnapshot()===snapshot)savedMissionSnapshot=snapshot;return saved;}
+    finally{missionSavePending=null;}
+  }
+
+  async function saveCurrentMapImpl(options = {}){
     if (!state.rawText) return false;
     const format=options.format || state.missionFormat;
     const forcePicker=Boolean(options.forcePicker || format!==state.missionFormat);
@@ -11673,10 +12074,10 @@ end group
       const text=rebuildMIS(state.rawText,state.items,state.sectionBlocks);
       const out=binary?compileBms(text,state.bmsSource):appendBmsSource(misWithBmsTiles(text),state.bmsSource);
       let handle=null;
-      if (window.showSaveFilePicker){
+      if (BHDPlatform.canSaveMission){
         const previous=state.currentMisFileHandle;
         const extension=new RegExp(`\\.${format}$`,"i");
-        handle=(!forcePicker && previous && extension.test(previous.name))?previous:await window.showSaveFilePicker({
+        handle=(!forcePicker && previous && extension.test(previous.name))?previous:await BHDPlatform.saveMission(format, {
           suggestedName:name,
           ...(previous?{startIn:previous}:{}),
           types:[{
@@ -11685,9 +12086,29 @@ end group
           }],
         });
         if (!extension.test(handle.name)) throw new Error(`The destination must end in .${format}.`);
-        const writable=await handle.createWritable();
-        await writable.write(out);
-        await writable.close();
+        if (handle.nativeMission && BHDPlatform.nativeCompanions){
+          const til = mapTiles.length || state.mapTiles.records.length || state.mapTiles.dirty || state.mapTiles.sourceFilename ? serializeTil() : null;
+          if (mapTiles.length) validateTilCompanionRecords(mapTiles);
+          const record = referenceGlbRecord() || state.referenceGlbRestore;
+          let sidecar = null;
+          if (record){
+            const relative = await BHDPlatform.referenceLocation(handle, state.referenceGlb?.fileHandle);
+            const preserved = !state.referenceGlb && previous === handle ? record.sourcePath : null;
+            sidecar = serializeReferenceGlbRecord({...record, map:handle.name, sourcePath:relative || preserved || "external:"+record.glb});
+          }
+          await BHDPlatform.writeProject(handle, out, til, sidecar, state.referenceGlbRemoved);
+          state.referenceGlbRemoved=false;
+          state.currentMisFileHandle=handle;state.filename=handle.name;state.missionFormat=format;
+          state.currentTilFileHandle=null;state.currentReferenceSidecarHandle=null;
+          if (til){
+            state.mapTiles.filename=missionFileStem()+".til";state.mapTiles.sourceFilename=state.mapTiles.filename;
+            state.mapTiles.dirty=false;state.undoCurrentTilFlags=state.mapTiles.records.map(record=>record.flags);state.undoCurrentTilRecords=structuredClone(state.mapTiles.records);
+          }
+          updateLoadedMapFilesHint();renderMenuBar();
+          statusEl.textContent=format.toUpperCase()+(til?" and TIL":"")+(sidecar?" with reference GLB sidecar":"")+" saved.";
+          return true;
+        }
+        await BHDPlatform.writeFile(handle, out);
         if (forcePicker || previous!==handle){
           state.currentTilFileHandle=null;
           state.currentReferenceSidecarHandle=null;
@@ -11717,7 +12138,10 @@ end group
     }
   }
 
-  function showNewMapConfirmation(){
+  function showNewMapConfirmation(action = "new"){
+    const title = {new:"Create New Map",open:"Open Mission",close:"Close BHD MapCore"}[action];
+    document.getElementById("newMapConfirmTitle").textContent=title;
+    document.getElementById("newMapConfirmMessage").textContent=hasPendingEditorDialog() ? "An editing dialog is open. Apply or close it before saving, or discard the current changes." : "Do you want to save changes to the current mission before continuing?";
     const overlay = document.getElementById("newMapConfirmOverlay");
     const dialog = document.getElementById("newMapConfirmDialog");
     const save = document.getElementById("newMapConfirmSave");
@@ -11779,35 +12203,48 @@ end group
   }
 
   async function handleNewProject(){
-    if (!hasMapLoaded()){
-      await clearEditorMap();
-      statusEl.textContent = "New map project created.";
-      return;
-    }
-    const choice = await showNewMapConfirmation();
-    if (choice === "cancel") return;
-    if (choice === "save"){
-      const saved = await saveCurrentMap({ forcePicker: true });
-      if (!saved) return;
-    }
+    if (externalMissionPending || !await confirmLeaveMission("new")) return;
     await clearEditorMap();
     statusEl.textContent = "New map project created.";
   }
 
+  let recentMissions = [];
+  async function refreshRecentMissions(){
+    if(BHDPlatform.runtime!=="electron")return;
+    try{
+      const recent=await BHDPlatform.listRecentMissions();
+      if(JSON.stringify(recent)===JSON.stringify(recentMissions))return;
+      recentMissions=recent;
+      const fileWasOpen=!!menuBar.querySelector('.menuRoot[data-menu="file"].open');
+      renderMenuBar();
+      if(fileWasOpen)menuBar.querySelector('.menuRoot[data-menu="file"]')?.classList.add("open");
+    }catch(err){addLog("ERROR reading recent missions: "+err.message);}
+  }
+
+  async function openRecentMission(id){
+    if(externalMissionPending)return;
+    try{await openExternalMission(await BHDPlatform.openRecentMission(id));}
+    catch(err){statusEl.textContent="Failed to open recent mission: "+err.message;}
+    finally{await refreshRecentMissions();}
+  }
+
   const menuHandlers = {
+    "file.exit": () => window.mapcoreDesktop?.closeWindow(),
     "file.new": async () => handleNewProject(),
     "file.open": async () => {
-      if (window.showOpenFilePicker){
+      if (externalMissionPending || !await confirmLeaveMission("open"))return;
+      if (BHDPlatform.canOpenMission){
         try{
-          const [handle] = await window.showOpenFilePicker({
+          const [handle] = await BHDPlatform.openMission({
             multiple: false,
+            id: "mapcore-missions",
             types: [{
               description: "DFBHD Mission Files",
               accept: { "text/plain": [".mis"], "application/octet-stream": [".bms"] }
             }]
           });
           if (!handle) return;
-          const file = await handle.getFile();
+          const file = await BHDPlatform.readFile(handle);
           await loadMisFile(file, handle);
           return;
         } catch (err){
@@ -11826,13 +12263,13 @@ end group
       await saveCurrentMap();
     },
     "file.setEditorFolder": async () => {
-      if (!state.isLocalRuntime) return;
-      if (!window.showDirectoryPicker){
+      if (!BHDPlatform.usesFolderResources || BHDPlatform.automaticRoot) return;
+      if (!BHDPlatform.canPickDirectory){
         statusEl.textContent = "Your browser does not support folder selection (File System Access API).";
         return;
       }
       try{
-        const handle = await window.showDirectoryPicker({ mode: "read" });
+        const handle = await BHDPlatform.pickDirectory({ mode: "read" });
         state.editorFolderHandle = handle;
         statusEl.textContent = `Editor folder set: ${handle.name}`;
         await loadAndApplyItemCatalogs();
@@ -11869,29 +12306,36 @@ end group
     "view.showSectors": () => toggleViewOption("showSectors"),
     "view.showGrid": () => toggleViewOption("showGrid"),
     "view.showFog": () => toggleViewOption("showFog"),
+    "view.showSky": () => toggleViewOption("showSky"),
     "view.showAnchorPoints": () => toggleViewOption("showAnchorPoints"),
-    "tools.importReferenceGlb": () => fileReferenceGlbEl.click(),
+    "tools.importReferenceGlb": async () => {
+      if (!BHDPlatform.nativeCompanions) return fileReferenceGlbEl.click();
+      try {
+        const handle = await BHDPlatform.openAsset("glb", state.currentMisFileHandle);
+        if (handle) await importReferenceGlb(await BHDPlatform.readFile(handle), state.referenceGlbRestore, handle);
+      } catch(err){statusEl.textContent="Failed to open reference GLB: "+err.message;}
+    },
     "tools.simulateVehicles": toggleVehicleSimulation,
     "tools.loadBoardingScript": () => boardingScriptFile.click(),
     "mis.liveChanges": openLiveMisWindow,
     "til.liveChanges": openLiveTilWindow,
     "logs.open": openLogsWindow,
-    "more.keyboardShortcuts": openKeyboardShortcuts,
-    "uiStyle.default": () => setTheme("default"),
-    "uiStyle.night": () => setTheme("night"),
-    "uiStyle.forest": () => setTheme("forest")
+    "more.keyboardShortcuts": openKeyboardShortcuts
   };
 
   function getMenuTree(){
     const fileChildren = [
-      ...(state.isLocalRuntime ? [
+      ...(BHDPlatform.usesFolderResources && !BHDPlatform.automaticRoot ? [
         { label: "Set Editor Folder", command: "file.setEditorFolder", attention: !state.editorFolderHandle },
       ] : []),
-      { label: "Create New Map", command: "file.new" },
-      { label: "Open", command: "file.open" },
+      { label: "Create New Map", shortcut: BHDPlatform.runtime==="electron"?"Ctrl + N":"", command: "file.new" },
+      { label: "Open", shortcut: BHDPlatform.runtime==="electron"?"Ctrl + O":"", command: "file.open" },
+      ...(BHDPlatform.runtime==="electron"?[{label:"Open Recent",recentList:true,children:recentMissions.length?recentMissions.map(entry=>({label:entry.name,recentId:entry.id,directory:entry.directory})): [{label:"No recent maps",disabled:true}]}]:[]),
+      { separator: true },
       { label: `Save (.${state.missionFormat})`, shortcut: "Ctrl + S", command: "file.save" },
       { label: "Save As (.mis)", shortcut: state.missionFormat==="mis"?"Ctrl + Shift + S":"", command: "file.saveAsMis" },
-      { label: "Save As (.bms)", shortcut: state.missionFormat==="bms"?"Ctrl + Shift + S":"", command: "file.saveAsBms" }
+      { label: "Save As (.bms)", shortcut: state.missionFormat==="bms"?"Ctrl + Shift + S":"", command: "file.saveAsBms" },
+        ...(BHDPlatform.runtime==="electron" ? [{label:"Exit",shortcut:"Ctrl + W",command:"file.exit"}] : [])
     ];
 
     return [
@@ -11910,7 +12354,7 @@ end group
           { label: "Paste", shortcut: "Ctrl + V", command: "edit.paste" },
           { label: "Delete", shortcut: "Delete", command: "edit.delete" },
           { separator: true },
-          { label: "Insert Mode", shortcut: "I", command: "edit.insertMode", checked: state.insertModeActive },
+          { label: "Insert Mode", shortcut: "I", command: "edit.insertMode", checked: isInsertModeEngaged() },
           { separator: true },
           { label: "Briefing", command: "edit.briefing" },
           { label: "General Information", command: "edit.generalInfo" },
@@ -11929,6 +12373,7 @@ end group
           { label: "Scene Info", shortcut: "Home", command: "view.sceneInfo" },
           { label: "Sidebar", shortcut: "C", command: "view.sidebar", checked: !appLayoutEl?.classList.contains("sidebarClosed") },
           { label: "Fog", command: "view.showFog", checked: renderUiState.showFog },
+          { label: "Sky", command: "view.showSky", checked: renderUiState.showSky },
           {
             label: "Guides",
             children: [
@@ -11984,16 +12429,7 @@ end group
           { separator: true },
           { label: "Logs", command: "logs.open" },
           { label: "MIS Code", command: "mis.liveChanges" },
-          { label: ".TIL Code", command: "til.liveChanges" },
-          { separator: true },
-          {
-            label: "UI Style",
-            children: [
-              { label: "Default", command: "uiStyle.default" },
-              { label: "Night", command: "uiStyle.night" },
-              { label: "Forest", command: "uiStyle.forest" }
-            ]
-          }
+          { label: ".TIL Code", command: "til.liveChanges" }
         ]
       }
     ];
@@ -12041,7 +12477,7 @@ end group
 
           if (Array.isArray(child.children) && child.children.length){
             const submenu = document.createElement("div");
-            submenu.className = "menuSubmenu";
+            submenu.className = "menuSubmenu"+(child.recentList?" recentMissionMenu":"");
 
             const submenuBtn = document.createElement("button");
             submenuBtn.className = `menuItemBtn menuSubmenuBtn${child.attention ? " attention" : ""}`;
@@ -12118,7 +12554,7 @@ end group
 
           const itemBtn = document.createElement("button");
           itemBtn.className = `menuItemBtn${child.attention ? " attention" : ""}`;
-          const handler = menuHandlers[child.command];
+          const handler = child.recentId ? ()=>openRecentMission(child.recentId) : menuHandlers[child.command];
           itemBtn.disabled = child.disabled === true || !handler;
           if (typeof child.checked === "boolean"){
             itemBtn.setAttribute("role", "menuitemcheckbox");
@@ -12127,6 +12563,9 @@ end group
           const labelEl = document.createElement("span");
           labelEl.textContent = `${child.checked ? "✓ " : ""}${child.label}`;
           itemBtn.appendChild(labelEl);
+          if(child.directory){
+            const directory=document.createElement("span");directory.className="recentMissionDirectory";directory.textContent=child.directory;itemBtn.appendChild(directory);itemBtn.title=child.directory+" / "+child.label;
+          }
           if (child.shortcut){
             const shortcutEl = document.createElement("span");
             shortcutEl.className = "menuShortcut";
@@ -12154,12 +12593,13 @@ end group
         e.stopPropagation();
         const willOpen = !root.classList.contains("open");
         closeMenus();
-        if (willOpen) root.classList.add("open");
+        if (willOpen){root.classList.add("open");if(root.dataset.menu==="file")void refreshRecentMissions();}
       });
     });
     const insertModeBtn = document.getElementById("insertModeBtn");
-    insertModeBtn.classList.toggle("active", state.insertModeActive);
-    insertModeBtn.setAttribute("aria-pressed", String(state.insertModeActive));
+    const insertEngaged = isInsertModeEngaged();
+    insertModeBtn.classList.toggle("active", insertEngaged);
+    insertModeBtn.setAttribute("aria-pressed", String(insertEngaged));
     const tileEditModeBtn = document.getElementById("tileEditModeBtn");
     tileEditModeBtn.classList.toggle("active", state.tileEditModeActive);
     tileEditModeBtn.setAttribute("aria-pressed", String(state.tileEditModeActive));
@@ -12170,12 +12610,13 @@ end group
   document.getElementById("tileEditModeBtn").addEventListener("click", toggleTileEditMode);
 
   document.addEventListener("keydown", (e) => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "s") return;
-    if (keyboardShortcutsOverlay.classList.contains("open")) return;
-    e.preventDefault();
-    if (e.repeat) return;
-    if (e.shiftKey) menuHandlers["file.saveAs"]();
-    else menuHandlers["file.save"]();
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key=e.key.toLowerCase();
+    const command=key==="s"?(e.shiftKey?"file.saveAs":"file.save"):!e.shiftKey?({n:"file.new",o:"file.open",w:BHDPlatform.runtime==="electron"?"file.exit":null})[key]:null;
+    if(!command || (BHDPlatform.runtime!=="electron"&&key!=="s"))return;
+    e.preventDefault();e.stopPropagation();
+    if(e.repeat || leaveConfirmation || keyboardShortcutsOverlay.classList.contains("open"))return;
+    menuHandlers[command]();
   });
 
   document.addEventListener("click", (e) => {
@@ -12670,6 +13111,7 @@ end group
       throw new Error("The file has no mission general_information section.");
     }
     if (bms) bms.fingerprint=bmsMissionFingerprint(format==="bms"?parsed:parseMIS(bmsToMisText(bms)));
+    if (isInsertModeEngaged()) stopInsertMode("");
     const documentGeneration = clearGlbItemInstances();
     state.filename = file.name;
     state.missionFormat = format;
@@ -12699,7 +13141,8 @@ end group
     updateWaypointMarkerCount(0);
 
     updateLoadedMapFilesHint();
-    state.referenceGlbRestore = loadRememberedReferenceGlbRecord(file.name);
+    state.referenceGlbRemoved = false;
+    state.referenceGlbRestore = fileHandle?.nativeMission && BHDPlatform.nativeCompanions ? null : loadRememberedReferenceGlbRecord(file.name);
 
 
     buildLayerOptions();
@@ -12714,7 +13157,8 @@ end group
     requestRender();
     refreshLiveMisWindow(true, { force: true });
     renderMenuBar();
-    return true;
+    await refreshVehicleSourceAvailability();
+    return request===state.missionLoadRequest&&documentGeneration===state.glb.documentGeneration;
   }
 
   fileMisEl.addEventListener("change", async (e) => {
@@ -12728,6 +13172,15 @@ end group
   });
   simulateVehiclesBtn.addEventListener('click',toggleVehicleSimulation);
   playerAboardBtn.addEventListener('click',toggleSimulatedPlayerAboard);
+  simulationAipBtn.addEventListener("click",()=>cycleSimulationSource("aip"));
+  simulationWacBtn.addEventListener("click",()=>cycleSimulationSource("wac"));
+  boardingPreviewRoute.addEventListener("change",()=>{
+    const vehicle=getBoardablePreviewVehicle(),routeId=Number(boardingPreviewRoute.value);
+    if(vehicle&&startBoardingPreview(vehicleSimulation,vehicle,routeId)){
+      statusEl.textContent="Preview departure via waypoint list "+routeId+" (no WAC).";
+      updateVehicleSimulationControls();requestRender();
+    }
+  });
   vehicleSimulationSpeed.addEventListener('input',updateVehicleSimulationSpeed);
   boardingScriptFile.addEventListener('change',async e=>{
     const file=e.target.files?.[0];
@@ -13016,7 +13469,7 @@ end group
     const name=missionFileStem()+".til",data=serializeTil();
     try{
       validateTilCompanionRecords(mapItems);
-      if(window.showSaveFilePicker){const handle=(!forcePicker&&state.currentTilFileHandle)?state.currentTilFileHandle:await window.showSaveFilePicker({suggestedName:name,...(misHandle?{startIn:misHandle}:{}),types:[{description:"Terrain Tile Files",accept:{"application/octet-stream":[".til"]}}]});const writable=await handle.createWritable();await writable.write(data);await writable.close();state.currentTilFileHandle=handle;state.mapTiles.sourceFilename=handle.name||name;}
+      if(BHDPlatform.canSaveFile){const handle=(!forcePicker&&state.currentTilFileHandle)?state.currentTilFileHandle:await BHDPlatform.saveFile({suggestedName:name,...(misHandle?{startIn:misHandle}:{}),types:[{description:"Terrain Tile Files",accept:{"application/octet-stream":[".til"]}}]});await BHDPlatform.writeFile(handle,data);state.currentTilFileHandle=handle;state.mapTiles.sourceFilename=handle.name||name;}
       else {downloadBinary(name,data);state.mapTiles.sourceFilename=name;}
       updateLoadedMapFilesHint();
       state.mapTiles.dirty=false;state.undoCurrentTilFlags=state.mapTiles.records.map(record=>record.flags);state.undoCurrentTilRecords=structuredClone(state.mapTiles.records);return true;
@@ -13034,7 +13487,7 @@ end group
     state.mapTiles.generation++;
     disposeMapTileOverlayChunks();
     disposeMapTileBorders();
-    Object.assign(state.mapTiles,{filename:"",sourceFilename:"",atlasName:"",atlasImage:null,overlayChunks:new Map(),overlayPixels:0,overlayCellCache:new Map(),overlayBuildQueue:new Map(),overlayEvictions:0,overlayResolutionCounts:{128:0,256:0,512:0,1024:0},borderLines:null,overlayResolution:0,paintedTiles:0,lastBuildMs:0,records:[],headerReserved:0,byPosition:new Map(),tileSize:MAP_TILE_DEFAULT_SIZE,error:"",dragPreviewIds:new Set(),dragPreviewGroup:null,dragPreviewMeshes:new Map(),insertPreviewMesh:null,insertPreviewIndex:null,insertPreviewWorld:null,pendingOverlayRebuild:0,selectionOutlineCache:new Map(),dirty:false});
+    Object.assign(state.mapTiles,{filename:"",sourceFilename:"",atlasName:"",atlasImage:null,overlayChunks:new Map(),overlayPixels:0,overlayBuildQueue:new Map(),overlayEvictions:0,overlayResolutionCounts:{128:0,256:0,512:0,1024:0,2048:0},borderLines:null,overlayResolution:0,paintedTiles:0,lastBuildMs:0,records:[],headerReserved:0,byPosition:new Map(),tileSize:MAP_TILE_DEFAULT_SIZE,error:"",dragPreviewIds:new Set(),dragPreviewGroup:null,dragPreviewMeshes:new Map(),insertPreviewMesh:null,insertPreviewIndex:null,insertPreviewWorld:null,pendingOverlayRebuild:0,selectionOutlineCache:new Map(),dirty:false});
     state.tilOnlyItems=[];
     state.threeTerrain.dirty=true;
     state.collapsedTileGroups.clear();state.knownTileGroupIndices.clear();
@@ -13049,6 +13502,10 @@ end group
   }
 
   function updateLoadedMapFilesHint(){
+    if(BHDPlatform.runtime==="electron"){
+      document.title=(state.filename || (state.rawText?"Untitled":"")) + (state.filename||state.rawText?" | ":"") + "BHD MapCore";
+      document.getElementById("windowDragTitle").textContent=document.title;
+    }
     if(!loadedMapFilesHintEl)return;
     const misName=String(state.filename||"").trim(),tilName=String(state.mapTiles.sourceFilename||"").trim();
     const misText=misName?`${state.missionFormat.toUpperCase()}: ${misName}`:"Mission: not loaded";
@@ -13100,11 +13557,11 @@ end group
   }
 
   async function promptForTilCompanion(tilName){
-    if(!window.showOpenFilePicker)return null;
+    if(!BHDPlatform.nativeCompanions && !BHDPlatform.canOpenFile)return null;
     try{
       while(true){
         statusEl.textContent=`Select companion TIL: ${tilName}`;
-        const [handle]=await window.showOpenFilePicker({
+        const [handle]=BHDPlatform.nativeCompanions ? [await BHDPlatform.openAsset("til",state.currentMisFileHandle)] : await BHDPlatform.openFiles({
           id:"mission-til-companion",
           multiple:false,
           excludeAcceptAllOption:true,
@@ -13112,7 +13569,7 @@ end group
           types:[{description:`Expected file: ${tilName}`,accept:{"application/octet-stream":[".til"]}}]
         });
         if(!handle)return null;
-        const file=await handle.getFile(),matchesExpectedName=file.name.toLowerCase()===tilName.toLowerCase();
+        const file=await BHDPlatform.readFile(handle),matchesExpectedName=file.name.toLowerCase()===tilName.toLowerCase();
         if(!matchesExpectedName){
           addLog(`[map_tiles] selected '${file.name}' for expected companion '${tilName}'`);
           const useAnyway=window.confirm(`The selected TIL is '${file.name}', but this mission expects '${tilName}'.\n\nUse '${file.name}' anyway?\n\nChoose Cancel to select another file.`);
@@ -13133,7 +13590,7 @@ end group
     const requested=String(atlasName||"").replace(/^"|"$/g,"").trim();
     const currentSize=Number(state.mapTiles.tileSize);
     if(!Number.isFinite(currentSize)||currentSize<=0||(!state.mapTiles.records.length&&currentSize===1))state.mapTiles.tileSize=MAP_TILE_DEFAULT_SIZE;
-    disposeMapTileOverlayChunks();state.mapTiles.overlayCellCache.clear();disposeMapTileBorders();
+    disposeMapTileOverlayChunks();disposeMapTileBorders();
     state.mapTiles.atlasName="";state.mapTiles.atlasImage=null;state.mapTiles.error="";
     tileThumbnailAtlasSource=null;tileThumbnailAtlasCanvas=null;
     if(!requested){renderTilePalette();return false;}
@@ -13165,13 +13622,18 @@ end group
       }
       let tilBuf=null,tilSourceFilename="";
       if(state.currentTilFileHandle){
-        try{const file=await state.currentTilFileHandle.getFile();tilBuf=await file.arrayBuffer();tilSourceFilename=file.name;}
+        try{const file=await BHDPlatform.readFile(state.currentTilFileHandle);tilBuf=await file.arrayBuffer();tilSourceFilename=file.name;}
         catch(err){addLog(`[map_tiles] ERROR reading selected companion TIL: ${err?.message||"read failed"}`);state.currentTilFileHandle=null;}
       }
-      if(!tilBuf){const selected=await promptForTilCompanion(tilName);if(selected){tilBuf=selected.buffer;tilSourceFilename=selected.filename;}}
-      if(!tilBuf&&state.editorFolderHandle){tilBuf=await readArrayBufferFromEditorFolder(`resources/BHD/mis_examples/${tilName}`);if(tilBuf)tilSourceFilename=tilName;}
-      if(!tilBuf&&!state.isLocalRuntime){tilBuf=await loadBinaryResource(`resources/BHD/mis_examples/${encodeURIComponent(tilName)}`);if(tilBuf)tilSourceFilename=tilName;}
-      if(!tilBuf&&mapItems.length)throw new Error(`Required companion file '${tilName}' was not selected or found in resources/BHD/mis_examples`);
+      if(!tilBuf && state.currentMisFileHandle?.nativeMission && BHDPlatform.nativeCompanions){
+        const sibling=await BHDPlatform.findCompanion(state.currentMisFileHandle,"til");
+        if(sibling){const file=await BHDPlatform.readFile(sibling);tilBuf=await file.arrayBuffer();tilSourceFilename=file.name;state.currentTilFileHandle=sibling;}
+      }
+      if(!tilBuf && !BHDPlatform.nativeCompanions){const selected=await promptForTilCompanion(tilName);if(selected){tilBuf=selected.buffer;tilSourceFilename=selected.filename;}}
+      if(!tilBuf&&state.editorFolderHandle&&!(BHDPlatform.nativeCompanions&&state.currentMisFileHandle?.nativeMission)){tilBuf=await readArrayBufferFromEditorFolder(`resources/BHD/map_examples/${tilName}`);if(tilBuf)tilSourceFilename=tilName;}
+      if(!tilBuf&&!BHDPlatform.usesFolderResources){tilBuf=await loadBinaryResource(`resources/BHD/map_examples/${encodeURIComponent(tilName)}`);if(tilBuf)tilSourceFilename=tilName;}
+      if(!tilBuf && BHDPlatform.nativeCompanions && (mapItems.length || state.missionFormat==="bms") && state.currentMisFileHandle?.nativeMission){const selected=await promptForTilCompanion(tilName);if(selected){tilBuf=selected.buffer;tilSourceFilename=selected.filename;}}
+      if(!tilBuf&&mapItems.length)throw new Error(`Required companion file '${tilName}' was not selected or found in resources/BHD/map_examples`);
       if(!tilBuf){
         state.mapTiles.tileSize=MAP_TILE_DEFAULT_SIZE;state.undoCurrentTilFlags=[];state.undoCurrentTilRecords=[];
         rebuildTilOnlyItems();restoreMapTileEditorState();renderTilePalette();requestRender();
@@ -13461,11 +13923,7 @@ end group
   }
 
   function transformMapTileUv(u,v,flags){
-    const orientation=Number(flags)&0x07;
-    if(orientation&0x01)u=1-u;
-    if(orientation&0x02)v=1-v;
-    if(orientation&0x04){const oldU=u;u=1-v;v=oldU;}
-    return {u,v};
+    const [x,y]=BHDTerrainRendering.tileOrientation(u,v,Number(flags)&7);return {u:x,v:y};
   }
 
   function mapTileOrientationSignature(flags){
@@ -13555,9 +14013,11 @@ end group
     lines.parent?.remove?.(lines);lines.geometry?.dispose?.();lines.material?.dispose?.();state.mapTiles.borderLines=null;
   }
 
-  const MAP_TILE_OVERLAY_CHUNK_RESOLUTION=1024;
+  const MAP_TILE_OVERLAY_CHUNK_RESOLUTION=2048;
   const MAP_TILE_OVERLAY_TEXTURE_BUDGET=128*1024*1024;
-  const MAP_TILE_OVERLAY_RESOLUTION_LEVELS=[128,256,512,1024];
+  // RGBA base level plus the full mip chain.
+  const MAP_TILE_OVERLAY_BYTES_PER_PIXEL=4*4/3;
+  const MAP_TILE_OVERLAY_RESOLUTION_LEVELS=[128,256,512,1024,2048];
   const MAP_TILE_OVERLAY_BUILD_BUDGET_MS=4;
 
   function disposeMapTileOverlayChunks(){
@@ -13565,17 +14025,14 @@ end group
     state.mapTiles.overlayChunks=new Map();
     state.mapTiles.overlayBuildQueue.clear();
     state.mapTiles.overlayPixels=0;
-    state.mapTiles.overlayResolutionCounts={128:0,256:0,512:0,1024:0};
+    state.mapTiles.overlayResolutionCounts={128:0,256:0,512:0,1024:0,2048:0};
     state.mapTiles.overlayResolution=0;
     state.mapTiles.paintedTiles=0;
   }
 
   function updateMapTileChunkMaterialBinding(chunk){
-    const material=chunk?.material,shader=material?.userData?.mapTileShader;if(!material)return;
-    const texture=chunk.texture||null;
-    material.userData.mapTileBinding={texture,left:chunk.left,bottom:chunk.bottom,width:chunk.width,height:chunk.height,enabled:Boolean(texture)};
-    state.glb.backend?.updateTerrainOverlay(material,material.userData.mapTileBinding);
-    if(shader){shader.uniforms.mapTileOverlay.value=texture;shader.uniforms.mapTileBounds.value.set(chunk.left,chunk.bottom,chunk.width,chunk.height);shader.uniforms.mapTileEnabled.value=texture?1:0;}
+    const material=chunk?.material;if(!material)return;
+    BHDTerrainRendering.updateOverlay(material,{texture:chunk.texture,left:chunk.left,bottom:chunk.bottom,width:chunk.width,height:chunk.height,enabled:!!chunk.texture});
   }
 
   function releaseMapTileChunkTexture(chunk,{evicted=false}={}){
@@ -13591,33 +14048,12 @@ end group
     resolution=Math.trunc(Number(resolution)||0);
     if(!resolution||chunk.texture&&chunk.textureResolution===resolution)return chunk.texture||null;
     const projectedPixels=state.mapTiles.overlayPixels-(chunk.textureResolution||0)**2+resolution**2;
-    if(projectedPixels*4>MAP_TILE_OVERLAY_TEXTURE_BUDGET)return null;
+    if(projectedPixels*MAP_TILE_OVERLAY_BYTES_PER_PIXEL>MAP_TILE_OVERLAY_TEXTURE_BUDGET)return null;
     const THREE=state.glb.THREE,img=state.mapTiles.atlasImage;
     if(!THREE||!img||!chunk.entries.length)return null;
-    const canvas=document.createElement('canvas');canvas.width=resolution;canvas.height=resolution;
-    const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
-    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    const cellSize=MAP_TILE_TEXTURE_SIZE,orientedCells=state.mapTiles.overlayCellCache;
-    const orientedCell=(tileIndex,flags)=>{
-      const orientation=Number(flags)&0x07,key=`${tileIndex}:${orientation}`;if(orientedCells.has(key))return orientedCells.get(key);
-      const atlasCell=getMapTileAtlasCell(img,tileIndex);if(!atlasCell)return null;
-      const cell=document.createElement('canvas');cell.width=cellSize;cell.height=cellSize;
-      const cellCtx=cell.getContext('2d'),data=cellCtx?.createImageData(cellSize,cellSize);if(!cellCtx||!data)return null;
-      for(let y=0;y<cellSize;y++)for(let x=0;x<cellSize;x++){
-        const uv=transformMapTileUv((x+.5)/cellSize,1-(y+.5)/cellSize,orientation);
-        const sourceX=Math.floor(uv.u*cellSize),sourceY=Math.floor((1-uv.v)*cellSize);
-        const src=((atlasCell.y+sourceY)*img.w+atlasCell.x+sourceX)*4,dst=(y*cellSize+x)*4;
-        data.data[dst]=img.pixels[src];data.data[dst+1]=img.pixels[src+1];data.data[dst+2]=img.pixels[src+2];data.data[dst+3]=img.pixels[src+3];
-      }
-      cellCtx.putImageData(data,0,0);orientedCells.set(key,cell);return cell;
-    };
-    for(const {record,footprint} of chunk.entries){
-      const tileIndex=Number(record.tileIndex);if(!Number.isInteger(tileIndex)||tileIndex<0||tileIndex>255)continue;
-      const cell=orientedCell(tileIndex,record.flags);if(!cell)continue;
-      const dx=(footprint.left-chunk.left)/chunk.width*canvas.width,dy=(chunk.bottom+chunk.height-footprint.top)/chunk.height*canvas.height,dw=footprint.size/chunk.width*canvas.width,dh=footprint.size/chunk.height*canvas.height;
-      ctx.drawImage(cell,dx,dy,dw,dh);
-    }
-    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.ClampToEdgeWrapping;texture.wrapT=THREE.ClampToEdgeWrapping;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;texture.needsUpdate=true;
+    const pixels=BHDTerrainRendering.rasterTiles(chunk.entries,img,chunk.left,chunk.bottom+chunk.height,chunk.width,chunk.height,resolution);
+    const texture=new THREE.DataTexture(pixels,resolution,resolution,THREE.RGBAFormat,THREE.UnsignedByteType);
+    texture.colorSpace=THREE.NoColorSpace;texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;
     releaseMapTileChunkTexture(chunk);chunk.texture=texture;chunk.textureResolution=resolution;chunk.lastUsed=performance.now();state.mapTiles.overlayPixels+=resolution*resolution;updateMapTileChunkMaterialBinding(chunk);return texture;
   }
 
@@ -13643,7 +14079,7 @@ end group
   }
 
   function planMapTileOverlayTextureBudget(visibleChunks){
-    const budgetPixels=Math.floor(MAP_TILE_OVERLAY_TEXTURE_BUDGET/4),ordered=[...visibleChunks.values()].sort((a,b)=>a.distance-b.distance);
+    const budgetPixels=Math.floor(MAP_TILE_OVERLAY_TEXTURE_BUDGET/MAP_TILE_OVERLAY_BYTES_PER_PIXEL),ordered=[...visibleChunks.values()].sort((a,b)=>a.distance-b.distance);
     for(const key of state.mapTiles.overlayBuildQueue.keys())if(!visibleChunks.has(key))state.mapTiles.overlayBuildQueue.delete(key);
     for(const chunk of state.mapTiles.overlayChunks.values())chunk.targetResolution=0;
     let plannedPixels=0;
@@ -13656,7 +14092,7 @@ end group
       if(!chunk.targetResolution){releaseMapTileChunkTexture(chunk,{evicted:true});state.mapTiles.overlayBuildQueue.delete(chunk.key);continue;}
       enqueueMapTileChunkTexture(chunk,chunk.targetResolution,distance);
     }
-    const counts={128:0,256:0,512:0,1024:0};for(const {chunk} of ordered)if(chunk.targetResolution)counts[chunk.targetResolution]=(counts[chunk.targetResolution]||0)+1;state.mapTiles.overlayResolutionCounts=counts;
+    const counts={128:0,256:0,512:0,1024:0,2048:0};for(const {chunk} of ordered)if(chunk.targetResolution)counts[chunk.targetResolution]=(counts[chunk.targetResolution]||0)+1;state.mapTiles.overlayResolutionCounts=counts;
     if(state.mapTiles.overlayBuildQueue.size)requestRender();
   }
 
@@ -13717,7 +14153,7 @@ end group
     for(const [key,chunk] of previous)if(!next.has(key)){releaseMapTileChunkTexture(chunk);chunk.material?.dispose?.();state.mapTiles.overlayBuildQueue.delete(key);}
     state.mapTiles.overlayChunks=next;state.mapTiles.overlayPixels=[...next.values()].reduce((sum,chunk)=>sum+chunk.textureResolution**2,0);state.mapTiles.overlayResolution=resolution;state.mapTiles.paintedTiles=painted;state.mapTiles.lastBuildMs=performance.now()-started;
     buildMapTileBorders();
-    addLog(`[map_tiles] terrain overlays indexed: tiles=${painted}, chunks=${next.size}, max_chunk=${resolution}x${resolution}, resident=${Math.round(state.mapTiles.overlayPixels*4/1048576)}MB, time=${state.mapTiles.lastBuildMs.toFixed(2)}ms`);
+    addLog(`[map_tiles] terrain overlays indexed: tiles=${painted}, chunks=${next.size}, max_chunk=${resolution}x${resolution}, resident=${Math.round(state.mapTiles.overlayPixels*MAP_TILE_OVERLAY_BYTES_PER_PIXEL/1048576)}MB, time=${state.mapTiles.lastBuildMs.toFixed(2)}ms`);
   }
 
   function scheduleMapTileOverlayRebuild(){
@@ -13814,6 +14250,7 @@ end group
     sectors=null;
     lastDepth=null;
     lastImg=null;
+    state.threeTerrain.detail=null;state.threeTerrain.detailScale=0;
     meshSectorLods=[];
     if (state.threeTerrain.scene){
       for (const mesh of state.threeTerrain.visibleTileMap.values()) state.threeTerrain.scene.remove(mesh);
@@ -14173,31 +14610,7 @@ end group
   }
 
   function configureMapTileTerrainMaterial(material,binding){
-    const THREE=state.glb.THREE;
-    delete material.userData.mapTileShader;
-    material.userData.mapTileBinding=binding;
-    if(state.glb.backend?.configureTerrainOverlay(material,binding))return material;
-    material.onBeforeCompile=(shader)=>{
-      const current=material.userData.mapTileBinding;
-      shader.uniforms.mapTileOverlay={value:current?.texture||null};
-      shader.uniforms.mapTileBounds={value:new THREE.Vector4(current?.left||0,current?.bottom||0,current?.width||SECTOR_STRIDE,current?.height||SECTOR_STRIDE)};
-      shader.uniforms.mapTileEnabled={value:current?.enabled?1:0};
-      for(const [source,anchor] of [[shader.vertexShader,"#include <common>"],[shader.vertexShader,"#include <begin_vertex>"],[shader.fragmentShader,"#include <common>"],[shader.fragmentShader,"#include <map_fragment>"]]){
-        if(!source.includes(anchor))throw Error("Terrain overlay shader incompatible: "+anchor);
-      }
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMapTileWorld;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMapTileWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D mapTileOverlay;\nuniform vec4 mapTileBounds;\nuniform float mapTileEnabled;\nvarying vec3 vMapTileWorld;').replace('#include <map_fragment>',`#include <map_fragment>
-        if(mapTileEnabled>0.5){
-          vec2 tileUv=(vMapTileWorld.xy-mapTileBounds.xy)/mapTileBounds.zw;
-          if(tileUv.x>=0.0&&tileUv.x<=1.0&&tileUv.y>=0.0&&tileUv.y<=1.0){
-            vec4 tileColor=texture2D(mapTileOverlay,tileUv);
-            diffuseColor.rgb=mix(diffuseColor.rgb,tileColor.rgb,tileColor.a);
-          }
-        }`);
-      material.userData.mapTileShader=shader;
-    };
-    material.customProgramCacheKey=()=>"terrain-map-tile-overlay-isolated-v4";
-    return material;
+    return BHDTerrainRendering.configure(state.glb.backend,material,binding);
   }
 
   function getMapTileTerrainMaterial(chunk,baseMaterial){
@@ -14207,7 +14620,8 @@ end group
       chunk.material=state.glb.backend.createBasicMaterial({color:baseMaterial.color.clone(),side:baseMaterial.side,transparent:baseMaterial.transparent,opacity:baseMaterial.opacity,depthTest:baseMaterial.depthTest,depthWrite:baseMaterial.depthWrite,toneMapped:baseMaterial.toneMapped});
       configureMapTileTerrainMaterial(chunk.material,{texture:null,left:chunk.left,bottom:chunk.bottom,width:chunk.width,height:chunk.height,enabled:false});
     }
-    chunk.material.map=getThreeTerrainTextureByMode();updateMapTileChunkMaterialBinding(chunk);return chunk.material;
+    chunk.material.map=getThreeTerrainTextureByMode();updateMapTileChunkMaterialBinding(chunk);
+    BHDTerrainRendering.updateLighting(chunk.material,currentMissionEnvironment()?.env,renderMode==="C"&&!topViewLocked,state.threeTerrain.detail,state.threeTerrain.detailScale);return chunk.material;
   }
 
   function ensureThreeTerrainReady(){
@@ -14233,7 +14647,7 @@ end group
       // Legacy WebGL path flips only colormap V in shader (uFlipV when renderMode='C').
       // Mirror that behavior here to keep sector placement/repetition parity in three-only.
       colorTex.flipY = true;
-      colorTex.colorSpace = THREE.SRGBColorSpace;
+      colorTex.colorSpace = THREE.NoColorSpace;
       colorTex.wrapS = THREE.ClampToEdgeWrapping;
       colorTex.wrapT = THREE.ClampToEdgeWrapping;
       colorTex.minFilter = THREE.LinearFilter;
@@ -14265,7 +14679,7 @@ end group
       tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.minFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter;
       tex.magFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter;
-      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.colorSpace = THREE.NoColorSpace;
       return tex;
     };
 
@@ -14335,6 +14749,7 @@ end group
 
     const nextKeys = new Set(),visibleChunks=new Map();
     terrain.material.map = getThreeTerrainTextureByMode();
+    BHDTerrainRendering.updateLighting(terrain.material,currentMissionEnvironment()?.env,renderMode==="C"&&!topViewLocked,terrain.detail,terrain.detailScale);
 
     for (const tile of vis.visibleTiles){
       const meshKey = `${tile.gx}:${tile.gy}:${tile.lodLevel}:${tile.sectorIndex}`;
@@ -14527,6 +14942,8 @@ end group
       return;
     }
     const overlays = state.threeOverlays;
+    const env=currentMissionEnvironment()?.env;
+    overlays.waterMaterial.color.setHex(env?.water&&renderMode==="C"&&!topViewLocked?BHDEnvironment.hex(env.water):0x8cd8ff);
     const vis = collectVisibleTerrainTiles(P, V, forward);
     const { visibleTiles: tilesForSector, ox, oy, radius } = vis;
 
@@ -15012,17 +15429,28 @@ end group
     if (!obj) return;
     obj.rotation.order = "ZXY";
     obj.rotation.set(
-      -(Number(pitch) || 0) * Math.PI / 180,
+      (Number(pitch) || 0) * Math.PI / 180,
       (Number(roll) || 0) * Math.PI / 180,
       -(Number(yaw) || 0) * Math.PI / 180
     );
+  }
+
+  function authoredPitchSign(it){
+    return it?.id === "__reference_glb__" ? -1 : 1;
+  }
+
+  function applyAuthoredItemRotation(obj,it){
+    applyLogicalZUpRotation(obj,it?.heading,(Number(it?.pitch)||0)*authoredPitchSign(it));
   }
 
   function applyItemPoseTransform(obj, it){
     if (!obj || !it) return;
     const preview = getVehiclePreviewPose(it);
     obj.position.set(preview?.x ?? rawToWorld(it.x, "x"), preview?.y ?? rawToWorld(it.y, "y"), preview?.z ?? getItemWorldZ(it));
-    applyLogicalZUpRotation(obj, preview?.heading ?? it.heading, preview?.pitch ?? it.pitch, preview?.roll);
+    // MIS/BMS pitch is positive nose-up (retail FUN_00414d20 and MED FUN_0044eff0).
+    // Simulation uses positive nose-down thrust; reference GLBs retain their saved convention.
+    if(preview) applyLogicalZUpRotation(obj,preview.heading,-preview.pitch,preview.roll);
+    else applyAuthoredItemRotation(obj,it);
     obj.scale.set(1, 1, 1);
   }
 
@@ -15033,11 +15461,13 @@ end group
       attachment.y * ATTACHED_WEAPON_COORDINATE_SCALE,
       attachment.z * ATTACHED_WEAPON_COORDINATE_SCALE
     );
-    applyLogicalZUpRotation(anchor, attachment.yaw, attachment.pitch);
+    // Attachment DEF angles are not MIS/BMS facing angles. Preserve their existing convention.
+    applyLogicalZUpRotation(anchor, attachment.yaw, -attachment.pitch);
     anchor.scale.set(1, 1, 1);
   }
 
-  // Kept for standalone previews, where pose and import correction share one root.
+  // Standalone preview: Rz(-heading) Rx(pitch) Rz(180) Rx(90)
+  // simplifies to Rz(180-heading) Rx(90-pitch).
   function applyItemModelTransform(obj, heading = 0, pitch = 0, graphicScale = 1){
     if (!obj) return;
     obj.rotation.order = "ZXY";
@@ -15146,6 +15576,7 @@ end group
       if(terrain.material)replacements.set(terrain.material,basic(terrain.material));
       for(const chunk of state.mapTiles.overlayChunks.values())if(chunk.material){const m=basic(chunk.material);replacements.set(chunk.material,m);chunkMaterials.push([chunk,m]);}
       if(overlays.waterMaterial)replacements.set(overlays.waterMaterial,basic(overlays.waterMaterial));
+      state.glb.environment?.dispose();state.glb.environment=null;
       state.glb.backend=backend;state.glb.renderer=backend.renderer;state.glb.camera=backend.createMainCamera();
       if(terrain.material){
         terrain.material=replacements.get(terrain.material);
@@ -15363,19 +15794,19 @@ end group
     return parts.join("/");
   }
 
-  async function createLocalGlbLoader(glbData, basePath, label){
+  async function createLocalGlbLoader(glbData, basePath, label, readDependency = null){
     const uris = glbExternalResourceUris(glbData, label);
     if (!uris.length) return { loader: state.glb.loader, revoke(){} };
-    if (!state.editorFolderHandle) throw new Error(`Set Editor Folder before loading external resources for ${label}`);
+    if (!readDependency && !state.editorFolderHandle) throw new Error(`Set Editor Folder before loading external resources for ${label}`);
     const objectUrls = new Map();
     try {
       for (const uri of uris){
         if (/^https?:/i.test(uri)) throw new Error(`Blocked remote resource URI in local GLB ${label}: ${uri}`);
         const logicalPath = resolveSafeEditorResourcePath(basePath, uri, label);
-        const file = await readFileFromEditorFolder(logicalPath, `GLB dependency for ${label}`);
+        const file = readDependency ? await readDependency(logicalPath) : await readFileFromEditorFolder(logicalPath, `GLB dependency for ${label}`);
         if (!file) throw new Error(`Missing external GLB dependency: ${logicalPath}`);
         objectUrls.set(uri, URL.createObjectURL(file));
-        addLog(`[3d_items] dependency resolved via editor folder: ${label} -> ${logicalPath}`);
+        addLog(`[3d_items] local dependency resolved: ${label} -> ${logicalPath}`);
       }
     } catch (err){
       for (const objectUrl of objectUrls.values()) URL.revokeObjectURL(objectUrl);
@@ -15383,6 +15814,7 @@ end group
     }
     const manager = new state.glb.THREE.LoadingManager();
     manager.setURLModifier((requestedUrl) => {
+      if (/^(?:data:|blob:)/i.test(requestedUrl)) return requestedUrl;
       for (const [uri, objectUrl] of objectUrls){
         if (requestedUrl === uri || requestedUrl.endsWith(`/${uri}`)) return objectUrl;
       }
@@ -15414,9 +15846,9 @@ end group
       if (!glbData) throw new Error(`Failed to read GLB: ${path}`);
 
       const basePath = path.slice(0, path.lastIndexOf("/") + 1);
-      localLoader = state.isLocalRuntime ? await createLocalGlbLoader(glbData, basePath, `${key}.glb`) : null;
+      localLoader = BHDPlatform.usesFolderResources ? await createLocalGlbLoader(glbData, basePath, `${key}.glb`) : null;
       const loader = localLoader?.loader || state.glb.loader;
-      const parseBasePath = state.isLocalRuntime ? "" : basePath;
+      const parseBasePath = BHDPlatform.usesFolderResources ? "" : basePath;
       const gltf = loader.parseAsync
         ? await loader.parseAsync(glbData, parseBasePath)
         : await new Promise((resolve, reject) => {
@@ -15478,7 +15910,7 @@ end group
       if (failedDef) updateInsertGlbOption(failedDef);
       if (!state.glb.missingGraphics.has(key)){
         state.glb.missingGraphics.add(key);
-        addLog(`[3d_items] Model missing or invalid: ${path}`);
+        addLog(`[3d_items] Model missing or invalid: ${path} (${err?.message || err})`);
       }
       return placeholder;
     } finally {
@@ -16216,24 +16648,22 @@ end group
     const text = serializeReferenceGlbRecord(record);
     rememberReferenceGlbRecord(record);
     const name = referenceSidecarName(record.map);
-    if (window.showSaveFilePicker){
+    if (BHDPlatform.canSaveFile){
       const handle = (!forcePicker && state.currentReferenceSidecarHandle)
         ? state.currentReferenceSidecarHandle
-        : await window.showSaveFilePicker({
+        : await BHDPlatform.saveFile({
           suggestedName: name,
           ...(misHandle ? { startIn: misHandle } : {}),
           types: [{ description: "Reference GLB Sidecar", accept: { "text/plain": [".txt"] } }]
         });
-      const writable = await handle.createWritable();
-      await writable.write(text);
-      await writable.close();
+      await BHDPlatform.writeFile(handle, text);
       state.currentReferenceSidecarHandle = handle;
     } else downloadText(name, text);
     addLog(`[reference_glb] sidecar saved=${name} source=${record.sourcePath}`);
     return true;
   }
 
-  async function importReferenceGlb(file, restoreRecord = state.referenceGlbRestore){
+  async function importReferenceGlb(file, restoreRecord = state.referenceGlbRestore, fileHandle = null){
     if (!file) return;
     if (!/\.glb$/i.test(file.name || "")){
       statusEl.textContent = "Select a binary .GLB file.";
@@ -16243,17 +16673,21 @@ end group
       statusEl.textContent = "The 3D renderer could not be initialized.";
       return;
     }
+    let localLoader;
     try{
       const data = await file.arrayBuffer();
-      if (state.isLocalRuntime){
+      if(fileHandle?.nativeMission && BHDPlatform.nativeCompanions){
+        localLoader = await createLocalGlbLoader(data, "", file.name, relative => BHDPlatform.readDependency(fileHandle, relative));
+      } else if (BHDPlatform.usesFolderResources){
         const externalUris = glbExternalResourceUris(data, file.name);
         if (externalUris.length){
           throw new Error(`Reference GLB has external resources (${externalUris.join(", ")}). Use a self-contained GLB when running from file://.`);
         }
       }
-      const gltf = state.glb.loader.parseAsync
-        ? await state.glb.loader.parseAsync(data, "")
-        : await new Promise((resolve, reject) => state.glb.loader.parse(data, "", resolve, reject));
+      const loader = localLoader?.loader || state.glb.loader;
+      const gltf = loader.parseAsync
+        ? await loader.parseAsync(data, "")
+        : await new Promise((resolve, reject) => loader.parse(data, "", resolve, reject));
       const source = gltf.scene || gltf.scenes?.[0];
       if (!source) throw new Error("The GLB has no scene");
       disposeReferenceGlb();
@@ -16267,9 +16701,11 @@ end group
       const center = screenToTerrain(rect.width / 2, rect.height / 2) || { x: 0, y: 0, z: 0 };
       root.position.set(center.x || 0, center.y || 0, center.z || 0);
       state.glb.scene.add(root);
+      state.referenceGlbRemoved = false;
       state.referenceGlb = {
         fileName: file.name,
-        sourcePath: file.path || file.webkitRelativePath || file.name,
+        sourcePath: BHDPlatform.fileSource(file),
+        fileHandle,
         root,
         selected: false,
         item: { id: "__reference_glb__", x: worldToRaw(root.position.x, "x"), y: worldToRaw(root.position.y, "y"), z: worldToRaw(root.position.z, "z"), heading: 0, pitch: 0, kv: {} }
@@ -16295,6 +16731,7 @@ end group
       statusEl.textContent = "Failed to import reference GLB (see Logs).";
       addLog(`[reference_glb] import error: ${err?.message || err}`);
     } finally {
+      localLoader?.revoke();
       fileReferenceGlbEl.value = "";
     }
   }
@@ -16302,6 +16739,9 @@ end group
   function clearGlbItemInstances(){
     stopVehicleSimulation();
     vehicleBoardingScript = null;
+    vehicleGlobalScript=null;vehicleScriptsResolved=false;
+    vehicleSourceAvailabilityRequest=null;vehicleSourceAvailability={aip:new Set(),wac:new Set()};
+    vehicleSourceModes.aip={mode:"on",id:null};vehicleSourceModes.wac={mode:"on",id:null};
     vehiclePreviewDirtyIds.clear();
     // Invalidates async sync work before replacing the current mission document.
     state.glb.documentGeneration += 1;
@@ -17101,17 +17541,25 @@ end group
     const c=Math.cos(angle), s=Math.sin(angle), d=vec3Dot(axis,v);
     return vec3Add(vec3Add(vec3Scale(v,c),vec3Scale(vec3Cross(axis,v),s)),vec3Scale(axis,d*(1-c)));
   }
-  function gizmoRotationValueDegrees(mode, geometricDegrees){
-    return mode === 'rotZ' ? -geometricDegrees : geometricDegrees;
+  function gizmoRotationValueDegrees(mode, geometricDegrees, it){
+    return geometricDegrees*(mode==='rotZ'?-1:authoredPitchSign(it));
   }
-  function gizmoRotationGeometryDegrees(mode, valueDegrees){
-    return mode === 'rotZ' ? -valueDegrees : valueDegrees;
+  function gizmoRotationGeometryDegrees(mode, valueDegrees, it){
+    return gizmoRotationValueDegrees(mode,valueDegrees,it);
   }
-  function itemTransformBasis(it){
-    if (state.transformSpace !== 'local') return { x:vec3(1,0,0), y:vec3(0,1,0), z:vec3(0,0,1) };
-    const yaw=(Number(it?.heading)||0)*Math.PI/180, pitch=(Number(it?.pitch)||0)*Math.PI/180;
-    const z=vec3(0,0,1), x0=vec3(Math.cos(yaw),Math.sin(yaw),0), y0=vec3(-Math.sin(yaw),Math.cos(yaw),0);
-    return { x:vec3Norm(x0), y:vec3Norm(rotateAroundAxis(y0,x0,pitch)), z:vec3Norm(rotateAroundAxis(z,x0,pitch)) };
+  function itemTransformBasis(it,space=state.transformSpace,mode=state.transformMode){
+    const identity={x:vec3(1,0,0),y:vec3(0,1,0),z:vec3(0,0,1)};
+    const THREE=state.glb.THREE;
+    if(!THREE||isMapTileItem(it))return identity;
+    const pose=new THREE.Object3D();
+    // MIS/BMS stores heading and pitch only: heading is about world Z,
+    // pitch about the heading-aligned X. A tilted local Z or arbitrary
+    // world X would require roll, which the format cannot represent.
+    if(mode==='rotate')applyLogicalZUpRotation(pose,it?.heading,0);
+    else if(space==='local')applyAuthoredItemRotation(pose,it);
+    else return identity;
+    const axis=v=>{const q=new THREE.Vector3(v.x,v.y,v.z).applyQuaternion(pose.quaternion);return vec3(q.x,q.y,q.z);};
+    return {x:axis(identity.x),y:axis(identity.y),z:axis(identity.z)};
   }
   function selectedTransformItems(){
     if (state.referenceGlb?.selected) return [state.referenceGlb.item];
@@ -17310,14 +17758,11 @@ end group
     const terrainRootParts = ["resources", "BHD", "terrains"];
     const terrainRootPath = terrainRootParts.join("/");
     try{
-      let dir = state.editorFolderHandle;
-      for (const part of terrainRootParts){
-        dir = await dir.getDirectoryHandle(part);
-      }
+      const dir = await BHDPlatform.directoryAt(state.editorFolderHandle, terrainRootParts);
 
       let matchedDir = null;
       const wanted = String(terrainName || "").toLowerCase();
-      for await (const [name, handle] of dir.entries()){
+      for await (const [name, handle] of BHDPlatform.entries(dir)){
         if (handle.kind !== "directory") continue;
         if (name.toLowerCase() === wanted){
           matchedDir = { name, handle };
@@ -17330,7 +17775,7 @@ end group
       }
 
       const files = [];
-      for await (const [name, handle] of matchedDir.handle.entries()){
+      for await (const [name, handle] of BHDPlatform.entries(matchedDir.handle)){
         if (handle.kind === "file") files.push(name);
       }
       if (!files.length){
@@ -17370,7 +17815,7 @@ end group
     let folder = null;
     let files = [];
 
-    if (state.isLocalRuntime && state.editorFolderHandle){
+    if (BHDPlatform.usesFolderResources && state.editorFolderHandle){
       const localListing = await listTerrainFilesFromEditorFolder(terrain);
       if (!isCurrentLoad()) return;
       if (localListing){
@@ -17476,6 +17921,10 @@ end group
     const tgaBuf=await loadBinaryResource(tgaPath);
     if (!isCurrentLoad()) return;
     if(!tgaBuf) throw new Error(`Failed to read TGA: ${tgaPath}`);
+    const detailInfo=BHDTerrainRendering.detailInfo(trnTxt);
+    const detail=await BHDTerrainRendering.loadDetail(state.glb.THREE||(await BHDRendererBackend.loadModules()).THREE,loadBinaryResource,detailInfo,addLog);
+    if(!isCurrentLoad())return;
+    state.threeTerrain.detail=detail;state.threeTerrain.detailScale=detailInfo.scale;
     lastImg=decodeTGA(tgaBuf);
     addLog(`[terrain] TGA decoded: ${lastImg.w}x${lastImg.h}`);
 
@@ -17627,7 +18076,9 @@ end group
     let fog = null;
     if (state.glb.renderer){
       fog = updateThreeMissionFog();
-      state.glb.backend.beginFrame(fog?.color || new state.glb.THREE.Color(0.05,0.06,0.08));
+      const env=currentMissionEnvironment()?.env;
+      const skyBackground=env?.horizon&&!topViewLocked&&renderMode==="C"&&renderUiState.showSky?new state.glb.THREE.Color(BHDEnvironment.hex(env.horizon)):null;
+      state.glb.backend.beginFrame(skyBackground||fog?.color || new state.glb.THREE.Color(0.05,0.06,0.08));
     }
     const {P,V,PV}=currentPV(); let renderStats;
     try{renderStats=renderLayersByBackend(P,V,PV,forward,fog);}
@@ -17664,8 +18115,8 @@ Draw calls: ${drawCalls}
 Terrain cull (frustum/back): ${state.terrainPerf?.culledFrustum ?? '-'} / ${state.terrainPerf?.culledBackface ?? '-'}
 MapTile paint: ${state.mapTiles.paintedTiles} tiles, ${state.mapTiles.overlayResolution || '-'}px (${state.mapTiles.lastBuildMs.toFixed(2)} ms)
 MapTile chunks: ${state.mapTiles.overlayChunks.size} indexed, ${state.mapTiles.overlayBuildQueue.size} queued
-MapTile texture memory: ${(state.mapTiles.overlayPixels*4/1048576).toFixed(1)} / ${(MAP_TILE_OVERLAY_TEXTURE_BUDGET/1048576).toFixed(0)} MB
-MapTile resolutions (128/256/512/1024): ${state.mapTiles.overlayResolutionCounts[128]||0} / ${state.mapTiles.overlayResolutionCounts[256]||0} / ${state.mapTiles.overlayResolutionCounts[512]||0} / ${state.mapTiles.overlayResolutionCounts[1024]||0}; evictions=${state.mapTiles.overlayEvictions}
+MapTile texture memory: ${(state.mapTiles.overlayPixels*MAP_TILE_OVERLAY_BYTES_PER_PIXEL/1048576).toFixed(1)} / ${(MAP_TILE_OVERLAY_TEXTURE_BUDGET/1048576).toFixed(0)} MB
+MapTile resolutions (128/256/512/1024/2048): ${state.mapTiles.overlayResolutionCounts[128]||0} / ${state.mapTiles.overlayResolutionCounts[256]||0} / ${state.mapTiles.overlayResolutionCounts[512]||0} / ${state.mapTiles.overlayResolutionCounts[1024]||0} / ${state.mapTiles.overlayResolutionCounts[2048]||0}; evictions=${state.mapTiles.overlayEvictions}
 GLB instances: ${state.glb.itemInstances.size}
 GLB batches/transparent/items/meshes: ${state.glb.batchStats.batches} / ${state.glb.batchStats.transparentBatches} / ${state.glb.batchStats.items} / ${state.glb.batchStats.meshes}
 GLB CPU: transforms=${(state.renderDiagnostics.glbMs.transforms||0).toFixed(2)} arrows=${(state.renderDiagnostics.glbMs.arrows||0).toFixed(2)} circles=${(state.renderDiagnostics.glbMs.circles||0).toFixed(2)} areas=${(state.renderDiagnostics.glbMs.areas||0).toFixed(2)} selection=${(state.renderDiagnostics.glbMs.selection||0).toFixed(2)} submit=${(state.renderDiagnostics.glbMs.submit||0).toFixed(2)}
@@ -17729,7 +18180,11 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
   function requestCameraPointerLock(){
     if (!cv.requestPointerLock || document.pointerLockElement===cv) return;
     const requestFallback = () => {
-      if (document.pointerLockElement!==cv) cv.requestPointerLock();
+      if (!state.cameraLookActive || document.pointerLockElement===cv) return;
+      try {
+        const fallback = cv.requestPointerLock();
+        fallback?.catch(error=>addLog("Camera pointer lock failed: "+error.message));
+      } catch (error){addLog("Camera pointer lock failed: "+error.message);}
     };
     try {
       const request = cv.requestPointerLock({ unadjustedMovement: true });
@@ -17850,6 +18305,7 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
     if (e.button === 0) state.pendingLeftClick = null;
 
     if (e.button === 2){
+      state.suppressContextMenu = false;
       e.preventDefault();
       state.insertHoverPoint = null;
       insertPreviewLabel.style.display = "none";
@@ -17938,7 +18394,7 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
   });
   cv.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    if (state.cameraLookActive || (state.cameraLookPending && state.cameraLookButton === 2)) return;
+    if (state.suppressContextMenu || state.cameraLookActive || (state.cameraLookPending && state.cameraLookButton === 2)) return;
     const rect = cv.getBoundingClientRect();
     const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
     const scenePick = pickNearestSceneObjectAt(sx, sy);
@@ -17984,6 +18440,7 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
         if (moved > 3){
           state.cameraLookPending = false;
           if (state.cameraLookButton === 1) state.pendingLeftClick = null;
+          if (state.cameraLookButton === 2) state.suppressContextMenu = true;
           state.cameraLookActive = true;
           requestCameraPointerLock();
           return;
@@ -18141,7 +18598,10 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
   },{passive:false});
 
   document.addEventListener("pointerlockchange", () => {
-    if (document.pointerLockElement===cv) return;
+    if (document.pointerLockElement===cv){
+      if (!state.cameraLookActive) document.exitPointerLock();
+      return;
+    }
     state.cameraLookActive = false;
     state.cameraLookPending = false;
     state.cameraLookStart = null;
@@ -18212,7 +18672,7 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
     if(items.some(isMapTileLocked)){statusEl.textContent="Locked tiles cannot be transformed.";return null;}
     if(!items.length||!h||!pivot)return null;
     const ray=screenRay(clientX-cv.getBoundingClientRect().left,clientY-cv.getBoundingClientRect().top),snapshots=items.map(it=>{const record=mapTileRecordForItem(it);return {id:it.id,x:it.x,y:it.y,z:it.z,heading:Number(it.heading)||0,pitch:Number(it.pitch)||0,tilRecordIndex:record?.recordIndex,tilFlags:record?.flags,world:vec3(rawToWorld(it.x,'x'),rawToWorld(it.y,'y'),getItemWorldZ(it))};});
-    const drag={mode,itemIds,lastX:clientX,lastY:clientY,pivot,basis:visual.basis,handle:h,snapshots,label:'',onlyMapTiles:items.every(isMapTileItem)};
+    const drag={mode,itemIds,lastX:clientX,lastY:clientY,pivot,basis:visual.basis,handle:h,snapshots,activeId:state.referenceGlb?.selected?state.referenceGlb.item.id:state.selectedId,label:'',onlyMapTiles:items.every(isMapTileItem)};
     if(h.kind==='axis')drag.startScalar=rayAxisParameter(ray,pivot,h.axis);
     if(h.kind==='plane'){const normal=vec3Norm(vec3Cross(h.axisA,h.axisB));drag.startPoint=rayPlanePoint(ray,pivot,normal);drag.planeNormal=normal;}
     if(h.kind==='ring'){
@@ -18236,18 +18696,18 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
       for(const start of d.snapshots){const it=getGizmoTransformTarget(start.id);if(!it)continue;applyTranslationDelta(it,start,delta);}
     }else if(d.handle.kind==='ring'){
       const hit=rayPlanePoint(ray,d.pivot,d.handle.axis);if(!hit||!d.lastVector)return;const cur=vec3Norm(vec3Sub(hit,d.pivot)),deltaAngle=Math.atan2(vec3Dot(d.handle.axis,vec3Cross(d.lastVector,cur)),vec3Dot(d.lastVector,cur));d.accumulatedAngle+=deltaAngle;d.lastVector=cur;
-      const rawDegrees=d.accumulatedAngle*180/Math.PI,reference=d.snapshots[0];
+      const rawDegrees=d.accumulatedAngle*180/Math.PI,reference=d.snapshots.find(s=>s.id===d.activeId)||d.snapshots[0];
       if(d.onlyMapTiles){const quarterTurns=Math.round(gizmoRotationValueDegrees(d.mode,rawDegrees)/90),appliedDegrees=quarterTurns*90,seen=new Set();let changed=false;for(const start of d.snapshots){if(!Number.isInteger(start.tilRecordIndex)||seen.has(start.tilRecordIndex))continue;seen.add(start.tilRecordIndex);const record=state.mapTiles.records[start.tilRecordIndex],nextFlags=rotateMapTileFlags(start.tilFlags,quarterTurns);if(record&&record.flags!==nextFlags){record.flags=nextFlags;syncMapTileMisFlags(start.tilRecordIndex,nextFlags);changed=true;}}d.appliedAngle=gizmoRotationGeometryDegrees(d.mode,appliedDegrees)*Math.PI/180;d.currentVector=vec3Norm(rotateAroundAxis(d.startVector,d.handle.axis,d.appliedAngle));d.label=`${appliedDegrees.toFixed(0)}°`;if(changed){state.mapTiles.dirty=true;state.liveMisDirty=true;scheduleLiveMisRefresh();updateMapTileDragPreview();}updateItemGizmo();return;}
-      let valueDegrees=gizmoRotationValueDegrees(d.mode,rawDegrees);
+      let valueDegrees=gizmoRotationValueDegrees(d.mode,rawDegrees,reference);
       if(state.rotationSnapEnabled){if(state.rotationSnapMode==='absolute'){const initial=d.mode==='rotX'?reference.pitch:reference.heading;valueDegrees=snapValue(initial+valueDegrees,state.rotationSnap)-initial;}else valueDegrees=snapValue(valueDegrees,state.rotationSnap);}
-      const geometryDegrees=gizmoRotationGeometryDegrees(d.mode,valueDegrees),angle=geometryDegrees*Math.PI/180;d.appliedAngle=angle;d.currentVector=vec3Norm(rotateAroundAxis(d.startVector,d.handle.axis,angle));d.label=`${valueDegrees.toFixed(1)}°`;
+      const geometryDegrees=gizmoRotationGeometryDegrees(d.mode,valueDegrees,reference),angle=geometryDegrees*Math.PI/180;d.appliedAngle=angle;d.currentVector=vec3Norm(rotateAroundAxis(d.startVector,d.handle.axis,angle));d.label=`${valueDegrees.toFixed(1)}°`;
       for (const start of d.snapshots){
         const it = getGizmoTransformTarget(start.id);
         if (!it) continue;
-        let itemDegrees = valueDegrees;
+        let itemDegrees = gizmoRotationValueDegrees(d.mode,geometryDegrees,start);
         if (state.rotationSnapEnabled && state.rotationSnapMode === 'absolute' && state.transformPivot === 'individual'){
           const initial = d.mode === 'rotX' ? start.pitch : start.heading;
-          const rawValueDegrees = gizmoRotationValueDegrees(d.mode, rawDegrees);
+          const rawValueDegrees = gizmoRotationValueDegrees(d.mode, rawDegrees,start);
           itemDegrees = snapValue(initial + rawValueDegrees, state.rotationSnap) - initial;
         }
         if (d.mode === 'rotX') it.pitch = start.pitch + itemDegrees;
@@ -18267,7 +18727,12 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
 
   const _origLoadMisFile = loadMisFile;
   loadMisFile = async function(file, fileHandle = null){
-    if (state.isLocalRuntime && !state.editorFolderHandle){
+    missionLoadPending++;
+    try{return await loadMissionDocument(file,fileHandle);}finally{missionLoadPending--;}
+  };
+  async function loadMissionDocument(file, fileHandle){
+    await editorBoot;
+    if (BHDPlatform.usesFolderResources && !state.editorFolderHandle){
       const message = "Set Editor Folder before opening a mission in local mode.";
       addLog(`[local_resources] ${message}`);
       statusEl.textContent = message;
@@ -18279,47 +18744,88 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
     if (request!==state.missionLoadRequest) return;
     await loadMapTilesForMission();
     if (request!==state.missionLoadRequest) return;
+    if(fileHandle?.nativeMission && BHDPlatform.nativeCompanions){
+      try{
+        const sidecar=await BHDPlatform.findCompanion(fileHandle,"txt");
+        if(sidecar){
+          const record=JSON.parse(await (await BHDPlatform.readFile(sidecar)).text());
+          if(request!==state.missionLoadRequest)return;
+          state.referenceGlbRestore=record;
+          const reference=await BHDPlatform.findReference(fileHandle);
+          if(request!==state.missionLoadRequest)return;
+          if(reference)await importReferenceGlb(await BHDPlatform.readFile(reference),record,reference);
+          else statusEl.textContent=`${state.filename} loaded. Re-import ${record.glb} to restore its saved reference position.`;
+        }
+      }catch(err){addLog("[reference_glb] sidecar restore failed: "+err.message);}
+    }
+    if (request!==state.missionLoadRequest) return;
+    savedMissionSnapshot=missionSnapshot();
     fitView();
     requestRender();
-  };
+    if(fileHandle?.nativeMission){
+      try{await BHDPlatform.recordOpenedMission(fileHandle);await refreshRecentMissions();}
+      catch(err){addLog("ERROR saving recent mission: "+err.message);}
+    }
+  }
 
-  function applyTheme(theme){
-    const normalized = theme && theme !== "default" ? theme : "";
-    if (normalized) document.body.setAttribute("data-theme", normalized);
-    else document.body.removeAttribute("data-theme");
+  const systemThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  const themeButtons = [...document.querySelectorAll("#themeToggle button")];
+  let themePreference = "auto";
+
+  function normalizeThemePreference(theme){
+    // Preserve the previous Default/Night choices. Removed or unknown themes follow the system.
+    return theme === "default" ? "day" : ["auto","day","night"].includes(theme) ? theme : "auto";
+  }
+
+  function applyTheme(){
+    const effective = themePreference === "auto" ? (systemThemeQuery.matches ? "night" : "day") : themePreference;
+    document.body.dataset.theme = effective;
+    if(window.mapcoreDesktop?.titleBarOverlay){
+      window.mapcoreDesktop.setTitleBarTheme(effective).catch(err=>addLog("Title bar theme: "+err.message));
+    }
+    for(const button of themeButtons) button.setAttribute("aria-pressed",String(button.dataset.themePreference === themePreference));
+    requestRender();
   }
 
   function setTheme(theme){
-    const nextTheme = theme || "default";
-    applyTheme(nextTheme);
-    localStorage.setItem("dz-theme", nextTheme);
+    themePreference = normalizeThemePreference(theme);
+    try{localStorage.setItem("dz-theme",themePreference);}catch(_){}
+    applyTheme();
   }
 
   function initTheme(){
-    const saved = localStorage.getItem("dz-theme") || "default";
-    applyTheme(saved);
+    let saved;
+    try{saved=localStorage.getItem("dz-theme");}catch(_){}
+    setTheme(saved);
   }
+
+  for(const button of themeButtons) button.addEventListener("click",()=>setTheme(button.dataset.themePreference));
+  systemThemeQuery.addEventListener("change",()=>{if(themePreference==="auto")applyTheme();});
 
   setSidebarOpen(initialSidebarOpen,{persist:false});
 
   // Boot: load embedded ITEMS.DEF + optional resources (weapon.def + game strings).
-  (async function boot(){
+  const editorBoot = (async function boot(){
+    if(window.mapcoreDesktop?.titleBarOverlay)document.body.dataset.windowOverlay="true";
     initTheme();
+    state.editorFolderHandle = BHDPlatform.automaticRoot;
     addLog("Editor boot started.");
-    setRenderBackend(resolveInitialRenderBackend(), { force: true });
-    try{
-      await loadAndApplyItemCatalogs();
-    } catch (err){
-      console.error(err);
-      defStatusEl.textContent = "Error loading embedded catalog (see console).";
-      addLog("ERROR: Failed to parse embedded ITEMS.DEF.");
+    if(BHDPlatform.runtime==="electron"){
+      try{const version=await BHDPlatform.appVersion;const label=document.getElementById("editorVersion");if(version){label.textContent="v"+version;label.hidden=false;}}catch(err){addLog("ERROR reading app version: "+err.message);}
+      await refreshRecentMissions();
     }
-
-    if (state.isLocalRuntime){
+    setRenderBackend(resolveInitialRenderBackend(), { force: true });
+    if (BHDPlatform.usesFolderResources && !state.editorFolderHandle){
       addLog("Local runtime detected (file://). Resource loading is paused until 'Set Editor Folder'.");
       statusEl.textContent = "Local mode: open File > Set Editor Folder before loading maps and resources.";
       defStatusEl.textContent = "";
     } else {
+      try{
+        await loadAndApplyItemCatalogs();
+      } catch (err){
+        console.error(err);
+        addLog("ERROR: Failed to load item definitions: "+err.message);
+      }
       await Promise.all([loadGameStrings(), loadWeaponDefs(), loadAttachedWeaponDefs(), loadWpNames(), loadAiTextfileCatalog(), preloadEnvironmentFiles()]);
     }
 
@@ -18332,9 +18838,10 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
     const defInfo = state.defsSorted.length
       ? `defs: ${state.defsSorted.length}`
       : "defs: 0";
-    if (!state.isLocalRuntime || state.editorFolderHandle)
+    if (!BHDPlatform.usesFolderResources || state.editorFolderHandle)
       defStatusEl.textContent = `Catalogs loaded (${defInfo}, ${weaponInfo}, ${stringInfo}).`;
     await refreshGeneralTerrainOptions();
+    if (BHDPlatform.automaticRoot) statusEl.textContent = state.defsSorted.length && state.gameStrings.size && state.generalTerrainNames.length ? "Editor resources loaded automatically. No file loaded." : "Some editor resources are missing. Check the resources/BHD folder and Logs.";
     addLog(`Boot finished: ${defInfo}, ${weaponInfo}, ${stringInfo}, wpNames: ${state.wpNames.length}`);
   })();
 

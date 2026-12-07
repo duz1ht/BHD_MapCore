@@ -1,0 +1,406 @@
+[
+  {
+    "runtime": "Chrome",
+    "kind": "webgl2",
+    "baseline": {
+      "privateMiB": 500.2,
+      "workingSetMiB": 709.9,
+      "processes": 11,
+      "gpuMiB": 1049
+    },
+    "results": [
+      {
+        "name": "SDM_01K.mis",
+        "items": 652,
+        "tiles": 161,
+        "loadedMs": 1061.199999988079,
+        "meanMs": 4.216666666666667,
+        "p95Ms": 5.800000011920929,
+        "draws": 640,
+        "triangles": 73959,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": 705.3284759521484,
+          "y": -524.7999847412109,
+          "z": 490.6
+        },
+        "terrainTiles": 180,
+        "waterTiles": 104,
+        "nativeModels": 65,
+        "instances": 436,
+        "batched": 100,
+        "errors": [
+          "ERROR loading binary via fetch: resources/BHD/3d_items/glb/speaker.glb (HTTP 404)"
+        ],
+        "privateMiB": 908.6,
+        "workingSetMiB": 1131.6,
+        "processes": 13,
+        "gpuMiB": 1148
+      },
+      {
+        "name": "FBM_03a.mis",
+        "items": 637,
+        "tiles": 281,
+        "loadedMs": 549.1000000238419,
+        "meanMs": 2.471666665871938,
+        "p95Ms": 2.5,
+        "draws": 518,
+        "triangles": 81822,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": 1841.0856475830078,
+          "y": 2616.6135284423826,
+          "z": 448.41753540039065
+        },
+        "terrainTiles": 179,
+        "waterTiles": 87,
+        "nativeModels": 85,
+        "instances": 398,
+        "batched": 39,
+        "errors": [],
+        "privateMiB": 993.9,
+        "workingSetMiB": 1164.8,
+        "processes": 13,
+        "gpuMiB": 1187
+      },
+      {
+        "name": "White Hell TDM.mis",
+        "items": 2941,
+        "tiles": 1863,
+        "loadedMs": 1177.3999999761581,
+        "meanMs": 6.738333333532015,
+        "p95Ms": 7,
+        "draws": 1071,
+        "triangles": 101382,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": -1183.0624923706055,
+          "y": 577.1074096679688,
+          "z": 479.6
+        },
+        "terrainTiles": 179,
+        "waterTiles": 88,
+        "nativeModels": 159,
+        "instances": 598,
+        "batched": 407,
+        "errors": [],
+        "privateMiB": 1136.8,
+        "workingSetMiB": 1311.5,
+        "processes": 13,
+        "gpuMiB": 1214
+      }
+    ]
+  },
+  {
+    "runtime": "Chrome",
+    "kind": "webgpu",
+    "baseline": {
+      "privateMiB": 628.9,
+      "workingSetMiB": 814.1,
+      "processes": 11,
+      "gpuMiB": 1102
+    },
+    "results": [
+      {
+        "name": "SDM_01K.mis",
+        "items": 652,
+        "tiles": 161,
+        "loadedMs": 2190.2999999523163,
+        "meanMs": 5.538333333532015,
+        "p95Ms": 5.899999976158142,
+        "draws": 640,
+        "triangles": 73959,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": 705.3284759521484,
+          "y": -524.7999847412109,
+          "z": 490.6
+        },
+        "terrainTiles": 180,
+        "waterTiles": 104,
+        "nativeModels": 65,
+        "instances": 436,
+        "batched": 100,
+        "errors": [
+          "ERROR loading binary via fetch: resources/BHD/3d_items/glb/speaker.glb (HTTP 404)"
+        ],
+        "privateMiB": 1217.7,
+        "workingSetMiB": 1286.1,
+        "processes": 13,
+        "gpuMiB": 1268
+      },
+      {
+        "name": "FBM_03a.mis",
+        "items": 637,
+        "tiles": 281,
+        "loadedMs": 1311.800000011921,
+        "meanMs": 4.80166666607062,
+        "p95Ms": 5.199999988079071,
+        "draws": 518,
+        "triangles": 81822,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": 1841.0856475830078,
+          "y": 2616.6135284423826,
+          "z": 448.41753540039065
+        },
+        "terrainTiles": 179,
+        "waterTiles": 87,
+        "nativeModels": 85,
+        "instances": 398,
+        "batched": 39,
+        "errors": [],
+        "privateMiB": 1307.3,
+        "workingSetMiB": 1328.8,
+        "processes": 13,
+        "gpuMiB": 1320
+      },
+      {
+        "name": "White Hell TDM.mis",
+        "items": 2941,
+        "tiles": 1863,
+        "loadedMs": 3092.399999976158,
+        "meanMs": 11.623333333929379,
+        "p95Ms": 13.699999988079071,
+        "draws": 1071,
+        "triangles": 101382,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": -1183.0624923706055,
+          "y": 577.1074096679688,
+          "z": 479.6
+        },
+        "terrainTiles": 179,
+        "waterTiles": 88,
+        "nativeModels": 159,
+        "instances": 598,
+        "batched": 407,
+        "errors": [],
+        "privateMiB": 1632,
+        "workingSetMiB": 1518.9,
+        "processes": 13,
+        "gpuMiB": 1404
+      }
+    ]
+  },
+  {
+    "runtime": "Electron",
+    "kind": "webgl2",
+    "baseline": {
+      "privateMiB": 519.5,
+      "workingSetMiB": 436.1,
+      "processes": 4,
+      "gpuMiB": 968
+    },
+    "results": [
+      {
+        "name": "SDM_01K.mis",
+        "items": 652,
+        "tiles": 161,
+        "loadedMs": 1160.1000000238419,
+        "meanMs": 3.1933333337306977,
+        "p95Ms": 3.5,
+        "draws": 640,
+        "triangles": 73959,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": 705.3284759521484,
+          "y": -524.7999847412109,
+          "z": 490.6
+        },
+        "terrainTiles": 180,
+        "waterTiles": 104,
+        "nativeModels": 65,
+        "instances": 436,
+        "batched": 100,
+        "errors": [
+          "ERROR loading binary resource via editor folder: resources/BHD/3d_items/glb/speaker.glb (Resource not found: resources/BHD/3d_items/glb/speaker.glb (HTTP 404))"
+        ],
+        "privateMiB": 794.5,
+        "workingSetMiB": 738.6,
+        "processes": 4,
+        "gpuMiB": 1030
+      },
+      {
+        "name": "FBM_03a.mis",
+        "items": 637,
+        "tiles": 281,
+        "loadedMs": 569.3000000119209,
+        "meanMs": 2.431666667262713,
+        "p95Ms": 2.5,
+        "draws": 518,
+        "triangles": 81822,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": 1841.0856475830078,
+          "y": 2616.6135284423826,
+          "z": 448.41753540039065
+        },
+        "terrainTiles": 179,
+        "waterTiles": 87,
+        "nativeModels": 85,
+        "instances": 398,
+        "batched": 39,
+        "errors": [],
+        "privateMiB": 921.9,
+        "workingSetMiB": 811.7,
+        "processes": 4,
+        "gpuMiB": 1069
+      },
+      {
+        "name": "White Hell TDM.mis",
+        "items": 2941,
+        "tiles": 1863,
+        "loadedMs": 1335.5,
+        "meanMs": 7.021666665871938,
+        "p95Ms": 7.199999988079071,
+        "draws": 1071,
+        "triangles": 101382,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": -1183.0624923706055,
+          "y": 577.1074096679688,
+          "z": 479.6
+        },
+        "terrainTiles": 179,
+        "waterTiles": 88,
+        "nativeModels": 159,
+        "instances": 598,
+        "batched": 407,
+        "errors": [],
+        "privateMiB": 1120.7,
+        "workingSetMiB": 995.7,
+        "processes": 4,
+        "gpuMiB": 1117
+      }
+    ]
+  },
+  {
+    "runtime": "Electron",
+    "kind": "webgpu",
+    "baseline": {
+      "privateMiB": 632.6,
+      "workingSetMiB": 532.5,
+      "processes": 4,
+      "gpuMiB": 1018
+    },
+    "results": [
+      {
+        "name": "SDM_01K.mis",
+        "items": 652,
+        "tiles": 161,
+        "loadedMs": 2142.400000035763,
+        "meanMs": 5.8,
+        "p95Ms": 6.199999988079071,
+        "draws": 640,
+        "triangles": 73959,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": 705.3284759521484,
+          "y": -524.7999847412109,
+          "z": 490.6
+        },
+        "terrainTiles": 180,
+        "waterTiles": 104,
+        "nativeModels": 65,
+        "instances": 436,
+        "batched": 100,
+        "errors": [
+          "ERROR loading binary resource via editor folder: resources/BHD/3d_items/glb/speaker.glb (Resource not found: resources/BHD/3d_items/glb/speaker.glb (HTTP 404))"
+        ],
+        "privateMiB": 1094.4,
+        "workingSetMiB": 855.3,
+        "processes": 4,
+        "gpuMiB": 1171
+      },
+      {
+        "name": "FBM_03a.mis",
+        "items": 637,
+        "tiles": 281,
+        "loadedMs": 1461.5,
+        "meanMs": 4.993333333730698,
+        "p95Ms": 5.300000011920929,
+        "draws": 518,
+        "triangles": 81822,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": 1841.0856475830078,
+          "y": 2616.6135284423826,
+          "z": 448.41753540039065
+        },
+        "terrainTiles": 179,
+        "waterTiles": 87,
+        "nativeModels": 85,
+        "instances": 398,
+        "batched": 39,
+        "errors": [],
+        "privateMiB": 1281.4,
+        "workingSetMiB": 987.3,
+        "processes": 4,
+        "gpuMiB": 1233
+      },
+      {
+        "name": "White Hell TDM.mis",
+        "items": 2941,
+        "tiles": 1863,
+        "loadedMs": 3283.900000035763,
+        "meanMs": 10.211666667461396,
+        "p95Ms": 11.300000011920929,
+        "draws": 1071,
+        "triangles": 101382,
+        "canvas": [
+          1020,
+          771
+        ],
+        "camera": {
+          "x": -1183.0624923706055,
+          "y": 577.1074096679688,
+          "z": 479.6
+        },
+        "terrainTiles": 179,
+        "waterTiles": 88,
+        "nativeModels": 159,
+        "instances": 598,
+        "batched": 407,
+        "errors": [],
+        "privateMiB": 1638.9,
+        "workingSetMiB": 1200.9,
+        "processes": 4,
+        "gpuMiB": 1385
+      }
+    ]
+  }
+]

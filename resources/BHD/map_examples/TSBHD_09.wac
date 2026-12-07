@@ -1,0 +1,174 @@
+if eq(V1, 1) then
+	ssnradio(67, "CmdD090A.wav")
+	text "Exiting Mission Area"
+	set(V1, 0)
+endif
+
+if area(48) and not meride(60) then
+	set(V9,1)
+endif
+
+
+if event(70) and not ssnarea(2, 29) then
+	set(V2, 1)
+endif
+
+if event(70) and not ssnarea(3, 29) then
+	set(V3, 1)
+endif
+
+if event(70) and not ssnarea(4, 29) then
+	set(V4, 1)
+endif
+
+
+if ssndead(2) or ssnridessn(2,63) or eq(V2, 1) then
+	set(V6, 1)
+endif
+
+if ssndead(3) or ssnridessn(3,63) or eq(V3, 1) then
+	set(V7, 1)
+endif
+
+if ssndead(4) or ssnridessn(4,63) or eq(V4, 1) then
+	set(V8, 1)
+endif
+
+if event(70) and never() then
+	set(V10, 0)
+endif
+
+if chain(20) and never() then
+	set(V10, 1)
+endif
+
+
+if event(66) and eq(V6, 1) and eq(V7, 1) and eq(V8, 1) and eq(V10, 1) and meride(63) then
+	set(V255, 1)
+endif
+
+
+if not meride(63) and area(59) and event(71) then
+	ssncspd(1849,0)
+	ssnpspd(1849,0)
+	ssncspd(1848,0)
+	ssnpspd(1848,0)
+	ssncspd(63,0)
+	ssnpspd(63,0)
+	text "Get back on the truck"
+endif
+
+
+if not meride(63) and area(60) then
+	ssncspd(1849,0)
+	ssnpspd(1849,0)
+	ssncspd(1848,0)
+	ssnpspd(1848,0)
+	ssncspd(63,0)
+	ssnpspd(63,0)
+	text "Get back on the truck"
+endif
+
+if not meride(63) and area(61) then
+	ssncspd(1849,0)
+	ssnpspd(1849,0)
+	ssncspd(1848,0)
+	ssnpspd(1848,0)
+	ssncspd(63,0)
+	ssnpspd(63,0)
+	text "Get back on the truck"
+endif
+
+
+if meride(63) and area(59) then
+	ssncspd(1849,30)
+	ssnpspd(1849,30)
+	ssncspd(1848,30)
+	ssnpspd(1848,30)
+	ssncspd(63,30)
+	ssnpspd(63,30)
+endif
+
+if meride(63) and area(60) then
+	ssncspd(1849,40)
+	ssnpspd(1849,40)
+	ssncspd(1848,40)
+	ssnpspd(1848,40)
+	ssncspd(63,40)
+	ssnpspd(63,40)
+endif
+
+
+if meride(63) and area(61) then
+	ssncspd(1849,30)
+	ssnpspd(1849,30)
+	ssncspd(1848,30)
+	ssnpspd(1848,30)
+	ssncspd(63,30)
+	ssnpspd(63,30)
+endif
+
+
+if event(64) and waveready() and never() then
+ssnwave(10000, "Tplay105.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(2, "DltA044a.wav", 200)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(3, "DltB030A.wav", 200)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(4, "DltC006A.wav", 200)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(10000, "Play728.wav", 50)
+endif
+
+
+
+
+if event(71) and waveready() and never() and ssnridessn(3,63) then
+ssnwave(10000, "Tplay107.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(3, "TDltC027.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(10000, "Tplay108.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(3, "TDltB023.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(10000, "Tplay109.wav", 50)
+endif
+
+
+if event(71) and waveready() and never() and not ssnridessn(3,63) and not previous() then
+ssnwave(10000, "Tplay107.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(2, "TDltC027.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(10000, "Tplay108.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(2, "TDltB023.wav", 50)
+endif
+
+if previous() and waveready() and never() then
+ssnwave(10000, "Tplay109.wav", 50)
+endif

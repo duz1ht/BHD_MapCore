@@ -183,41 +183,204 @@ globalThis.BHDNativeLoader = (() => {
     }
     return material;
   }
-  async function makeLevel(T,read,entry,model){
+  // Rigid GPM vertices are in model space. Keep each part at its authored
+  // pivot, with mesh vertices relative to that pivot. At rest the sum of
+  // the parent transforms reconstructs the original model exactly.
+  function buildLevelGeometry(T,model){
     const n=model.vertices.length;
     if(!n||!model.triangles.length)throw Error("Empty 3DI geometry");
-    const positions=new Float32Array(n*3),normals=new Float32Array(n*3),uv=new Float32Array(n*2),uv2=new Float32Array(n*2);
-    // Same GLB export basis as BHD_Replay; the editor's existing correction
-    // and heading/scale are applied later to both formats. Reflection reverses winding.
-    for(let i=0;i<n;i++){
-      const v=model.vertices[i],a=model.normals[i];
-      if(![v.x,v.y,v.z,v.u,v.v,...a].every(Number.isFinite))throw Error("Invalid 3DI vertex");
-      positions.set([-v.y,-v.x,v.z],i*3);normals.set([-a[1],-a[0],a[2]],i*3);uv.set([v.u,v.v],i*2);uv2.set([v.u2,v.v2],i*2);
+    const group=new T.Group(),nodes=[],meshes=[];
+    group.name="LOD"+model.lod;
+    const rigid=model.format==="GPM"&&model.bones.length>0;
+    if(rigid){
+      // -1/0xffffffff and self-parent are roots. Permit valid forward
+      // references; break only cyclic or out-of-range links.
+      const parents=model.bones.map((b,i)=>Number.isInteger(b.parent)&&b.parent>=0&&b.parent<model.bones.length&&b.parent!==i?b.parent:-1);
+      for(let i=0;i<parents.length;i++){
+        const seen=new Set([i]);let p=parents[i];
+        while(p>=0){if(seen.has(p)){parents[i]=-1;break;}seen.add(p);p=parents[p];}
+      }
+      for(const [i,b] of model.bones.entries()){
+        const node=new T.Group(),authoredPivot=[-b.pivot[0],b.pivot[1],b.pivot[2]];
+        // Two original tunnel assets contain garbage float pivots (~3e32).
+        // Preserve the authored value for diagnostics but use origin for unsafe pivots.
+        const pivot=authoredPivot.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e6)?authoredPivot:[0,0,0];
+        if(!pivot.every(Number.isFinite))throw Error("Invalid 3DI pivot");
+        node.name="native-part-"+i;
+        node.userData={partIndex:i,pivot,parentIndex:parents[i],authoredParent:b.parent};
+        if(pivot!==authoredPivot)node.userData.invalidAuthoredPivot=authoredPivot;
+        nodes.push(node);
+      }
+      for(const [i,node] of nodes.entries()){
+        const parent=nodes[parents[i]]||group;
+        node.position.fromArray(node.userData.pivot);
+        if(parent!==group)node.position.sub(new T.Vector3().fromArray(parent.userData.pivot));
+        parent.add(node);
+      }
     }
-    const byMat=new Map();
+    group.userData={nativeFormat:model.format,lod:model.lod,procedures:model.procedures,userPoints:model.userPoints,controls:model.controls,alignments:model.alignments};
+    const buckets=new Map();
     for(const t of model.triangles){
       if(t.vi.some(i=>!Number.isInteger(i)||i<0||i>=n))throw Error("Invalid 3DI index");
-      const mat=model.materials[t.mat]?t.mat:-1;
-      if(!byMat.has(mat))byMat.set(mat,[]);
-      byMat.get(mat).push(t.vi[0],t.vi[2],t.vi[1]);
+      const part=rigid?t.group:-1,mat=model.materials[t.mat]?t.mat:-1;
+      if(rigid&&!nodes[part])throw Error("Invalid 3DI subobject index");
+      const key=part+":"+mat;
+      if(!buckets.has(key))buckets.set(key,{part,mat,indices:[]});
+      buckets.get(key).indices.push(t.vi[0],t.vi[2],t.vi[1]);
     }
-    const group=new T.Group();
-    group.name="LOD"+model.lod;
-    await Promise.all([...byMat].map(async ([id,indices])=>{
-      const material=id<0?new T.MeshPhongMaterial({color:0x999999,side:T.DoubleSide}):await makeMaterial(T,read,entry,model,model.materials[id]);
-      // Compact each material's geometry, preserving correct bounds and
-      // allowing the editor's instancing path for opaque meshes.
+    for(const {part,mat,indices} of buckets.values()){
+      const node=nodes[part]||group,pivot=node.userData.pivot||[0,0,0];
       const remap=new Map(),p=[],a=[],u=[],u2=[],ix=[];
       for(const old of indices){
         let next=remap.get(old);
-        if(next===undefined){next=remap.size;remap.set(old,next);p.push(...positions.subarray(old*3,old*3+3));a.push(...normals.subarray(old*3,old*3+3));u.push(...uv.subarray(old*2,old*2+2));u2.push(...uv2.subarray(old*2,old*2+2));}
+        if(next===undefined){
+          next=remap.size;remap.set(old,next);
+          const v=model.vertices[old],normal=model.normals[old];
+          if(![v.x,v.y,v.z,v.u,v.v,...normal].every(Number.isFinite))throw Error("Invalid 3DI vertex");
+          // Same reflected import basis and reversed winding as the old
+          // flat renderer. Only the position is made pivot-relative.
+          p.push(-v.y-pivot[0],-v.x-pivot[1],v.z-pivot[2]);
+          a.push(-normal[1],-normal[0],normal[2]);u.push(v.u,v.v);u2.push(v.u2,v.v2);
+        }
         ix.push(next);
       }
       const geo=new T.BufferGeometry();
       geo.setAttribute("position",new T.Float32BufferAttribute(p,3));geo.setAttribute("normal",new T.Float32BufferAttribute(a,3));geo.setAttribute("uv",new T.Float32BufferAttribute(u,2));geo.setAttribute("bhdUv2",new T.Float32BufferAttribute(u2,2));
       geo.setIndex(ix);geo.computeBoundingBox();geo.computeBoundingSphere();
-      group.add(new T.Mesh(geo,material));
-    }));
+      const mesh=new T.Mesh(geo,null);node.add(mesh);meshes.push({mesh,mat});
+    }
+    return {group,meshes};
+  }
+  // Native FUN_004fc3f0 evaluates signed fixed-point channels. Controls
+  // are local to the model on disk (FUN_00510e10 remaps them by name).
+  // FUN_00536b20 builds the smooth-noise table by filtering 256
+  // MSVCRT rand() samples. Use a deterministic seed for editor previews;
+  // the live game RNG state is unavailable.
+  const noiseCurve=(()=>{
+    let seed=1;
+    let a=Array.from({length:256},()=>{seed=(Math.imul(seed,214013)+2531011)>>>0;return (seed>>>16)&4095;});
+    for(let i=0;i<256;i+=2)a[i]=(a[(i+255)&255]+a[(i+1)&255])>>1;
+    const smooth=a=>a.map((v,i)=>a[(i+255)&255]+2*v+a[(i+1)&255]);
+    return smooth(smooth(a)).map(v=>v>>8);
+  })();
+  function channelValue(ch,controls,seconds){
+    if(!(ch.type&0xf0))return 0;
+    const base=ch.lo*256,span=ch.hi-ch.lo;
+    if(ch.type===0x18)return base;
+    if(ch.type===0x71){
+      const value=Number(controls?.[ch.index]??0);
+      const fixed=Math.round(Math.max(0,Math.min(1,Number.isFinite(value)?value:0))*65536);
+      return base+Math.floor(fixed*span/256);
+    }
+    if(!span)return base;
+    // FUN_00536dc0: the ramp is a byte lookup; the sine table is
+    // reconstructed from FUN_00536b20 (quantized to an unsigned byte).
+    const rawPhase=(Math.floor(seconds*256)*ch.rate+ch.index*256)&65535,phase=rawPhase>>>8;
+    const curve=ch.type&15;
+    if(curve===4)return base+phase*span;
+    if(curve===2)return base+Math.trunc((Math.sin(phase*Math.PI/128)+1)*127.5)*span;
+    if(curve===7){const a=noiseCurve[phase],b=noiseCurve[(phase+1)&255],v=a*256+(b-a)*(rawPhase&255);return base+Math.floor(v*span/256);}
+    // Other runtime waveform tables are not yet reconstructed.
+    return null;
+  }
+  function validAlignment(T,mat){
+    if(!mat||mat.length!==16||!mat.every(Number.isFinite))return null;
+    if([3,7,11,12,13,14].some(i=>Math.abs(mat[i])>.001)||Math.abs(mat[15]-1)>.001)return null;
+    const a=new T.Matrix4().fromArray(mat);
+    return Math.abs(Math.abs(a.determinant())-1)<.005?a:null;
+  }
+  const proceduralLevels=new WeakMap();
+  function levelPlan(T,level){
+    if(proceduralLevels.has(level))return proceduralLevels.get(level);
+    const data=level.userData,nodes=[];
+    level.traverse(o=>{if(o.userData.partIndex!==undefined)nodes[o.userData.partIndex]=o;});
+    const parts=nodes.map((node,i)=>{
+      const record=data.procedures[i],pivot=new T.Vector3().fromArray(node.userData.pivot);
+      let supported=!!record&&record.bone===i&&(record.flags&1)!==0&&(record.flags&~0x3d)===0&&!node.userData.invalidAuthoredPivot;
+      const align=record?.align|0,alignment=align>0?validAlignment(T,data.alignments?.[align]):null;
+      if(align>0&&!alignment)supported=false;
+      return {node,record,pivot,parent:node.userData.parentIndex,supported,alignment};
+    });
+    const plan={parts,reflection:new T.Matrix4().makeScale(-1,1,1),controls:data.controls||[]};
+    proceduralLevels.set(level,plan);return plan;
+  }
+  function applyLevelProcedures(T,level,values={},seconds=0){
+    const plan=levelPlan(T,level),{parts,reflection}=plan;
+    const controls=plan.controls.map((name,i)=>(name?values[name]:undefined)??values[i]??0);
+    const globals=[],affines=[],local=new T.Matrix4();
+    let applied=0,unsupported=0;
+    const solve=i=>{
+      if(globals[i])return globals[i];
+      const p=parts[i],parent=p.parent>=0?solve(p.parent):null,rec=p.record;
+      const parentAffine=p.parent>=0?affines[p.parent]:null;
+      const pos=p.pivot.clone();if(parentAffine)pos.applyMatrix4(parentAffine);
+      let matrix=null;
+      if(p.supported){
+        const angle=rec.channels.map(c=>channelValue(c,controls,seconds));
+        const scale=[1,1,1];
+        if(rec.flags&16){const ch=rec.scaleChannels[0];if(ch.type)scale.fill(channelValue(ch,controls,seconds)/65536);}
+        else if(rec.flags&32){for(let j=0;j<3;j++){const ch=rec.scaleChannels[j];if(ch.type){const v=channelValue(ch,controls,seconds);scale[j]=v===null?NaN:v/65536;}}}
+        if(angle.every(a=>a!==null&&Number.isFinite(a))&&scale.every(v=>Number.isFinite(v)&&Math.abs(v)>1e-8)){
+          const r=new T.Matrix4(),a=angle.map(v=>v*Math.PI*2/4194304);
+          if(rec.flags&4){
+            const rotations=[new T.Matrix4().makeRotationY(a[0]),new T.Matrix4().makeRotationX(a[1]),new T.Matrix4().makeRotationZ(a[2])];
+            for(const j of (rec.flags&8?[0,1,2]:[2,1,0]))r.multiply(rotations[j]);
+          }
+          if(p.alignment&&(rec.flags&4))r.premultiply(p.alignment.clone().invert()).multiply(p.alignment);
+          r.multiply(new T.Matrix4().makeScale(...scale));
+          r.premultiply(reflection).multiply(reflection);
+          matrix=r.setPosition(pos);applied++;
+        }
+      }
+      if(!matrix&&rec?.flags===0){
+        // Native unrotated record keeps its base rotation but follows the parent pivot.
+        matrix=new T.Matrix4().makeTranslation(pos.x,pos.y,pos.z);
+      }
+      if(!matrix){
+        if(rec?.flags&1)unsupported++;
+        // Keep unsupported and non-procedural parts in their rest hierarchy.
+        local.makeTranslation(p.pivot.x-(parts[p.parent]?.pivot.x||0),p.pivot.y-(parts[p.parent]?.pivot.y||0),p.pivot.z-(parts[p.parent]?.pivot.z||0));
+        matrix=parent?parent.clone().multiply(local):local.clone();
+      }
+      globals[i]=matrix;
+      affines[i]=matrix.clone().multiply(new T.Matrix4().makeTranslation(-p.pivot.x,-p.pivot.y,-p.pivot.z));
+      p.node.matrixAutoUpdate=false;
+      p.node.matrix.copy(parent?parent.clone().invert().multiply(matrix):matrix);
+      p.node.matrix.decompose(p.node.position,p.node.quaternion,p.node.scale);
+      p.node.matrixWorldNeedsUpdate=true;
+      return matrix;
+    };
+    for(let i=0;i<parts.length;i++)solve(i);
+    return {applied,unsupported};
+  }
+  function applyProcedures(T,root,values={},seconds=0){
+    let applied=0,unsupported=0;
+    root?.traverse(level=>{
+      if(level.userData.nativeFormat!=="GPM"||!level.userData.procedures?.some(r=>r.flags&1))return;
+      const result=applyLevelProcedures(T,level,values,seconds);
+      applied+=result.applied;unsupported+=result.unsupported;
+    });
+    return {applied,unsupported};
+  }
+  function hasTimeProcedures(root){
+    let timed=false;root?.traverse(level=>{for(const r of level.userData.procedures||[])if(r.flags&1)for(const c of [...r.channels,...r.scaleChannels])if(c.hi!==c.lo&&(c.type&0xf0)&&[2,4,7].includes(c.type&15)&&c.type!==0x71)timed=true;});return timed;
+  }
+  function proceduralControls(root){
+    const names=new Set();
+    root?.traverse(level=>{
+      if(level.userData.nativeFormat!=="GPM")return;
+      for(const r of level.userData.procedures||[])if((r.flags&1)&&!(r.flags&~0x3d))for(const c of [...(r.flags&4?r.channels:[]),...(r.flags&16?r.scaleChannels.slice(0,1):r.flags&32?r.scaleChannels:[])]){
+        const name=level.userData.controls?.[c.index];
+        if(c.type===0x71&&name)names.add(name);
+      }
+    });
+    return [...names];
+  }
+  async function makeLevel(T,read,entry,model){
+    const {group,meshes}=buildLevelGeometry(T,model);
+    const mats=new Map();
+    for(const {mat} of meshes)if(!mats.has(mat))mats.set(mat,mat<0?Promise.resolve(new T.MeshPhongMaterial({color:0x999999,side:T.DoubleSide})):makeMaterial(T,read,entry,model,model.materials[mat]));
+    await Promise.all(meshes.map(async({mesh,mat})=>{mesh.material=await mats.get(mat);}));
     return group;
   }
   async function load(T,read,entry,levels=[0,1],distance=level=>level*280){
@@ -230,7 +393,7 @@ globalThis.BHDNativeLoader = (() => {
     }
     if(built.length>1){const lod=new T.LOD();for(const [level,obj] of built)lod.addLevel(obj,distance(level));root.add(lod);}
     else root.add(built[0][1]);
-    root.userData.source="3di";root.userData.nativeFile=entry.file;return root;
+    root.userData.source="3di";root.userData.nativeFile=entry.file;root.userData.nativeFormat=main.format;root.userData.userPoints=main.userPoints;root.userData.proceduralControls=proceduralControls(root);root.userData.proceduralTime=hasTimeProcedures(root);root.userData.proceduralResult=applyProcedures(T,root);return root;
   }
   // One authoritative set of material metadata/uniforms for both backends.
   function materialFeatures(material){
@@ -238,5 +401,5 @@ globalThis.BHDNativeLoader = (() => {
     return lit||filtered||detail?{tag:lit?.tag??null,filtered,detail:detail||null}:null;
   }
   function materialUniforms(T){return {...getLightingUniforms(T),bhdMipBias:mipBias};}
-  return {entryFor,fallbackFor,load,keyFor,cloneMaterial,copyDetail,setTextureQuality,textureQualityInfo,setEnvironmentLighting,materialFeatures,materialUniforms};
+  return {entryFor,fallbackFor,load,buildLevelGeometry,applyProcedures,proceduralControls,channelValue,keyFor,environmentTexture:(T,read,name)=>{const file=textureFiles.get(String(name).toLowerCase());if(!file)throw Error("Missing sky texture "+name);return detailTexture(T,read,file);},cloneMaterial,copyDetail,setTextureQuality,textureQualityInfo,setEnvironmentLighting,materialFeatures,materialUniforms};
 })();

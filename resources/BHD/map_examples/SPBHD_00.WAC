@@ -1,0 +1,45 @@
+;TOD Test
+;
+;sun # # #              sets sun rgb    ENV override
+;sky # # #              sets sky rgb
+;ground # # #           sets ground rgb
+;lightning # # #        sets the color of the lightning
+;cloud # # #            sets the cloud color
+;gain # # #             sets the brightness of the whole scene
+;skyfogcolor # # #      set fogcolor to R,G,B (same as fogcolor)
+;fogcolor # # #         set fogcolor to R,G,B, changes in 1 second
+;fogtype #              set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist #              sets fogdist to # meters (same as set(fog,#)
+;
+
+;**************   Time of Day Change Fade to Night   **************  
+
+
+
+
+ 
+
+if never and past 2 then  ;Must occur after 1 tick or else will click to settings upon mission start
+
+colorfade 1200      ;Time (in seconds, MAX 3600 = 1hr) to fade to settings below (Default 0)
+
+cloud 6 6 6
+skyfogcolor 4 4 4
+fogcolor 8 8 8
+fogtype 2
+
+sunfade 100 120
+
+colorfade 0       ;Reset Time variable to avoid resetting other mission event
+
+colorfade 900
+
+sun 2 2 2
+sky 8 8 8
+ground 2 2 2
+
+colorfade 0
+
+
+
+endif
