@@ -378,6 +378,67 @@ module.exports = async function testResources(win) {
     check(vehicleSourceModes.wac.mode==='on','Unavailable WAC clears old exclusion');
     boarding.sourceAvailability=true;
     boarding.sourceModes=true;
-    return {origin:location.origin, secure:isSecureContext, folderMenuAbsent, catalogs, files, blocked, blockedList, map, helperCounts,skyInfo,orientation,gizmo,hierarchy,procedural,boarding};
+    await loadMisFile(await read('resources/BHD/map_examples/SPBHD_00.bms'));
+    const simulationSpeed=renderUiState.vehicleSimulationSpeed;
+    renderUiState.vehicleSimulationSpeed=1;
+    const trackCrossing=(ids,x,y,waypoints)=>{
+      const pair=ids.map(id=>[...vehicleSimulation.vehicles.values()].find(v=>v.ssn===id));
+      let closest=null;
+      const passed=[false,false];
+      return {ids,pair,measure(){
+        const distances=pair.map(v=>Math.hypot(v.pose.x-x,v.pose.y-y));
+        for(let i=0;i<pair.length;i++)if(distances[i]<12)passed[i]=true;
+        if(distances.every(d=>d<25)){
+          const distance=Math.hypot(pair[0].pose.x-pair[1].pose.x,pair[0].pose.y-pair[1].pose.y);
+          closest=Math.min(closest??Infinity,distance);
+        }
+      },result(){
+        return {ids,closest,passed,reached:pair.map((v,i)=>v.visited.has(waypoints[i]))};
+      }};
+    };
+    const trackGroundRoutes=async speed=>{
+      await toggleVehicleSimulation();
+      const crossings=[
+        trackCrossing([4986,4992],1313,711,['3:2','4:10']),
+        trackCrossing([4901,4985],1002,327,['1:7','2:12']),
+      ];
+      check(Math.abs(crossings[0].pair[0].drive.contactRadius-289583/65536)<1e-8,'Original ETek2 contact radius');
+      renderUiState.vehicleSimulationSpeed=speed;
+      for(let step=0;step<300/(speed*VEHICLE_SIMULATION_STEP);step++){
+        tickVehicleSimulation(VEHICLE_SIMULATION_STEP);
+        for(const crossing of crossings)crossing.measure();
+      }
+      stopVehicleSimulation();
+      const results=crossings.map(crossing=>crossing.result());
+      check(results.every(crossing=>[...crossing.passed,...crossing.reached].every(Boolean)),
+        'SPBHD_00 routes must clear both crossings at '+speed+'x: '+JSON.stringify(results));
+      return results;
+    };
+    const normalRoutes=await trackGroundRoutes(1);
+    const fastRoutes=await trackGroundRoutes(10);
+    check(normalRoutes[0].closest>2&&normalRoutes[0].closest<6,'First crossing must include a close pass');
+
+    // Recreate the controlled retail approach to the second crossing using the authored waypoint lists.
+    await toggleVehicleSimulation();
+    renderUiState.vehicleSimulationSpeed=1;
+    const controlled=trackCrossing([4901,4985],1002,327,['1:7','2:12']);
+    const starts=[[979,323,29.5,81,7],[1020,318,30.47,-57,12]];
+    for(const [i,v] of controlled.pair.entries()){
+      const [x,y,z,heading,number]=starts[i];
+      Object.assign(v.pose,{x,y,z,heading});
+      v.groundOffset=z-rawToWorld(getItemTerrainRawZ(worldToRaw(x),worldToRaw(y)));
+      v.pointIndex=vehicleSimulation.routes.get(v.routeId).points.findIndex(point=>point.number===number);
+    }
+    for(let step=0;step<20/VEHICLE_SIMULATION_STEP;step++){
+      tickVehicleSimulation(VEHICLE_SIMULATION_STEP);
+      controlled.measure();
+    }
+    const secondContact=controlled.result();
+    check(secondContact.closest>2&&secondContact.closest<6&&[...secondContact.passed,...secondContact.reached].every(Boolean),
+      'Both vehicles must clear the controlled second crossing: '+JSON.stringify(secondContact));
+    renderUiState.vehicleSimulationSpeed=simulationSpeed;
+    stopVehicleSimulation();
+    const groundCrossings={normalRoutes,fastRoutes,secondContact};
+    return {origin:location.origin, secure:isSecureContext, folderMenuAbsent, catalogs, files, blocked, blockedList, map, helperCounts,skyInfo,orientation,gizmo,hierarchy,procedural,boarding,groundCrossings};
   })()`);
 };

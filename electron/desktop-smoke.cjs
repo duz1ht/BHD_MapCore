@@ -19,6 +19,44 @@ module.exports=async function testDesktop(win,access,appRoot){
     const shortcutBounds=await js(`(()=>{openKeyboardShortcuts();const bounds=[];for(const tab of keyboardShortcutsTabs){tab.click();const r=document.getElementById('keyboardShortcutsWindow').getBoundingClientRect();bounds.push([r.x,r.y,r.width,r.height]);}closeKeyboardShortcuts();return bounds;})()`);
     assert.ok(shortcutBounds.every(b=>JSON.stringify(b)===JSON.stringify(shortcutBounds[0])),'Keyboard Shortcuts bounds changed between tabs');
     console.log('Version and fixed Keyboard Shortcuts window: PASS');
+    const environmentLayout=await js(`(()=>{
+      openSectionEditor('general_information');
+      selectGeneralInfoTab('environment');
+      try{
+        const panel=document.getElementById('giEnvironmentPanel');
+        const [left,right]=Array.from(panel.children,element=>element.getBoundingClientRect().width);
+        const expected=.7*Math.max(290,(left+right)/2.8);
+        const environmentRow=giEnvironment.closest('.giRow');
+        return {
+          dropdownOrder:environmentRow.previousElementSibling.contains(giTerrain)
+            && environmentRow.nextElementSibling.contains(giTiles),
+          narrower:Math.abs(left-expected)<1
+        };
+      }finally{closeSectionEditor();}
+    })()`);
+    assert.deepEqual(environmentLayout,{dropdownOrder:true,narrower:true},'Environment dropdown order and settings column width');
+    assert.equal(await js(`(()=>{
+      const count=state.sectionBlocks.length;
+      openSectionEditor('general_information');
+      const clean=giApplyBtn.disabled&&state.sectionBlocks.length===count&&!hasMapLoaded();
+      giCancelBtn.click();
+      return clean;
+    })()`),true,'Opening General Information leaves an empty editor unchanged');
+    const recentArrow = await js(`(()=>{
+        const fileMenu=document.querySelector('.menuRoot[data-menu="file"]');
+        fileMenu.querySelector('.menuRootBtn').click();
+        try{
+          const recent=fileMenu.querySelector('.recentMissionMenu > .menuSubmenuBtn');
+          const shortcut=fileMenu.querySelector('.menuShortcut');
+          const style=getComputedStyle(recent);
+          return {
+            visible:getComputedStyle(recent,'::after').content.includes('›'),
+            aligned:style.display==='flex' && style.justifyContent==='space-between'
+              && recent.getBoundingClientRect().right-parseFloat(style.paddingRight)===shortcut.getBoundingClientRect().right
+          };
+        }finally{closeMenus();}
+      })()`);
+    assert.deepEqual(recentArrow,{visible:true,aligned:true},'Open Recent arrow aligns with File shortcuts');
     if(process.platform==='win32'){
       const geometry=async()=>js(`(()=>{
         const overlay=navigator.windowControlsOverlay, area=overlay.getTitlebarAreaRect();
@@ -86,7 +124,7 @@ module.exports=async function testDesktop(win,access,appRoot){
     queued.attach(win);
     await wait("state.filename==='First Map.bms' && !missionLoadPending && !externalMissionPending",'launch file');
     assert.equal(await js('state.mapTiles.records.length'),161);
-    assert.equal(win.getTitle(),'First Map.bms | BHD MapCore');
+    assert.equal(win.getTitle(),'Stadium Feud A | BHD MapCore');
     // Use Chromium's actual hit testing rather than invoking the toggle directly.
     win.webContents.debugger.attach('1.3');
     const click=async id=>{
@@ -179,7 +217,7 @@ module.exports=async function testDesktop(win,access,appRoot){
     await js("document.getElementById('newMapConfirmDiscard').click()");
     await wait("state.filename==='Second Map.bms' && !missionLoadPending && !externalMissionPending",'drop load');
     assert.equal(await js('state.mapTiles.records.length'),161);
-    assert.equal(win.getTitle(),'Second Map.bms | BHD MapCore');
+    assert.equal(win.getTitle(),'Stadium Feud A | BHD MapCore');
     await drag([first,second]);
     await wait("statusEl.textContent.includes('Drop one MIS or BMS')",'multiple file rejection');
     await js("window.dispatchEvent(new DragEvent('drop',{dataTransfer:new DataTransfer()}))");
@@ -187,9 +225,81 @@ module.exports=async function testDesktop(win,access,appRoot){
     win.webContents.debugger.detach();
     const shortcuts=await js(`(()=>{const keys=[['o',false,'file.open'],['s',false,'file.save'],['s',true,'file.saveAs'],['w',false,'file.exit']];const calls=[];for(const [key,shift,command] of keys){const previous=menuHandlers[command];try{menuHandlers[command]=()=>calls.push(command);document.dispatchEvent(new KeyboardEvent('keydown',{key,ctrlKey:true,shiftKey:shift,bubbles:true,cancelable:true}));}finally{menuHandlers[command]=previous;}}return calls;})()`);
     assert.deepEqual(shortcuts,['file.open','file.save','file.saveAs','file.exit']);
-    await js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'n',ctrlKey:true,bubbles:true,cancelable:true}))");
+    await js("setTopView(true);document.dispatchEvent(new KeyboardEvent('keydown',{key:'n',ctrlKey:true,bubbles:true,cancelable:true}))");
     await wait("!state.filename && !!state.rawText && document.title==='Untitled | BHD MapCore'",'Ctrl+N');
+    await wait("statusEl.textContent==='New map project created.'",'new map initialized');
+    const newMap=await js(`(()=>{
+      const general=state.sectionBlocks.find(section=>section.kind==='general_information');
+      return {terrain:general.kv.terrain,loadedTerrain:loadedTrnName,environment:general.kv.sunset,
+        skyHeight:currentMissionEnvironment()?.env.height,cameraZ:cam.pos.z,perspective:!topViewLocked};
+    })()`);
+    assert.deepEqual(newMap,{terrain:'Flat',loadedTerrain:'Flat.TRN',environment:'day1',skyHeight:100,cameraZ:30,perspective:true});
     assert.equal(await js('hasUnsavedMission()'),true);
+    await js(`(()=>{
+      const check=(ok,message)=>{if(!ok)throw Error(message);};
+      const select=(control,value)=>{
+        control.value=value;
+        control.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+      const before=getCurrentMisText();
+      const terrain=loadedTrnName;
+      openSectionEditor('general_information');
+      check(giApplyBtn.textContent==='Apply'&&giApplyBtn.disabled,'Apply is initially disabled');
+      select(giEnvironment,'night5');
+      check(!giApplyBtn.disabled,'Environment change enables Apply');
+      select(giEnvironment,'day1');
+      check(giApplyBtn.disabled,'Reverting the environment disables Apply');
+      const otherTerrain=Array.from(giTerrain.options).find(option=>option.value.toLowerCase()==='dvd1').value;
+      select(giTerrain,otherTerrain);
+      select(giEnvironment,'night5');
+      giFogDistEnabled.click();
+      giFogLevel.value='87';
+      giFogLevel.dispatchEvent(new Event('input',{bubbles:true}));
+      check(loadedTrnName===terrain&&getCurrentMisText()===before&&currentMissionEnvironment().env.height===100&&currentMissionEnvironment().fog.end===1000,'Draft settings reached the live map');
+      giCancelBtn.click();
+      check(getCurrentMisText()===before,'Cancel changed the map');
+      openSectionEditor('general_information');
+      select(giTerrain,otherTerrain);
+      select(giEnvironment,'night5');
+      giFogDistEnabled.click();
+      giFogLevel.value='87';
+      giFogLevel.dispatchEvent(new Event('input',{bubbles:true}));
+      giApplyBtn.click();
+    })()`);
+    await wait("!generalInfoApplying&&state.terrainLoad.phase==='ready'&&loadedTrnName.toLowerCase()==='dvd1.trn'",'terrain applied');
+    assert.equal(await js("state.sectionEditorOpen&&giApplyBtn.disabled&&currentMissionEnvironment().env.height===40&&currentMissionEnvironment().fog.end===87"),true);
+    await js('giCancelBtn.click()');
+    assert.equal(await js('currentMissionEnvironment().fog.end'),87,'Closing after Apply retains the applied values');
+    await js(`(()=>{
+      const check=(ok,message)=>{if(!ok)throw Error(message);};
+      const envColor=getEnvironmentFog('night5').fogRgb;
+      const inherited=encodeFogColor(envColor.r,envColor.g,envColor.b);
+      const expected=0x0e409f;
+      openSectionEditor('general_information');
+      check(giFogColor.type==='color'&&giFogColor.disabled&&readFogColorPicker()===inherited,'The disabled picker displays the environment color');
+      giFogColorEnabled.click();
+      giFogColor.value='#0e409f';
+      giFogColor.dispatchEvent(new Event('input',{bubbles:true}));
+      check(!giFogColor.disabled&&!giApplyBtn.disabled,'Choosing a color enables Apply');
+      check(missionFogSettings({},true).color===expected&&currentMissionEnvironment().fog.color===inherited,'Color stays in the preview until Apply');
+      giApplyBtn.click();
+      const mis=getCurrentMisText();
+      const general=parsed=>parsed.sectionBlocks.find(section=>section.kind==='general_information').kv;
+      check(general(parseMIS(mis)).fog_color===String(expected),'MIS writes the decimal RGB value');
+      const bms=compileBms(mis);
+      const header=new DataView(bms.buffer,bms.byteOffset,bms.byteLength);
+      const colorFlag=GENERAL_ATTRIB_BITS.fogColorOverride;
+      check(header.getUint32(160,true)===expected&&(header.getUint32(136,true)&colorFlag)!==0,'BMS writes the same packed RGB value and override flag');
+      giCancelBtn.click();
+      openSectionEditor('general_information');
+      check(giFogColor.value==='#0e409f'&&giFogColorEnabled.checked&&giApplyBtn.disabled,'Applied RGB value is restored in the picker');
+      giFogColorEnabled.click();
+      giApplyBtn.click();
+      const disabled=general(parseMIS(getCurrentMisText()));
+      check(disabled.fog_color===String(expected)&&(Number(disabled.attrib)&colorFlag)===0,'Disabling the override preserves the saved RGB value');
+      check(currentMissionEnvironment().fog.color===inherited,'Disabled override uses the environment color');
+      giCancelBtn.click();
+    })()`);
     return {gizmoDrag:true,insertMode:true,settings:true,icon:true,launch:true,drop:true,cancel:true,discard:true,til:161,multipleRejected:true,shortcutNew:true,shortcuts,title:true};
   }finally{if(win.webContents.debugger.isAttached())win.webContents.debugger.detach();await fs.rm(dir,{recursive:true,force:true});}
 };

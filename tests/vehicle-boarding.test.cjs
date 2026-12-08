@@ -183,7 +183,7 @@ test('ground vehicle, three boat motors and airplane complete routes, preserve G
   const ground=motor==='cveh',aircraft=motor==='cpln';
   const v=vehicle(1,{routeId:1,helicopter:false,guarded:true}),s=fixture([v]);
   v.speed=10;v.useWaypointZ=aircraft;v.followsTerrain=ground;v.groundOffset=5;v.navigation.aircraft=aircraft;
-  if(ground){delete v.navigation;v.drive={speed:0,turnRate:60,halfWidth:1.6,halfLength:2.9};}
+  if(ground){delete v.navigation;v.drive={speed:0,turnRate:60,contactRadius:4};}
   else Object.assign(v.navigation,{turnRate:60,turnDivisor:{cbot:16,cbbt:64,cjbt:128,cpln:8}[motor]});
   s.groundVehicles=ground?[v]:[];
   s.routes.get(1).points=[[0,150,5],[100,200,5],[100,350,5]].map(([x,y,z],number)=>({x,y,z,number,radius:10,advanceEvent:-1}));
@@ -195,12 +195,26 @@ test('ground vehicle, three boat motors and airplane complete routes, preserve G
  }
  console.log(JSON.stringify({nonHelicopter:results}));
 });
-test('convoy clearance prevents rear vehicle overlapping a stationary leader',()=>{
+test('retail ground contact displaces the moving vehicle without braking or moving a stopped vehicle',()=>{
  const a=vehicle(1,{routeId:1,helicopter:false}),b=vehicle(2,{guarded:true,helicopter:false}),s=fixture([a,b]);
- for(const v of [a,b]){delete v.navigation;v.drive={speed:0,turnRate:60,halfWidth:1.6,halfLength:2.9};v.useWaypointZ=false;v.groundOffset=5;v.followsTerrain=true;}
- b.pose.y=20;s.groundVehicles=[a,b];
- for(let i=0;i<600;i++)tick(s,a,.05);
- assert.ok(a.pose.y>10&&a.pose.y<=14.2+1e-8);assert.ok(b.pose.y-a.pose.y>=5.8-1e-8);
+ a.drive={speed:10,contactRadius:4};
+ b.drive={speed:0,contactRadius:4};
+ b.pose.y=5;
+ s.groundVehicles=[a,b];
+ c.resolveGroundVehicleContacts(s);
+ assert.ok(Math.abs(a.pose.y+3/16)<1e-12);
+ assert.ok(Math.abs(a.pose.x)<1e-12);
+ assert.equal(a.drive.speed,10);
+ assert.equal(b.pose.y,5);
+ assert.deepEqual([...s.moved],[a.id]);
+ a.pose.y=0;
+ a.pose.heading=b.pose.heading=90;
+ c.resolveGroundVehicleContacts(s);
+ assert.equal(a.pose.y,0,'side contact uses the narrower reach');
+ a.pose.heading=b.pose.heading=0;
+ b.pose.z=10;
+ c.resolveGroundVehicleContacts(s);
+ assert.equal(a.pose.y,0,'height separation is doubled');
 });
 test('simulation time and pose are independent of frame cadence and speed multiplier',()=>{
  const run=(frame,speed)=>{

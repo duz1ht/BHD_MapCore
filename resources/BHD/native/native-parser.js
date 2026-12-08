@@ -10,6 +10,13 @@ const toViewer=(x,y,z)=>[-y,x,z];
       return{name:r.str(p+0x20,nameLength)||`usrp_${index}`,position:toViewer(x/65536,y/65536,z/65536),direction:toViewer(rx/65536,ry/65536,rz/65536),subobjectIndex:r.i32(p+24),type:r.i32(p+28),index,boneIndex:index+1};
     });
   }
+  function readModelRadius(buffer){
+    if(!buffer||buffer.byteLength<0x64)return null;
+    const r=new Reader(buffer);
+    if(!['GPM','GPS','GPP'].includes(r.str(0,3))||r.u8(3)!==2)return null;
+    const radius=r.i32(0x60);
+    return radius>0?radius/65536:null;
+  }
   function parse(buffer,lodIndex=0){
     const r=new Reader(buffer);r.need(0,236,'Arquivo pequeno demais para um modelo de Black Hawk Down');
     const magic=r.str(0,3),subtype=String.fromCharCode(r.u8(2));
@@ -113,6 +120,6 @@ const toViewer=(x,y,z)=>[-y,x,z];
     return {width:w,height:h,rgba:out};
   }
   function decodeDds(buffer){const r=new Reader(buffer);if(r.str(0,4)!=='DDS')throw Error('DDS inválido');const h=r.u32(12),w=r.u32(16),four=r.str(84,4),out=new Uint8Array(w*h*4),block=four==='DXT1'?8:16;if(!['DXT1','DXT3','DXT5'].includes(four))throw Error(`DDS ${four||'sem compressão'} não suportado`);const rgb=c=>{const rr=((c>>11)&31)*255/31,g=((c>>5)&63)*255/63,b=(c&31)*255/31;return[rr,g,b]},put=(x,y,c,a)=>{if(x>=w||y>=h)return;const o=(y*w+x)*4;out[o]=c[0];out[o+1]=c[1];out[o+2]=c[2];out[o+3]=a};let p=128;for(let by=0;by<h;by+=4)for(let bx=0;bx<w;bx+=4,p+=block){r.need(p,block,'DDS truncado');let alpha=Array(16).fill(255),cp=p;if(four==='DXT3'){for(let n=0;n<16;n++){const v=r.u8(p+(n>>1)*1);alpha[n]=((n&1)?v>>4:v&15)*17}cp+=8}else if(four==='DXT5'){const a0=r.u8(p),a1=r.u8(p+1),at=[a0,a1],bits=0n|BigInt(r.u8(p+2))|(BigInt(r.u8(p+3))<<8n)|(BigInt(r.u8(p+4))<<16n)|(BigInt(r.u8(p+5))<<24n)|(BigInt(r.u8(p+6))<<32n)|(BigInt(r.u8(p+7))<<40n);if(a0>a1)for(let n=1;n<=6;n++)at.push(((7-n)*a0+n*a1)/7);else{for(let n=1;n<=4;n++)at.push(((5-n)*a0+n*a1)/5);at.push(0,255)}for(let n=0;n<16;n++)alpha[n]=at[Number((bits>>BigInt(n*3))&7n)];cp+=8}const c0=r.u16(cp),c1=r.u16(cp+2),colors=[rgb(c0),rgb(c1)];if(c0>c1||four!=='DXT1'){colors.push(colors[0].map((v,i)=>(2*v+colors[1][i])/3));colors.push(colors[0].map((v,i)=>(v+2*colors[1][i])/3))}else{colors.push(colors[0].map((v,i)=>(v+colors[1][i])/2));colors.push([0,0,0])}const bits=r.u32(cp+4);for(let n=0;n<16;n++){const ci=(bits>>(n*2))&3;put(bx+n%4,by+(n>>2),colors[ci],four==='DXT1'&&c0<=c1&&ci===3?0:alpha[n])}}return{width:w,height:h,rgba:out}}
-return {parse,decodeTga,decodePcx,decodeDds};
+return {parse,readModelRadius,decodeTga,decodePcx,decodeDds};
 
 })();

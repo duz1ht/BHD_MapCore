@@ -104,6 +104,41 @@ module.exports = async function testGraphics(win, kind) {
     }
     check(skyResults.length===20,'ENV count');
     general.kv.sunset=previousSunset;renderFrame();await view.pending;
+    // Read the cloud layer alone. A matching clear color could hide a missing sky pass.
+    const fogKV={attrib:general.kv.attrib,fog_color:general.kv.fog_color,fog_level:general.kv.fog_level};
+    const pose={z:cam.pos.z,pitch:cam.pitch,yaw:cam.yaw};
+    const sample=document.createElement('canvas');sample.width=sample.height=1;
+    const ctx=sample.getContext('2d',{willReadFrequently:true});
+    const cloudPixel=color=>{
+      general.kv.fog_color=String(color);
+      view.phase=0;view.lastTime=0;
+      const {P,V}=currentPV();
+      backend.beginFrame(new T.Color(0x00ff00));
+      try{drawMissionEnvironment(P,V);}finally{backend.endFrame();}
+      const src=backend.renderer.domElement;
+      ctx.drawImage(src,Math.floor(src.width/2),Math.floor(src.height/2),1,1,0,0,1,1);
+      return ctx.getImageData(0,0,1,1).data;
+    };
+    try{
+      // SDM_01K uses Day5. This ray crosses partially fogged clouds, above the horizon.
+      cam.pos.z=10;cam.pitch=.3;cam.yaw=0;
+      general.kv.attrib=String(Number(fogKV.attrib)|GENERAL_ATTRIB_BITS.fogColorOverride);
+      const red=cloudPixel(0xff0000),blue=cloudPixel(0x0000ff);
+      check(view.fog.end===1000&&red[0]>blue[0]+25&&blue[2]>red[2]+25,'Fog Color at 1000 m must tint clouds');
+      renderUiState.showFog=false;
+      const off=cloudPixel(0xff0000);
+      check(view.uniforms.fogParams.value.x===0&&off[2]>red[2],'View > Fog must disable sky fog');
+      renderUiState.showFog=true;
+      general.kv.attrib=String(Number(general.kv.attrib)|GENERAL_ATTRIB_BITS.fogDistanceOverride);
+      general.kv.fog_level=String(numberToFixed16(200));
+      const dense=cloudPixel(0);
+      check(dense[0]<3&&dense[1]<3&&dense[2]<3,'Black fog at 200 m must cover distant clouds');
+    }finally{
+      Object.assign(general.kv,fogKV);cam.pos.z=pose.z;cam.pitch=pose.pitch;cam.yaw=pose.yaw;
+      renderUiState.showFog=true;renderFrame();
+    }
+    const envHorizon=view.state.horizon;
+    check(view.uniforms.horizon.value.distanceTo(new T.Vector3(envHorizon.r,envHorizon.g,envHorizon.b).divideScalar(255))<1e-6,'Restore ENV horizon after disabling Fog Color');
     renderUiState.showSky=false;renderFrame();check(!view.enabled,'Sky toggle');
     renderUiState.showSky=true;renderFrame();check(view.enabled,'Sky reenabled');
     const native=[...state.glb.templateByGraphic.values()].filter(t=>t?.userData?.nativeFile);
@@ -159,11 +194,53 @@ module.exports = async function testGraphics(win, kind) {
     const gp=giPreviewState();
     check(gp.backend?.kind===backend.kind && gp.terrain && !gp.backend.failed,'Terrain preview');
     renderGeneralInfoPreview();
+    const ray=new gp.THREE.Raycaster(new gp.THREE.Vector3(gp.camera.position.x,gp.camera.position.y,gp.terrainTop+1),new gp.THREE.Vector3(0,0,-1));
+    const ground=ray.intersectObject(gp.terrain,true)[0]?.point.z??gp.target.z;
+    const start=gp.camera.position.clone();
+    check(Math.abs(start.z-Math.max(gp.target.z+59.34,ground+30))<1e-6,'Terrain preview uses the new default height');
+    check(Math.abs(Math.hypot(start.x-gp.center.x,start.y-gp.center.y)-356.66)<1e-6,'Terrain preview uses the new default distance');
+    check(Math.abs(Math.atan2(start.y-gp.target.y,start.x-gp.target.x)+.099)<1e-6,'Terrain preview uses the new default heading');
+    gp.distance=gp.maxDistance;gp.elevation=1;
+    renderGeneralInfoPreview();
+    const skyCeiling=Math.max(gp.initialCameraZ,BHDEnvironment.skyCameraCeiling(getEnvironmentFog(giEnvironment.value)));
+    check(gp.camera.position.z<=skyCeiling,'Preview Sky Clamp');
+    resetGeneralInfoPreviewCamera();
+    check(gp.camera.position.distanceTo(start)<1e-6,'Reset restores the default terrain preview position');
     await gp.environment.pending;renderGeneralInfoPreview();
     check(gp.environment.ready,'Preview sky');
+    const originalFogColor=giFogColor.value;
+    giFogColorEnabled.click();giFogColor.value='#123456';
+    giFogColor.dispatchEvent(new Event('input'));
+    check(gp.environment.fog.end===1000&&gp.scene.background.getHex()===0x123456,'Preview background must follow Fog Color');
+    check(gp.environment.uniforms.horizon.value.distanceTo(new T.Vector3(18,52,86).divideScalar(255))<1e-6,'Preview clouds must follow Fog Color');
+    check(currentMissionEnvironment().fog.color!==0x123456,'Preview must leave the mission untouched');
+    giFogColorEnabled.click();
+    check(giFogColor.value===originalFogColor&&gp.scene.background.getHex()===BHDEnvironment.hex(gp.environment.state.horizon),'Restore preview ENV horizon');
     await flush(gp.backend);
     summary.terrainPreview=gp.backend.renderInfo();
     check(summary.terrainPreview.calls>0,'No terrain preview draws');
+    const environmentPanel=document.getElementById('giEnvironmentPanel');
+    const canvas=document.getElementById('giTerrainViewport');
+    const grid=document.getElementById('giTilePreviewGrid');
+    const viewportWidth=canvas.clientWidth;
+    const terrainScene=gp.scene,terrainObject=gp.terrain,sky=gp.environment,camera=gp.camera;
+    gp.distance*=.8;
+    renderGeneralInfoPreview();
+    const position=camera.position.clone();
+    const chooseTiles=value=>{
+      giTiles.value=value;
+      giTiles.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    chooseTiles('trntile1');
+    chooseTiles('trntile2');
+    check(gp.scene===terrainScene&&gp.terrain===terrainObject&&gp.environment===sky,'Switching Mission Tiles cleared the Terrain Preview');
+    await wait(()=>gp.atlasKey==='trntile2'&&grid.children.length>0,'new tileset thumbnails');
+    check(gp.camera===camera&&camera.position.distanceTo(position)<1e-6,'Switching Mission Tiles reset the preview camera');
+    check(environmentPanel.scrollWidth===environmentPanel.clientWidth&&canvas.clientWidth===viewportWidth,'Environment panel overflows horizontally with tiles');
+    chooseTiles('');
+    await wait(()=>gp.atlasKey===''&&grid.children.length===0,'clear tileset thumbnails');
+    check(gp.scene===terrainScene&&gp.camera===camera&&camera.position.distanceTo(position)<1e-6,'Removing Mission Tiles changed the terrain or camera');
+    check(environmentPanel.scrollWidth===environmentPanel.clientWidth&&canvas.clientWidth===viewportWidth,'Environment panel overflows or resizes without tiles');
     closeSectionEditor();
     const reference=await read('resources/BHD/3d_items/glb/1_person.glb');
     await importReferenceGlb(reference);

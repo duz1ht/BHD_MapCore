@@ -79,6 +79,15 @@ globalThis.BHDRendererBackend = (() => {
     }
     resize(width,height){this.renderer.setSize(width,height,false);}
     clear(){this.renderer.clear();}
+    setNativeColorOutput(active){
+      const config=profiles[this.profile],T=this.THREE;
+      // The native ENV and fog are already expressed in display RGB.
+      // In particular, the WebGPU presentation pass must not apply ACES
+      // to them again after the sky and terrain shaders have run.
+      const mapping=active||config.toneMapping!=="aces"?T.NoToneMapping:T.ACESFilmicToneMapping;
+      if(this.renderer.toneMapping!==mapping)this.renderer.toneMapping=mapping;
+      this.renderer.toneMappingExposure=active?1:config.exposure;
+    }
     beginFrame(color,alpha=1){this.renderer.setClearColor(color,alpha);this.renderer.clear(true,true,true);}
     endFrame(){}
     beginPass(clearDepth=false){if(clearDepth)this.renderer.clearDepth();this.renderer.resetState();}

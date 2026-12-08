@@ -117,6 +117,7 @@ globalThis.BHDNativeLoader = (() => {
         const buffer=await read(base+"textures/"+file);if(!buffer)throw Error("Missing texture "+file);
         const ext=file.split(".").pop().toLowerCase(),d=ext==="dds"?decodeDds(buffer):ext==="tga"?decodeTga(buffer):decodePcx(buffer);
         const t=new T.DataTexture(d.rgba,d.width,d.height,T.RGBAFormat,T.UnsignedByteType);
+        t.userData.resourceFile=base+"textures/"+file;
         t.flipY=true;t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;
         t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;trackTexture(t);t.needsUpdate=true;return t;
       })();
@@ -393,6 +394,16 @@ globalThis.BHDNativeLoader = (() => {
     }
     if(built.length>1){const lod=new T.LOD();for(const [level,obj] of built)lod.addLevel(obj,distance(level));root.add(lod);}
     else root.add(built[0][1]);
+    const files=new Set();
+    root.traverse(object=>{
+      if(!object.isMesh)return;
+      for(const material of [object.material].flat()){
+        for(const texture of [material.map,detailMaterials.get(material)]){
+          if(texture?.userData.resourceFile)files.add(texture.userData.resourceFile);
+        }
+      }
+    });
+    root.userData.modelDependencies=[...files];
     root.userData.source="3di";root.userData.nativeFile=entry.file;root.userData.nativeFormat=main.format;root.userData.userPoints=main.userPoints;root.userData.proceduralControls=proceduralControls(root);root.userData.proceduralTime=hasTimeProcedures(root);root.userData.proceduralResult=applyProcedures(T,root);return root;
   }
   // One authoritative set of material metadata/uniforms for both backends.

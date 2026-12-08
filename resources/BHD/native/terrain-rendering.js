@@ -1,8 +1,16 @@
 // Static terrain pipeline adapted from BHD_Replay terrain.js/native-lighting.js.
 globalThis.BHDTerrainRendering=(()=>{
+  // DFBHD FUN_0053ce80: native TIL orientation, using bottom-origin UVs.
   function tileOrientation(u,v,flags){
-    const o=flags===4?7:flags===7?4:flags;
-    if(o&1)u=1-u;if(o&2)v=1-v;if(o&4){const a=u;u=1-v;v=a;}return [u,v];
+    if(flags&4){const a=u;u=v;v=1-a;}
+    if(flags&1)u=1-u;if(flags&2)v=1-v;return [u,v];
+  }
+  // MED mission flags exchange native orientations 4 and 7.
+  function swapFileRotation(flags){
+    const o=flags&7;return (flags&~7)|(o===4?7:o===7?4:o);
+  }
+  function fileFlags(record){
+    return record.legacyFileFlags!==undefined?record.flags:swapFileRotation(record.flags);
   }
   // Rasterize straight RGBA in encoded space, accumulate premultiplied coverage.
   function rasterTiles(entries,img,left,top,width,height,res){
@@ -13,7 +21,7 @@ globalThis.BHDTerrainRendering=(()=>{
       const x0=Math.max(0,Math.ceil(xStart-.5)),x1=Math.min(res,Math.ceil(xStart+span-.5));
       const y0=Math.max(0,Math.ceil(yStart-.5)),y1=Math.min(res,Math.ceil(yStart+spanY-.5));
       for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
-        const [u,v]=tileOrientation((x+.5-xStart)/span,1-(y+.5-yStart)/spanY,r.flags&7);
+        const [u,v]=tileOrientation((x+.5-xStart)/span,1-(y+.5-yStart)/spanY,fileFlags(r)&7);
         const sx=Math.max(0,Math.min(63,u*64-.5)),sy=Math.max(0,Math.min(63,(1-v)*64-.5));
         const a=Math.floor(sx),b=Math.floor(sy),c=Math.min(63,a+1),d=Math.min(63,b+1),fx=sx-a,fy=sy-b;
         const p00=((oy+b)*img.w+ox+a)*4,p10=((oy+b)*img.w+ox+c)*4,p01=((oy+d)*img.w+ox+a)*4,p11=((oy+d)*img.w+ox+c)*4;
@@ -95,5 +103,5 @@ globalThis.BHDTerrainRendering=(()=>{
     const {u}=b;u.light.value.set(...light(env));u.native.value=active?1:0;u.detail.value=detail||b.neutral;u.detailEnabled.value=detail&&scale>0?1:0;u.detailScale.value=1024*(scale||0);
     if(b.nodes)b.nodes.detail.value=u.detail.value;
   }
-  return {tileOrientation,rasterTiles,light,detailInfo,loadDetail,configure,updateOverlay,updateLighting};
+  return {tileOrientation,swapFileRotation,fileFlags,rasterTiles,light,detailInfo,loadDetail,configure,updateOverlay,updateLighting};
 })();
