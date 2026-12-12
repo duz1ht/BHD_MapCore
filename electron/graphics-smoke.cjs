@@ -141,6 +141,60 @@ module.exports = async function testGraphics(win, kind) {
     check(view.uniforms.horizon.value.distanceTo(new T.Vector3(envHorizon.r,envHorizon.g,envHorizon.b).divideScalar(255))<1e-6,'Restore ENV horizon after disabling Fog Color');
     renderUiState.showSky=false;renderFrame();check(!view.enabled,'Sky toggle');
     renderUiState.showSky=true;renderFrame();check(view.enabled,'Sky reenabled');
+    // Render native materials on a flat white surface, with one draw for two instances.
+    // Under the black Night1 ENV only the instance near the native light should be visible.
+    const lightScene=new T.Scene();
+    const lightCamera=new T.OrthographicCamera(-2,2,1,-1,.1,20);
+    lightCamera.position.z=3;
+    const shadeMaterial=BHDNativeLoader.cloneMaterial((()=>{
+      let source;
+      for(const template of state.glb.templateByGraphic.values()){
+        template.traverse(o=>{
+          if(source||!o.isMesh)return;
+          const features=BHDNativeLoader.materialFeatures(o.material);
+          if(features?.tag===2&&!features.detail)source=o.material;
+        });
+        if(source)return source;
+      }
+      throw Error('Missing lit 3DI material');
+    })());
+    shadeMaterial.map=null;shadeMaterial.color.setHex(0xffffff);shadeMaterial.alphaTest=0;
+    const shadeGeometry=new T.PlaneGeometry(1.25,1.25);
+    shadeGeometry.setAttribute('bhdUv2',shadeGeometry.getAttribute('uv'));
+    const lamp=await BHDNativeLoader.load(T,loadBinaryResource,BHDNativeLoader.entryFor('lpost02'),[0]);
+    check(lamp.userData.localLights.length===1,'Read Lpost02 from native light data');
+    // Retain the fixture color but place its light above the left surface.
+    const authored=lamp.userData.localLights[0];
+    const fixture=new T.Group();fixture.userData.localLights=[{...authored,position:[-1,0,1],radius:1.6}];
+    const identity=new T.Matrix4();
+    const object=(slot,x,template=new T.Group())=>({slot,position:new T.Vector3(x,0,0),template,matrix:identity,scale:1});
+    const surfaces=backend.createInstanceMesh(shadeGeometry,shadeMaterial,2);
+    surfaces.setMatrixAt(0,new T.Matrix4().makeTranslation(-1,0,0));
+    surfaces.setMatrixAt(1,new T.Matrix4().makeTranslation(1,0,0));
+    backend.completeInstanceMesh(surfaces);
+    lightScene.add(surfaces);
+    const lightSlot=BHDSceneLighting.capacity-2;
+    BHDSceneLighting.bind(surfaces,lightSlot);
+    BHDSceneLighting.rebuild(T,[object(lightSlot,-1),object(lightSlot+1,1),object(0,-1,fixture)],()=>1);
+    const lightSample=(environment,x)=>{
+      BHDNativeLoader.setEnvironmentLighting(environment);
+      backend.beginFrame(new T.Color(0));
+      try{backend.renderPass(lightScene,lightCamera);}finally{backend.endFrame();}
+      const src=backend.renderer.domElement;
+      ctx.drawImage(src,Math.floor(src.width*x),Math.floor(src.height*.5),1,1,0,0,1,1);
+      return ctx.getImageData(0,0,1,1).data[0];
+    };
+    const night=GENERAL_ENV_DATA.get('night1').objectLighting;
+    const litLamp=lightSample(night,.25),outsideLamp=lightSample(night,.75);
+    const debugSlot=Array.from(BHDSceneLighting.texture(T).image.data.slice(lightSlot*36,lightSlot*36+12));
+    BHDSceneLighting.bind(surfaces,0);
+    const night3=GENERAL_ENV_DATA.get('night3').objectLighting;
+    const night3Pixel=lightSample(night3,.25);
+    check(litLamp>40&&outsideLamp<3,'3DI lamp range and per-instance lighting '+JSON.stringify({litLamp,outsideLamp,night3Pixel,debugSlot}));
+    check(night3Pixel>80&&night3Pixel<150,'Night3 must keep native sky and sun without vertex_rgb '+night3Pixel);
+    backend.releaseInstanceMesh(surfaces);shadeGeometry.dispose();shadeMaterial.dispose();
+    lamp.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+    missionObjectLightingDirty=true;renderFrame();
     const native=[...state.glb.templateByGraphic.values()].filter(t=>t?.userData?.nativeFile);
     const summary={kind:backend.kind,gizmoChecks,skyResults,tileInfo,secondMap,terrain:state.threeTerrain.visibleTileMap.size,water:state.threeOverlays.waterMap.size,
       chunks:state.mapTiles.overlayChunks.size,instances:state.glb.itemInstances.size,batched:state.glb.batchedItemLookup.size,

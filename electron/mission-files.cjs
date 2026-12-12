@@ -113,6 +113,26 @@ async function replaceFiles(entries) {
 
 // Paths remain in the main process. The renderer can reopen only opaque recent IDs.
 const RECENT_LIMIT=15;
+function cleanMissionTitle(value){
+  return String(value??'').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,255);
+}
+async function readRecentMissionTitle(file){
+  if(formatOf(file)==='bms'){
+    const handle=await fs.open(file,'r');
+    try{
+      const header=Buffer.alloc(616);
+      if((await handle.read(header,0,header.length,0)).bytesRead!==header.length||header.subarray(0,4).toString('hex')!=='424d5311')return '';
+      const name=header.subarray(4,36),end=name.indexOf(0);
+      return cleanMissionTitle(new TextDecoder('windows-1252').decode(end<0?name:name.subarray(0,end)));
+    }finally{await handle.close();}
+  }
+  const {bytes}=await readLimited(file,MAX_MISSION);
+  let text=new TextDecoder('utf-8').decode(bytes);
+  if(text.includes('\uFFFD'))text=new TextDecoder('windows-1252').decode(bytes);
+  const general=text.match(/^[ \t]*begin[ \t]+general_information[ \t]*\r?\n([\s\S]*?)^[ \t]*end[ \t]+general_information\b/im);
+  const name=general?.[1].match(/^[ \t]*name[ \t]+([^\r\n]*)/im)?.[1]?.trim()??'';
+  return cleanMissionTitle(name.replace(/^"(.*)"$/,'$1').replace(/\\"/g,'"').replace(/\\\\/g,'\\'));
+}
 async function createMissionHistory(directory){
   const file=directory?path.join(directory,'mission-history.json'):null;
   const key=value=>process.platform==='win32'?value.toLowerCase():value;
@@ -158,7 +178,22 @@ async function createMissionHistory(directory){
     },
     async list(){
       const snapshot=entries.slice(),checks=await Promise.all(snapshot.map(available));
-      return snapshot.filter((entry,i)=>checks[i]&&entries.includes(entry)).map(e=>({id:e.id,name:path.basename(e.file),directory:path.dirname(e.file)}));
+      const result=[];
+      for(const [i,entry] of snapshot.entries()){
+        if(!checks[i]||!entries.includes(entry))continue;
+        let missionName='';
+        try{
+          const stat=await regularFile(entry.file);
+          const stamp=stat.mtimeMs+':'+stat.ctimeMs+':'+stat.size;
+          if(entry.titleStamp!==stamp){
+            entry.missionName=await readRecentMissionTitle(entry.file);
+            entry.titleStamp=stamp;
+          }
+          missionName=entry.missionName||'';
+        }catch(_){}
+        if(entries.includes(entry))result.push({id:entry.id,name:path.basename(entry.file),missionName,directory:path.dirname(entry.file)});
+      }
+      return result;
     },
     async resolve(id){
       const entry=entries.find(e=>e.id===id);

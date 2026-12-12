@@ -10,6 +10,42 @@ const toViewer=(x,y,z)=>[-y,x,z];
       return{name:r.str(p+0x20,nameLength)||`usrp_${index}`,position:toViewer(x/65536,y/65536,z/65536),direction:toViewer(rx/65536,ry/65536,rz/65536),subobjectIndex:r.i32(p+24),type:r.i32(p+28),index,boneIndex:index+1};
     });
   }
+  // FUN_00514d70 lays out the CDTA arrays and assigns each volume to
+  // a collision part. FUN_00474f00 uses only volumes with type 8.
+  function readInteriorVolumes(r,header,size){
+    const vertices=r.u32(header+0x30),normals=r.u32(header+0x38);
+    const faces=r.u32(header+0x40),parts=r.u32(header+0x48);
+    const colors=r.u32(header+0x50),planeCount=r.u32(header+0x58),volumeCount=r.u32(header+0x60);
+    if(!volumeCount)return [];
+    const partStart=header+136+vertices*8+normals*8+faces*44;
+    const planeStart=partStart+parts*128+colors*12;
+    const volumeStart=planeStart+planeCount*16;
+    if(volumeStart+volumeCount*96>header+136+size)return [];
+
+    const interiors=[];
+    let volume=0,plane=0;
+    for(let part=0;part<parts;part++){
+      const count=r.u32(partStart+part*128+0x1c);
+      if(volume+count>volumeCount)return [];
+      for(let end=volume+count;volume<end;volume++){
+        const offset=volumeStart+volume*96;
+        const count=r.u32(offset+0x48);
+        if(plane+count>planeCount)return [];
+        if(r.u32(offset)===8){
+          // CDTA is already Z-up. At heading zero, world XY is (-CDTA Y, CDTA X).
+          const bounds=[-r.i32(offset+0x3c),r.i32(offset+0x30),r.i32(offset+0x40),
+                        -r.i32(offset+0x38),r.i32(offset+0x34),r.i32(offset+0x44)];
+          const planes=Array.from({length:count},(_,i)=>{
+            const p=planeStart+(plane+i)*16;
+            return [-r.i32(p+4),r.i32(p),r.i32(p+8),r.i32(p+12)];
+          });
+          interiors.push({part,bounds,planes});
+        }
+        plane+=count;
+      }
+    }
+    return interiors;
+  }
   function readModelRadius(buffer){
     if(!buffer||buffer.byteLength<0x64)return null;
     const r=new Reader(buffer);
@@ -28,7 +64,9 @@ const toViewer=(x,y,z)=>[-y,x,z];
     let pos=236,userPointCount=r.u32(0xb0);model.userPoints=readUserPoints(r,pos,userPointCount);pos+=userPointCount*48;
     r.need(pos,4);const texCount=r.u32(pos);pos+=4;if(texCount>10000)throw Error('Quantidade de texturas inválida');
     for(let i=0;i<texCount;i++,pos+=60){r.need(pos,60,`Entrada de textura ${i} truncada`);model.textures.push({name:r.str(pos,36),id:r.i16(pos+0x24),flags:r.u16(pos+0x26)})}
-    r.need(pos,136,'Cabeçalho CDTA truncado');const cdtaSize=r.u32(pos+4);r.need(pos+136,cdtaSize,'Dados CDTA truncados');pos+=136+cdtaSize;
+    r.need(pos,136,'Cabeçalho CDTA truncado');const cdtaSize=r.u32(pos+4);r.need(pos+136,cdtaSize,'Dados CDTA truncados');
+    model.interiorVolumes=lodIndex===0?readInteriorVolumes(r,pos,cdtaSize):[];
+    pos+=136+cdtaSize;
     const vertCount=r.u32(0x88),stride=subtype==='M'?44:subtype==='S'?48:60,uvOff=subtype==='P'?44:subtype==='S'?32:28;
     r.need(pos,vertCount*stride,'Dados de vértices truncados');
     for(let i=0;i<vertCount;i++){const p=pos+i*stride,[x,y,z]=toViewer(r.f32(p),r.f32(p+4),r.f32(p+8)),normal=toViewer(r.f32(p+12),r.f32(p+16),r.f32(p+20));model.vertices.push({x,y,z,u:r.f32(p+uvOff),v:1-r.f32(p+uvOff+4),u2:r.f32(p+uvOff+8),v2:1-r.f32(p+uvOff+12)});model.normals.push(normal)}pos+=vertCount*stride;
@@ -61,6 +99,30 @@ const toViewer=(x,y,z)=>[-y,x,z];
       model.controls=Array.from({length:controlCount},(_,i)=>r.str(tail+i*44,16));
       const start=tail+controlCount*44;
       model.alignments=Array.from({length:matrixCount},(_,i)=>Array.from({length:16},(_,j)=>r.f32(start+i*64+j*4)));
+    }
+    // FUN_00510e10: optional GP light block after controls and matrices.
+    // Keep authored color curves separate from the base position and range.
+    model.localLights=[];
+    const header=tail+controlCount*44+matrixCount*64;
+    if((r.u32(0x18)&1)&&header+68<=r.n&&r.u32(header)>=0x100){
+      const size=r.u32(header+4),count=r.u32(header+44);
+      if(size>=60+count*48&&header+8+size<=r.n){
+        for(let i=0;i<Math.min(count,16);i++){
+          const p=header+68+i*48,style=r.u8(p),radius=r.f32(p+28);
+          const x=r.f32(p+12),y=r.f32(p+16),z=r.f32(p+20);
+          if(![x,y,z,radius].every(Number.isFinite)||radius<=0||radius>2048)continue;
+          let rgb=r.u32(p+4);
+          if(style===0x71||style===0x72){
+            // FUN_0050c7f0 / FUN_0050c9b0 initialize LIGHTSWITCH0-3 to
+            // 0x10000. FUN_004fc170 then uses the authored high RGB.
+            const control=model.controls[r.u8(p+1)]?.toUpperCase();
+            if(!/^LIGHTSWITCH[0-3]$/.test(control||""))continue;
+            rgb=r.u32(p+8);
+          }
+          const color=[16,8,0].map(shift=>((rgb>>>shift)&255)*1.5/256);
+          model.localLights.push({position:[-x,y,z],radius,color,style,part:r.u8(p+0x20)});
+        }
+      }
     }
     if(!skinned&&rdta+rdtaSize-q===meshCount*92){
       for(let i=0;i<meshCount;i++){

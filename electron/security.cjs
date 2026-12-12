@@ -8,6 +8,7 @@ const scripts=new Set([
   'resources/BHD/native/native-parser.js',
   'resources/BHD/native/native-loader.js',
   'resources/BHD/native/environment.js',
+  'resources/BHD/native/scene-lighting.js',
   'resources/BHD/native/terrain-rendering.js',
   'resources/BHD/native/renderer-backend.js',
   'resources/BHD/vendor/three-r187.js'

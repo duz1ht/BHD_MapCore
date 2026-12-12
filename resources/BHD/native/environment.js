@@ -6,7 +6,7 @@ globalThis.BHDEnvironment=(()=>{
   const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
   const rgb=(raw,fallback)=>{const m=String(raw||"").match(/^(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);return m?{r:clamp(+m[1],0,255),g:clamp(+m[2],0,255),b:clamp(+m[3],0,255)}:fallback;};
   const white={r:255,g:255,b:255},neutral={r:128,g:128,b:128};
-  const array=c=>[c.r/255,c.g/255,c.b/255];
+  const array=(c,dim=1)=>[c.r*dim/255,c.g*dim/255,c.b*dim/255];
   const hex=c=>(c.r<<16)|(c.g<<8)|c.b;
   // FUN_004f5570 / environment update: horizon fades into world fog
   // from half to one quarter of the configured maximum visibility.
@@ -35,11 +35,12 @@ globalThis.BHDEnvironment=(()=>{
     }
     const num=(key,def)=>Number.isFinite(Number(data[key]))?Number(data[key]):def;
     const asset=(key,extension)=>new RegExp("^[a-z0-9_-]+\\."+extension+"$","i").test(data[key]||"")?data[key].toLowerCase():"";
-    const sun=rgb(data.sun_rgb,null),sky=rgb(data.sky_rgb,null),ground=rgb(data.ground_rgb,null),vertex=rgb(data.vertex_rgb,null);
-    return {name:data.enviro_name||"",timeOfDay:data.timeofday||"",objectLighting:sun&&sky&&ground&&vertex?{sun,sky,ground,vertex}:null,
+    const sun=rgb(data.sun_rgb,null),sky=rgb(data.sky_rgb,null),ground=rgb(data.ground_rgb,null);
+    const ceiling=rgb(data.ceiling_rgb,neutral),floor=rgb(data.floor_rgb,neutral);
+    return {name:data.enviro_name||"",timeOfDay:data.timeofday||"",objectLighting:sun&&sky&&ground?{sun,sky,ground,ceiling,floor}:null,
       fogLevel:num("fog_level",1024),fogType:num("fog_type",1),fogRgb:rgb(data.fog_rgb,{r:192,g:192,b:255}),
       horizon:rgb(data.skyfog_rgb,rgb(data.fog_rgb,{r:192,g:192,b:255})),cloud:rgb(data.cloud_rgb,neutral),
-      terrain:rgb(data.terrain_rgb,white),water:rgb(data.water_rgb,{r:48,g:48,b:96}),ceiling:rgb(data.ceiling_rgb,neutral),floor:rgb(data.floor_rgb,neutral),lightning:rgb(data.lightning_rgb,neutral),
+      terrain:rgb(data.terrain_rgb,white),water:rgb(data.water_rgb,{r:48,g:48,b:96}),ceiling,floor,lightning:rgb(data.lightning_rgb,neutral),
       skyMap:asset("sky_map1","pcx"),skyMap2:asset("sky_map2","pcx"),height:clamp(num("sky_height",100),1,10000),speed:num("sky_speed",0),
       sunModel:asset("sun_3di","3di"),glareModel:asset("glare_3di","3di"),starModel:asset("star_3di","3di")};
   }
@@ -89,7 +90,8 @@ globalThis.BHDEnvironment=(()=>{
       this.backend=backend;this.T=backend.THREE;this.read=read;this.onChange=onChange;this.log=log;
       this.scene=new this.T.Scene();this.key=null;this.generation=0;this.dome=null;this.celestial=[];this.skyFiles=[];this.ready=false;this.enabled=false;this.missing=[];this.phase=0;this.lastTime=0;
       const a=0x9ffff600/4294967296*Math.PI*2;
-      this.direction=new this.T.Vector3(Math.sin(a)*0xfc1c/65536,0x2c74/65536,-Math.cos(a)*0xfc1c/65536).normalize();
+      // Convert the original D3D Y-up direction to MapCore Z-up.
+      this.direction=new this.T.Vector3(Math.sin(a)*0xfc1c/65536,-Math.cos(a)*0xfc1c/65536,0x2c74/65536).normalize();
     }
     clear(){
       this.generation++;disposeObject(this.dome);this.dome=null;this.skyFiles=[];
@@ -106,7 +108,7 @@ globalThis.BHDEnvironment=(()=>{
       if(!this.enabled)return;
       if(this.uniforms&&this.dome){
         const u=this.uniforms,sf=skyFogState(fog);
-        u.tint.value.set(...array(env.cloud));u.horizon.value.set(...array(skyHorizon(env,fog)));
+        u.tint.value.set(...array(env.cloud,this.dim));u.horizon.value.set(...array(skyHorizon(env,fog),this.dim));
         u.fogParams.value.set(sf.mode,sf.start,sf.end,sf.density);
       }
     }
@@ -169,7 +171,7 @@ globalThis.BHDEnvironment=(()=>{
         g.quaternion.setFromUnitVectors(new this.T.Vector3(0,0,1),this.direction.clone().negate());
         const f=this.fog;
         const transmission=!f?1:f.density?Math.exp(-f.density*64):1-clamp((64-f.start)/Math.max(.001,f.end-f.start),0,1);
-        g.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))m.userData.skyTransmission.value=transmission*(g.userData.celestialKind===1?.2:1);});
+        g.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))m.userData.skyTransmission.value=transmission*(g.userData.celestialKind===1?(this.glare??.2):1);});
       }
     }
     render(camera){if(this.enabled&&this.ready)this.backend.renderPass(this.scene,camera);}

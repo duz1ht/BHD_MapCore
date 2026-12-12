@@ -8,7 +8,7 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 const code=[
   '/package.json','/index.html','/platform/filesystem.js',
   ...['main.cjs','preload.cjs','mission-files.cjs','resources.cjs','security.cjs','window-state.cjs','desktop-ux.cjs','mapcore.ico','resources-smoke.cjs','offline-smoke.cjs'].map(name=>'/electron/'+name),
-  ...['native/catalog.js','native/native-parser.js','native/native-loader.js','native/environment.js','native/terrain-rendering.js','native/renderer-backend.js','vendor/three-r187.js','vendor/THREE-LICENSE.txt'].map(name=>'/resources/BHD/'+name)
+  ...['native/catalog.js','native/native-parser.js','native/native-loader.js','native/environment.js','native/scene-lighting.js','native/terrain-rendering.js','native/renderer-backend.js','vendor/three-r187.js','vendor/THREE-LICENSE.txt'].map(name=>'/resources/BHD/'+name)
 ];
 export default {
   outDir:'release',

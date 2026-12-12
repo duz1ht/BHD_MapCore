@@ -110,7 +110,8 @@ test('recent missions persist successful opens, validate entries, and restore th
   const dirA=path.join(root,'first'),dirB=path.join(root,'second'),profile=path.join(root,'profile');
   await fs.mkdir(dirA);await fs.mkdir(dirB);
   const a=path.join(dirA,'map.mis'),b=path.join(dirB,'map.bms');
-  await fs.writeFile(a,'first');await fs.writeFile(b,'second');
+  await fs.writeFile(a,'begin general_information\r\n  name "First Map"\r\nend general_information\r\nbegin item 0\r\n  name "Not the map"\r\nend item\r\n');
+  const header=Buffer.alloc(616);header.write('BMS\x11');header.write('Second Map',4,'latin1');await fs.writeFile(b,header);
   let selected=a,lastOptions;
   const dialog={async showOpenDialog(parent,opts){lastOptions=opts;return {canceled:!selected,filePaths:selected?[selected]:[]};}};
   let history=await createMissionHistory(profile),service=createMissionFiles(dialog,history);
@@ -124,6 +125,11 @@ test('recent missions persist successful opens, validate entries, and restore th
   await assert.rejects(service.openRecent(a));await assert.rejects(service.recordOpened(a));
   history=await createMissionHistory(profile);service=createMissionFiles(dialog,history);
   const list=await service.listRecent();assert.deepEqual(list.map(x=>x.directory),[dirA,dirB]);
+  assert.deepEqual(list.map(x=>x.missionName),['First Map','Second Map']);
+  await fs.writeFile(a,'begin general_information\n  name "Renamed Map"\nend general_information\n');
+  assert.equal((await service.listRecent())[0].missionName,'Renamed Map');
+  await fs.writeFile(a,'begin general_information\n  name ""\nend general_information\n');
+  assert.equal((await service.listRecent())[0].missionName,'');
   assert.equal((await service.openRecent(list[1].id)).name,'map.bms');
   selected=null;assert.equal(await service.open(null),null);assert.equal(lastOptions.defaultPath,dirA);
   await fs.unlink(a);assert.deepEqual((await service.listRecent()).map(x=>x.name),['map.bms']);

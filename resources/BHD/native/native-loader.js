@@ -17,14 +17,15 @@ globalThis.BHDNativeLoader = (() => {
     if(!source.includes(anchor))throw Error("3DI shader incompatible: "+anchor);
     return source.replace(anchor,replacement);
   }
-  let lightingUniforms=null,activeEnvironment=null;
+  let lightingUniforms=null,activeEnvironment=null,environmentBrightness=1;
   // Static equivalent of Replay's environment snapshot. The fixed sun
   // direction is reconstructed from FUN_004f9ed0 (angle 0x9ffff600).
   const sunAngle=0x9ffff600/4294967296*Math.PI*2;
-  const sunDirection=[Math.sin(sunAngle)*0xfc1c/65536,0x2c74/65536,-Math.cos(sunAngle)*0xfc1c/65536];
+  // D3D uses Y-up; MapCore world uses Z-up (x,z,y).
+  const sunDirection=[Math.sin(sunAngle)*0xfc1c/65536,-Math.cos(sunAngle)*0xfc1c/65536,0x2c74/65536];
   function getLightingUniforms(T){
     if(!lightingUniforms){
-      lightingUniforms={bhdEnvEnabled:{value:0},bhdSun:{value:new T.Vector3()},bhdSky:{value:new T.Vector3()},bhdGround:{value:new T.Vector3()},bhdVertex:{value:new T.Vector3(1,1,1)},bhdSunDir:{value:new T.Vector3(...sunDirection).normalize()},bhdUp:{value:new T.Vector3(0,0,1)}};
+      lightingUniforms={bhdEnvEnabled:{value:0},bhdSun:{value:new T.Vector3()},bhdSky:{value:new T.Vector3()},bhdGround:{value:new T.Vector3()},bhdCeiling:{value:new T.Vector3()},bhdFloor:{value:new T.Vector3()},bhdSunDir:{value:new T.Vector3(...sunDirection).normalize()},bhdUp:{value:new T.Vector3(0,0,1)}};
       updateLightingUniforms();
     }
     return lightingUniforms;
@@ -34,26 +35,54 @@ globalThis.BHDNativeLoader = (() => {
     const u=lightingUniforms,s=activeEnvironment;
     u.bhdEnvEnabled.value=s?1:0;
     if(!s)return;
-    for(const [name,key,divisor] of [["bhdSun","sun",255],["bhdSky","sky",255],["bhdGround","ground",255],["bhdVertex","vertex",128]]){
-      const c=s[key];u[name].value.set(c.r/divisor,c.g/divisor,c.b/divisor);
+    for(const [name,key,divisor] of [["bhdSun","sun",255],["bhdSky","sky",255],["bhdGround","ground",255],["bhdCeiling","ceiling",255],["bhdFloor","floor",255]]){
+      const c=s[key]||s.sky,scale=environmentBrightness/divisor;
+      u[name].value.set(c.r*scale,c.g*scale,c.b*scale);
     }
   }
-  function setEnvironmentLighting(environment){
-    if(activeEnvironment===environment)return;
-    activeEnvironment=environment||null;updateLightingUniforms();
+  function setEnvironmentLighting(environment,brightness=1){
+    if(activeEnvironment===environment&&environmentBrightness===brightness)return;
+    activeEnvironment=environment||null;environmentBrightness=brightness;updateLightingUniforms();
   }
   function applyNativeLighting(T,material,tag){
     if(!material||litMaterials.has(material))return material;
     const previous=material.onBeforeCompile,programKey=material.customProgramCacheKey();
-    litMaterials.set(material,{T,tag});
+    const slot={value:0};
+    litMaterials.set(material,{T,tag,slot});
     material.onBeforeCompile=function(shader,renderer){
       previous.call(this,shader,renderer);
       Object.assign(shader.uniforms,getLightingUniforms(T));
-      const head="uniform float bhdEnvEnabled; uniform vec3 bhdSun,bhdSky,bhdGround,bhdVertex,bhdSunDir,bhdUp; varying vec3 bhdLight;\n";
-      shader.vertexShader=head+shader.vertexShader;
+      const head="uniform float bhdEnvEnabled; uniform vec3 bhdSun,bhdSky,bhdGround,bhdCeiling,bhdFloor,bhdSunDir,bhdUp; varying vec3 bhdLight;\n";
+      shader.uniforms.bhdSlot=slot;
+      shader.uniforms.bhdLighting={value:BHDSceneLighting.texture(T)};
+      shader.vertexShader=head+"uniform float bhdSlot; uniform highp sampler2D bhdLighting;\n"+shader.vertexShader;
       // Replay / FUN_004fc4a0: mean ambient plus opposed sky/ground
       // directional terms and sunlight; evaluated at each transformed vertex.
-      shader.vertexShader=inject(shader.vertexShader,"#include <project_vertex>","#include <project_vertex>\nvec3 bn=normalize(transformedNormal); vec3 bs=normalize((viewMatrix*vec4(bhdSunDir,0.0)).xyz); vec3 bu=normalize((viewMatrix*vec4(bhdUp,0.0)).xyz); vec3 ba=(bhdSky+bhdGround)*0.5; float bz=dot(bn,bu); vec3 ambient=ba+(bhdSky-ba)*max(bz,0.0)+(bhdGround-ba)*max(-bz,0.0); bhdLight=clamp((ambient+bhdSun*max(dot(bn,bs),0.0))*bhdVertex,0.0,1.0);");
+      // FUN_00518770 forces white, irrespective of the ENV vertex_rgb.
+      shader.vertexShader=inject(shader.vertexShader,"#include <project_vertex>",`#include <project_vertex>
+        int slot=int(bhdSlot);
+        #ifdef USE_INSTANCING
+          if(slot>0)slot+=gl_InstanceID;
+        #endif
+        ivec2 base=ivec2((slot%128)*9,slot/128);
+        vec4 exposure=texelFetch(bhdLighting,base,0);
+        vec3 bn=normalize(transformedNormal);
+        vec3 bs=normalize((viewMatrix*vec4(bhdSunDir,0.)).xyz);
+        vec3 bu=normalize((viewMatrix*vec4(bhdUp,0.)).xyz);
+        vec3 sky=mix(bhdSky,bhdCeiling,exposure.y);
+        vec3 ground=mix(bhdGround,bhdFloor,exposure.y);
+        vec3 lit=mix(ground,sky,.5+.5*dot(bn,bu))+bhdSun*max(dot(bn,bs),0.)*exposure.x;
+        for(int i=0;i<4;i++){
+          if(float(i)>=exposure.z)break;
+          vec4 lamp=texelFetch(bhdLighting,base+ivec2(1+i*2,0),0);
+          vec3 delta=(viewMatrix*vec4(lamp.xyz,1.)).xyz-mvPosition.xyz;
+          float d=length(delta);
+          if(d<lamp.w){
+            vec3 color=texelFetch(bhdLighting,base+ivec2(2+i*2,0),0).rgb;
+            lit+=color*max(dot(bn,delta/max(d,.0001)),0.)/(1.+15.*d*d/(lamp.w*lamp.w));
+          }
+        }
+        bhdLight=clamp(lit,0.,1.);`);
       shader.fragmentShader=head+shader.fragmentShader;
       // r152 uses output_fragment / encodings_fragment; newer Three uses
       // opaque_fragment / colorspace_fragment. Keep the fallback Phong path
@@ -67,7 +96,7 @@ globalThis.BHDNativeLoader = (() => {
       const multiplier=tag===1?"vec3(1.0)":tag===2?"bhdLight*2.0":"bhdLight";
       shader.fragmentShader=inject(shader.fragmentShader,encoding,encoding+"\nif(bhdEnvEnabled>0.5) gl_FragColor.rgb=clamp(gl_FragColor.rgb*("+multiplier+"),0.0,1.0);");
     };
-    material.customProgramCacheKey=()=>programKey+"|bhd-native-light-v2-"+tag;
+    material.customProgramCacheKey=()=>programKey+"|bhd-native-light-v3-"+tag;
     material.needsUpdate=true;return material;
   }
   function applyQuality(t){
@@ -403,13 +432,16 @@ globalThis.BHDNativeLoader = (() => {
         }
       }
     });
+    root.userData.localLights=main.localLights;
+    root.userData.interiorVolumes=main.interiorVolumes;
+    root.userData.modelRadius=BHDNativeParser.readModelRadius(buffer);
     root.userData.modelDependencies=[...files];
     root.userData.source="3di";root.userData.nativeFile=entry.file;root.userData.nativeFormat=main.format;root.userData.userPoints=main.userPoints;root.userData.proceduralControls=proceduralControls(root);root.userData.proceduralTime=hasTimeProcedures(root);root.userData.proceduralResult=applyProcedures(T,root);return root;
   }
   // One authoritative set of material metadata/uniforms for both backends.
   function materialFeatures(material){
     const lit=litMaterials.get(material),filtered=filteredMaterials.has(material),detail=detailMaterials.get(material);
-    return lit||filtered||detail?{tag:lit?.tag??null,filtered,detail:detail||null}:null;
+    return lit||filtered||detail?{tag:lit?.tag??null,slot:lit?.slot,filtered,detail:detail||null}:null;
   }
   function materialUniforms(T){return {...getLightingUniforms(T),bhdMipBias:mipBias};}
   return {entryFor,fallbackFor,load,buildLevelGeometry,applyProcedures,proceduralControls,channelValue,keyFor,environmentTexture:(T,read,name)=>{const file=textureFiles.get(String(name).toLowerCase());if(!file)throw Error("Missing sky texture "+name);return detailTexture(T,read,file);},cloneMaterial,copyDetail,setTextureQuality,textureQualityInfo,setEnvironmentLighting,materialFeatures,materialUniforms};

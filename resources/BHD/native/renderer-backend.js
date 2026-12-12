@@ -192,10 +192,24 @@ globalThis.BHDRendererBackend = (() => {
           const normal=N.transformNormalToView(N.normalLocal).normalize();
           const sun=N.cameraViewMatrix.mul(N.vec4(u.bhdSunDir,0)).xyz.normalize();
           const up=N.cameraViewMatrix.mul(N.vec4(u.bhdUp,0)).xyz.normalize();
-          const avg=u.bhdSky.add(u.bhdGround).mul(.5),z=normal.dot(up);
-          const ambient=avg.add(u.bhdSky.sub(avg).mul(z.max(0))).add(u.bhdGround.sub(avg).mul(z.negate().max(0)));
-          const light=ambient.add(u.bhdSun.mul(normal.dot(sun).max(0))).mul(u.bhdVertex).clamp(0,1);
-          m.bhdLightNode=tag===1?N.vec3(1):N.varying(light).mul(tag===2?2:1);
+          const table=BHDSceneLighting.texture(T);
+          const base=N.uniform(0).onRenderUpdate(()=>features.slot.value);
+          const slot=N.int(base.greaterThan(0).select(base.add(N.instanceIndex),0));
+          const fetch=i=>N.textureLoad(table,N.ivec2(slot.mod(128).mul(9).add(i),slot.div(128)));
+          const exposure=fetch(0),sky=N.mix(u.bhdSky,u.bhdCeiling,exposure.y);
+          const ground=N.mix(u.bhdGround,u.bhdFloor,exposure.y);
+          const ambient=N.mix(ground,sky,normal.dot(up).mul(.5).add(.5));
+          const point=N.modelViewMatrix.mul(N.vec4(N.positionLocal,1)).xyz;
+          let light=ambient.add(u.bhdSun.mul(normal.dot(sun).max(0)).mul(exposure.x));
+          for(let i=0;i<4;i++){
+            const lamp=fetch(1+i*2),radius=lamp.w.max(.0001);
+            const delta=N.cameraViewMatrix.mul(N.vec4(lamp.xyz,1)).xyz.sub(point);
+            const d=delta.length(),falloff=d.div(radius).pow(2).mul(15).add(1);
+            const weight=normal.dot(delta.div(d.max(.0001))).max(0).div(falloff);
+            const active=exposure.z.greaterThan(i).and(d.lessThan(lamp.w));
+            light=light.add(fetch(2+i*2).rgb.mul(active.select(weight,0)));
+          }
+          m.bhdLightNode=tag===1?N.vec3(1):N.varying(light.clamp(0,1)).mul(tag===2?2:1);
         }
         if(features.detail)m.bhdDetailNode=N.texture(features.detail,N.attribute("bhdUv2","vec2")).bias(u.bhdMipBias).rgb.mul(2);
         const original=m.setupOutput;
@@ -209,7 +223,7 @@ globalThis.BHDRendererBackend = (() => {
           return original.call(this,builder,N.vec4(N.sRGBTransferEOTF(encoded),result.a));
         };
         const cacheKey=m.customProgramCacheKey.bind(m);
-        m.customProgramCacheKey=()=>cacheKey()+"|bhd-native-tsl-v1:"+tag+":"+Boolean(features.detail);
+        m.customProgramCacheKey=()=>cacheKey()+"|bhd-native-tsl-v2:"+tag+":"+Boolean(features.detail);
         const release=()=>{m.dispose();this.nativeVariants.delete(source);source.removeEventListener("dispose",release);};
         entry={material:m,version:source.version,map:source.map,release};this.nativeVariants.set(source,entry);
         source.addEventListener("dispose",release);

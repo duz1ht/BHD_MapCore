@@ -235,28 +235,32 @@
     }
     #appLayout{
       display:grid;
-      grid-template-columns:420px 1fr;
+      grid-template-columns:420px minmax(0,1fr);
+      grid-template-rows:auto minmax(0,1fr);
       min-height:0;
     }
-    #appLayout.sidebarClosed{ grid-template-columns:minmax(0,1fr); }
+    #appLayout.sidebarClosed{ grid-template-columns:40px minmax(0,1fr); }
     #sidebar{
       border-right:1px solid var(--line);
       background:var(--bg);
       padding:10px;
       overflow:auto;
     }
-    #appLayout.sidebarClosed #sidebar{ display:none; }
-    #sidebarHeaderActions{ display:flex; justify-content:flex-end; margin-bottom:4px; }
-    #sidebarCloseBtn,#sidebarOpenBtn{ font-size:16px; line-height:1; }
+    #appLayout.sidebarClosed #sidebar{ padding:8px 0; overflow:hidden; }
+    #appLayout.sidebarClosed #sidebarInspectors{ display:none; }
+    #sidebarCloseBtn,#sidebarOpenBtn{ display:inline-flex; align-items:center; justify-content:center; width:26px; height:24px; padding:0; flex:none; }
     #sidebarOpenBtn{ display:none; }
-    #appLayout.sidebarClosed #sidebarOpenBtn{ display:inline-flex; align-items:center; justify-content:center; }
+    #appLayout.sidebarClosed #sidebarCloseBtn{ display:none; }
+    #appLayout.sidebarClosed #sidebarOpenBtn{ display:inline-flex; }
     #main{
       display:grid;
-      grid-template-rows:auto 1fr;
+      grid-template-rows:minmax(0,1fr);
+      min-height:0;
       min-width: 0;
       position: relative;
     }
     #topbar{
+      grid-column:1 / -1;
       background:var(--panel);
       border-bottom:1px solid var(--line);
       padding:10px;
@@ -427,7 +431,9 @@
     body[data-theme="night"] .toolbarIcon,
     .modeBtn.active .toolbarIcon{ filter:invert(1); }
     #viewportStatus{
-      flex:0 0 auto;
+      position:absolute;
+      top:calc(100% + 3px);
+      right:0;
       min-width:108px;
       display:flex;
       flex-direction:column;
@@ -443,8 +449,8 @@
       box-sizing:border-box;
       background:transparent;
       color:#dfe9ff;
-      font-size:16px;
-      font-weight:600;
+      font-size:12px;
+      font-weight:400;
       line-height:1;
       white-space:nowrap;
       pointer-events:none;
@@ -1740,13 +1746,33 @@
   </div>
 
   <div id="appLayout">
+    <div id="topbar">
+      <button id="sidebarOpenBtn" type="button" class="modeBtn" title="Open sidebar (C)" aria-label="Open sidebar" aria-controls="sidebarInspectors" aria-keyshortcuts="C"><img class="toolbarIcon" src="resources/BHD/editor_icons/sidebar_open.svg" alt="" /></button>
+      <button id="sidebarCloseBtn" type="button" class="modeBtn" title="Close sidebar (C)" aria-label="Close sidebar" aria-controls="sidebarInspectors" aria-keyshortcuts="C"><img class="toolbarIcon" src="resources/BHD/editor_icons/sidebar_close.svg" alt="" /></button>
+      <label class="tbCtl gridCtl">Grid (G):
+        <button id="gridPlus" type="button" class="modeBtn" title="Increase grid size">+</button>
+        <button id="gridMinus" type="button" class="modeBtn" title="Decrease grid size">-</button>
+        <span id="gridValue" class="gridVal">512m</span>
+      </label>
+      <button id="modeC" class="modeBtn active" title="Colormap (R)">C</button>
+      <button id="modeH" class="modeBtn" title="Heightmap (R)">H</button>
+      <button id="modeD" class="modeBtn" title="Delta/Variation (R)">D</button>
+      <button id="exportBtn" type="button" class="modeBtn">Go to</button>
+      <button id="simulateVehiclesBtn" type="button" class="modeBtn" aria-pressed="false" disabled>Simulate Vehicles</button>
+      <label class="tbCtl vehicleSimulationSpeed">Speed
+        <input id="vehicleSimulationSpeed" type="range" min="0.10" max="10" step="0.10" value="1" aria-label="Vehicle simulation speed" aria-valuetext="1.00×" disabled />
+        <span id="vehicleSimulationSpeedValue" aria-hidden="true">1.00×</span>
+      </label>
+      <button id="playerAboardBtn" type="button" class="modeBtn" aria-pressed="false" disabled>Player Aboard</button>
+      <button id="simulationAipBtn" class="modeBtn simulationSourceBtn" type="button" data-mode="unavailable" disabled><img hidden class="simulationSourceIcon" src="resources/BHD/editor_icons/simulation_check.svg" alt="" aria-hidden="true"><span>AIP</span></button>
+      <button id="simulationWacBtn" class="modeBtn simulationSourceBtn" type="button" data-mode="unavailable" disabled><img hidden class="simulationSourceIcon" src="resources/BHD/editor_icons/simulation_check.svg" alt="" aria-hidden="true"><span>WAC</span></button>
+      <select id="boardingPreviewRoute" aria-label="Preview departure waypoint list" title="Choose an authored waypoint list for this preview only" hidden style="max-width:180px"></select>
+      <input id="boardingScriptFile" type="file" accept=".wac" hidden />
+      <div id="status">No file loaded.</div>
+    </div>
   <div id="sidebar">
     <input id="fileMis" type="file" accept=".mis,.bms,.txt" style="display:none;" />
     <input id="fileReferenceGlb" type="file" accept=".glb,model/gltf-binary" style="display:none;" />
-
-    <div id="sidebarHeaderActions">
-      <button id="sidebarCloseBtn" type="button" class="modeBtn" title="Close sidebar (C)" aria-label="Close sidebar" aria-keyshortcuts="C"><img class="toolbarIcon" src="resources/BHD/editor_icons/sidebar_close.svg" alt="" /></button>
-    </div>
 
     <div id="sidebarInspectors">
       <section id="selectedInfoPanel" class="inspectorSection">
@@ -1774,30 +1800,6 @@
   </div>
 
   <div id="main">
-    <div id="topbar">
-      <button id="sidebarOpenBtn" type="button" class="modeBtn" title="Open sidebar (C)" aria-label="Open sidebar" aria-keyshortcuts="C"><img class="toolbarIcon" src="resources/BHD/editor_icons/sidebar_open.svg" alt="" /></button>
-            <label class="tbCtl gridCtl">Grid (G):
-        <button id="gridPlus" type="button" class="modeBtn" title="Increase grid size">+</button>
-        <button id="gridMinus" type="button" class="modeBtn" title="Decrease grid size">-</button>
-        <span id="gridValue" class="gridVal">512m</span>
-      </label>
-      <button id="modeC" class="modeBtn active" title="Colormap (R)">C</button>
-      <button id="modeH" class="modeBtn" title="Heightmap (R)">H</button>
-      <button id="modeD" class="modeBtn" title="Delta/Variation (R)">D</button>
-      <button id="exportBtn" type="button" class="modeBtn">Go to</button>
-      <button id="simulateVehiclesBtn" type="button" class="modeBtn" aria-pressed="false" disabled>Simulate Vehicles</button>
-      <label class="tbCtl vehicleSimulationSpeed">Speed
-        <input id="vehicleSimulationSpeed" type="range" min="0.10" max="10" step="0.10" value="1" aria-label="Vehicle simulation speed" aria-valuetext="1.00×" disabled />
-        <span id="vehicleSimulationSpeedValue" aria-hidden="true">1.00×</span>
-      </label>
-      <button id="playerAboardBtn" type="button" class="modeBtn" aria-pressed="false" disabled>Player Aboard</button>
-      <button id="simulationAipBtn" class="modeBtn simulationSourceBtn" type="button" data-mode="unavailable" disabled><img hidden class="simulationSourceIcon" src="resources/BHD/editor_icons/simulation_check.svg" alt="" aria-hidden="true"><span>AIP</span></button>
-      <button id="simulationWacBtn" class="modeBtn simulationSourceBtn" type="button" data-mode="unavailable" disabled><img hidden class="simulationSourceIcon" src="resources/BHD/editor_icons/simulation_check.svg" alt="" aria-hidden="true"><span>WAC</span></button>
-      <select id="boardingPreviewRoute" aria-label="Preview departure waypoint list" title="Choose an authored waypoint list for this preview only" hidden style="max-width:180px"></select>
-      <input id="boardingScriptFile" type="file" accept=".wac" hidden />
-      <div id="status">No file loaded.</div>
-    </div>
-
     <div id="canvasWrap">
       <div id="canvasModeToolbar" class="canvasFloatingToolbar">
         <button id="showPanelBtn" type="button" class="modeBtn iconBtn" aria-label="Show" title="Show"><img class="toolbarIcon" src="resources/BHD/editor_icons/eye_visibility.svg" alt="" /></button>
@@ -2580,6 +2582,7 @@
 <script src="resources/BHD/native/native-parser.js"></script>
 <script src="resources/BHD/native/native-loader.js"></script>
 <script src="resources/BHD/native/environment.js"></script>
+<script src="resources/BHD/native/scene-lighting.js"></script>
 <script src="resources/BHD/native/terrain-rendering.js"></script>
 <script src="resources/BHD/vendor/three-r187.js"></script>
 <script src="resources/BHD/native/renderer-backend.js"></script>
@@ -2873,6 +2876,8 @@ end group
     undoStack: [],
     redoStack: [],
     undoCurrentText: "",
+    undoCurrentItemKeys: [],
+    undoCurrentTileKeys: [],
     undoCurrentTilFlags: [],
     undoCurrentTilRecords: [],
     undoCaptureTimer: 0,
@@ -3085,6 +3090,7 @@ end group
     measure('overlays', () => drawOverlaysThree(P, V, forward, fog));
     measure('points', () => drawItemsThree(P, V));
     measure('glb', () => drawGlbItems(P, V, fog));
+    if(solarAdaptation?.flash>0)measure("sunFlash",()=>drawSolarFlash());
     measure('waypoints', () => drawWaypointLinesThree(P, V));
     measure('gizmo', () => { updateItemGizmo(); drawWaypointLabels(PV); drawThreeGizmo(); });
     state.renderDiagnostics.layerMs = layerMs;
@@ -4213,8 +4219,13 @@ end group
     el.textContent = val ?? "";
   }
 
+  function itemAllowedInEditMode(it){
+    return !!it && isMapTileItem(it) === state.tileEditModeActive;
+  }
+
   function getSelected(){
-    return getItemByIdFast(state.selectedId);
+    const it=getItemByIdFast(state.selectedId);
+    return itemAllowedInEditMode(it)?it:null;
   }
 
   function getSelectedItems(){
@@ -4222,7 +4233,7 @@ end group
       ? Array.from(state.multiSelectedIds)
       : (state.selectedId != null ? [state.selectedId] : []);
     const selectedSet = new Set(ids);
-    const ordered = [...state.items,...state.tilOnlyItems].filter((it) => selectedSet.has(it.id));
+    const ordered = [...state.items,...state.tilOnlyItems].filter((it) => selectedSet.has(it.id) && itemAllowedInEditMode(it));
     if (state.selectedId != null){
       const idx = ordered.findIndex((it) => it.id === state.selectedId);
       if (idx > 0){
@@ -4948,7 +4959,7 @@ end group
     const usageCounts = buildInsertDefinitionUsageCounts();
     const query = state.insertSearchTerm.trim().toLowerCase();
     const defs = state.defsSorted.filter(def =>
-      insertCategoryForDef(def) === state.insertCategory
+      String(def?.name||"").trim().toLowerCase()!=="maptile" && insertCategoryForDef(def) === state.insertCategory
       && insertDefinitionMatchesQuery(def, query)
     );
     insertItemList.innerHTML = "";
@@ -5150,7 +5161,7 @@ end group
     preview.backend.renderPreview(preview.scene, preview.camera);
     configureInsertProceduralPreview(preview);
     const label=template.userData.nativeFile || (template.userData.source==="glb" ? `${graphic}.glb` : `${graphic} - model unavailable`);
-    insertGlbPreviewStatus.textContent=preview.backend.failed?"WebGPU preview failed":label+(preview.fallback?" (WebGL 2 fallback)":"");
+    insertGlbPreviewStatus.textContent=preview.backend.failed?"WebGPU preview failed":template.userData.landMineSection&&!template.children.length?"No visible markers in the original game":label+(preview.fallback?" (WebGL 2 fallback)":"");
   }
 
   function closeInsertDialog(){
@@ -5189,20 +5200,21 @@ end group
   function toggleTileEditMode(){
     const willEnable = !state.tileEditModeActive;
     if(willEnable && (state.insertModeActive || insertOverlay.classList.contains("open"))) stopInsertMode("");
+    if(state.modalOpen)closeModalCancel();
+    if(willEnable&&state.referenceGlb?.selected)selectReferenceGlb(false);
     state.tileEditModeActive = willEnable;
     if(!willEnable)cancelTileInsertMode("");
+    state.multiSelectedIds=new Set(Array.from(state.multiSelectedIds).filter(id=>itemAllowedInEditMode(getItemByIdFast(id))));
+    if(!itemAllowedInEditMode(getItemByIdFast(state.selectedId)))state.selectedId=state.multiSelectedIds.size?Array.from(state.multiSelectedIds).at(-1):null;
+    state.selectedWaypointMarkerIds.clear();
+    state.selectedInfoIndex=0;
+    updateWaypointMarkerCount(0);
+    state.pastePlacementActive=false;
+    state.pastePreviewWorld=null;
+    state.pendingLeftClick=null;
+    closeItemContextMenu();
     renderTilePalette();
-    if(willEnable){
-      const tileIds=new Set(state.items.filter(isMapTileItem).map(it=>it.id));
-      state.multiSelectedIds=new Set(Array.from(state.multiSelectedIds).filter(id=>tileIds.has(id)));
-      if(!tileIds.has(state.selectedId))state.selectedId=state.multiSelectedIds.size?Array.from(state.multiSelectedIds).at(-1):null;
-      state.selectedWaypointMarkerIds.clear();
-      updateWaypointMarkerCount(0);
-      if(state.modalOpen&&!isMapTileItem(getSelected()))closeModalCancel();
-      state.pastePlacementActive=false;
-      state.pastePreviewWorld=null;
-      renderList();
-    }
+    renderList();
     buildMapTileBorders();
     renderMenuBar();
     requestRender();
@@ -5348,7 +5360,7 @@ end group
 
   function insertItemsAtPreviewPoints(){
     const def = state.defsById.get(state.insertDefinitionId);
-    if (!def) return;
+    if (state.tileEditModeActive || !def || String(def.name||"").trim().toLowerCase()==="maptile") return;
     const points = state.insertPreviewPoints.slice(0, 20);
     if (!points.length) return;
     const created = [];
@@ -5784,14 +5796,126 @@ end group
       state.glb.environment=new BHDEnvironment.EnvironmentView(backend,loadBinaryResource,requestRender,addLog);
     }
     const view=state.glb.environment,mission=currentMissionEnvironment();
+    view.dim=sceneBrightness;
+    view.glare=solarAdaptation?.glare??0;
     view.update(mission?.env?.skyMap?mission.env:null,mission?.fog,!topViewLocked&&renderMode==="C"&&renderUiState.showSky);
     if(!view.enabled)return;
     applyThreeCameraFromPV(P,V);
     view.follow(new THREE.Vector3(cam.pos.x,cam.pos.y,cam.pos.z));view.render(camera);
   }
-  function updateNativeObjectLighting(){
+  let lightingTerrainDepth=null, lightingShadow=null, missionObjectLightingDirty=true;
+  let sceneBrightness=1, solarAdaptation=null, solarEnvironment=null, solarRay=null, solarFlashPass=null;
+  function updateSolarAdaptation(mission,forward,dt,now){
+    const env=mission?.env;
+    const {THREE:T,environment}=state.glb;
+    if(!T||!env?.sunModel||!env.objectLighting||renderMode!=="C"||topViewLocked||!renderUiState.showSky){
+      solarAdaptation?.reset();sceneBrightness=1;return;
+    }
+    if(!solarAdaptation)solarAdaptation=new BHDSceneLighting.Adaptation();
+    if(solarEnvironment!==env){solarAdaptation.reset();solarEnvironment=env;}
+    const sun=env.objectLighting.sun,strength=Math.min(1,Math.max(sun.r,sun.g,sun.b)/128);
+    const dir=environment?.direction;
+    if(!dir||!strength){solarAdaptation.reset();sceneBrightness=1;return;}
+    const facing=dir.x*forward.x+dir.y*forward.y+dir.z*forward.z;
+    if(facing<=.5)solarAdaptation.visible=false;
+    else if(now-solarAdaptation.lastRay>=65){
+      solarAdaptation.lastRay=now;
+      if(!solarRay){solarRay=new T.Raycaster();solarRay.near=.2;solarRay.far=1024;}
+      solarRay.ray.origin.set(cam.pos.x,cam.pos.y,cam.pos.z);
+      solarRay.ray.direction.copy(dir);
+      const scenes=[state.threeTerrain.scene,state.glb.scene].filter(Boolean);
+      const occluded=solarRay.intersectObjects(scenes,true).some(hit=>{
+        if(!hit.object.isMesh||!hit.object.material)return false;
+        for(let node=hit.object;node;node=node.parent)if(!node.visible)return false;
+        return true;
+      });
+      solarAdaptation.visible=!occluded;
+    }
+    const fog=mission.fog;
+    const transmission=!fog?1:fog.density?Math.exp(-64*fog.density):1-Math.max(0,Math.min(1,(64-fog.start)/Math.max(.001,fog.end-fog.start)));
+    solarAdaptation.update(facing,solarAdaptation.visible,strength*transmission,dt);
+    sceneBrightness=solarAdaptation.value/64;
+  }
+
+  function drawSolarFlash(){
+    const {backend,THREE:T}=state.glb;
+    if(solarFlashPass?.backend!==backend){
+      solarFlashPass?.mesh.geometry.dispose();
+      solarFlashPass?.mesh.material.dispose();
+      const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,2);
+      camera.position.z=1;
+      const mesh=new T.Mesh(new T.PlaneGeometry(2,2),backend.createBasicMaterial({
+        color:0xffffff,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false
+      }));
+      scene.add(mesh);solarFlashPass={backend,scene,camera,mesh};
+    }
+    solarFlashPass.mesh.material.opacity=solarAdaptation.flash;
+    backend.renderPass(solarFlashPass.scene,solarFlashPass.camera);
+  }
+  function rebuildMissionObjectLighting(){
+    if(!missionObjectLightingDirty&&lightingTerrainDepth===lastDepth)return;
+    missionObjectLightingDirty=false;
+    if(lightingTerrainDepth!==lastDepth){
+      lightingTerrainDepth=lastDepth;
+      lightingShadow=lastDepth?BHDSceneLighting.shadowGrid(lastDepth):null;
+    }
+    const T=state.glb.THREE,pose=new T.Group(),correction=new T.Group(),objects=[];
+    const itemOrder=new Map(state.items.map((item,index)=>[item.id,index]));
+    const collectedBuildings=new Set();
+    function collect(id,graphic,slot){
+      const it=getItemByIdFast(id),template=state.glb.templateByGraphic.get(graphic);
+      if(!it||!template?.userData.nativeFile)return;
+      applyItemPoseTransform(pose,it);pose.updateMatrix();
+      const scale=getItemGraphicScale(it);
+      applyGlbModelCorrection(correction,scale);correction.updateMatrix();
+      const category=getItemShowCategory(it);
+      const building=category==="building";
+      const collisionMatrix=building?pose.matrix.clone().scale(correction.scale):null;
+      if(building)collectedBuildings.add(id);
+      objects.push({id,slot,template,scale,order:itemOrder.get(id),matrix:pose.matrix.clone().multiply(correction.matrix),
+        position:pose.position.clone(),building,collisionMatrix,
+        canEnter:["people","vehicle","object","decoration","foliage"].includes(category)});
+    }
+    let slot=1;
+    for(const [id,instance] of state.glb.itemInstances){
+      const template=state.glb.templateByGraphic.get(instance.userData.graphic);
+      if(!template?.userData.nativeFile)continue;
+      const index=slot<BHDSceneLighting.capacity?slot++:0;
+      BHDSceneLighting.bind(instance,index);
+      collect(id,instance.userData.graphic,index);
+    }
+    for(const batch of state.glb.instanceBatches.values()){
+      const base=slot+batch.itemIds.length<=BHDSceneLighting.capacity?slot:0;
+      if(base)slot+=batch.itemIds.length;
+      BHDSceneLighting.bind(batch.group,base);
+      for(const [i,id] of batch.itemIds.entries()){
+        collect(id,state.glb.batchedItemRecords.get(id)?.graphic,base?base+i:0);
+      }
+    }
+    // Editor visibility filters hide geometry without removing its interior volumes.
+    for(const it of state.items){
+      if(!collectedBuildings.has(it.id)&&getItemShowCategory(it)==="building"){
+        const graphic=String(getDefForItem(it)?.graphic||it.kv?.graphic||"").trim();
+        collect(it.id,graphic,0);
+      }
+    }
+    const sampleSun=p=>{
+      if(!lightingShadow||!sectors)return 1;
+      const x=p.x,y=-p.y;
+      const col=mapSrcIdx(Math.floor(x/SECTOR_SIZE)-terrainOrigin.x,wrapX);
+      const row=mapSrcIdx(Math.floor(y/SECTOR_SIZE)-terrainOrigin.y,wrapY);
+      const sector=sectors[row*sectorCount+col];
+      if(!(sector>0))return 1;
+      const offset=getSectorOffset(sector);
+      return BHDSceneLighting.solar(lightingShadow,offset.x+posMod(x,SECTOR_SIZE),
+        offset.y+posMod(y,SECTOR_SIZE),p.z);
+    };
+    BHDSceneLighting.rebuild(T,objects,sampleSun);
+  }
+
+  function updateNativeObjectLighting(brightness=sceneBrightness){
     const general=state.sectionBlocks.find(section=>section.kind==="general_information");
-    BHDNativeLoader.setEnvironmentLighting(getEnvironmentFog(general?.kv.sunset).objectLighting||null);
+    BHDNativeLoader.setEnvironmentLighting(getEnvironmentFog(general?.kv.sunset).objectLighting||null,brightness);
   }
   function updateThreeMissionFog(settings=currentMissionEnvironment()?.fog){
     if (topViewLocked || !settings) return null;
@@ -7317,7 +7441,7 @@ end group
     return { lines, items, sectionBlocks };
   }
 
-  function rebuildMIS(originalText, items, sectionBlocks){
+  function rebuildMIS(originalText, items, sectionBlocks, historyKeys = null){
     const out = originalText.replace(/\r\n/g, "\n").split("\n");
     const originalParsed = parseMIS(originalText);
 
@@ -7327,6 +7451,7 @@ end group
       let it = null;
       if (liveSec.kind === "item"){
         it = items.find(x => x.start === liveSec.start) || null;
+        if(historyKeys) historyKeys.push(historyObjectKey(it));
       }
 
       newBlock.push(liveSec.beginLine || `begin ${liveSec.kind}`);
@@ -7402,6 +7527,7 @@ end group
       liveByKey.delete(key);
     }
 
+    if(historyKeys) historyKeys.reverse();
     const appendedSections = Array.from(liveByKey.values())
       .sort((a,b) => a.start - b.start);
     const appendedItemSections = appendedSections.filter((sec) => sec.kind === "item").sort((a,b) => {
@@ -7454,8 +7580,25 @@ end group
 
   const UNDO_HISTORY_LIMIT = 100;
 
-  function getCurrentMisText(){
-    return rebuildMIS(state.rawText, state.items, state.sectionBlocks);
+  // Runtime-only identities survive snapshot reparsing without changing MIS IDs.
+  const historyObjectKeys = new WeakMap();
+  let nextHistoryObjectKey = 0;
+  function historyObjectKey(object){
+    if(!object) return null;
+    if(!historyObjectKeys.has(object)) historyObjectKeys.set(object, ++nextHistoryObjectKey);
+    return historyObjectKeys.get(object);
+  }
+
+  function historySelectionKey(item){
+    return historyObjectKey(isTilOnlyMapTile(item) ? mapTileRecordForItem(item) : item);
+  }
+
+  function getCurrentMisText(historyKeys = null){
+    return rebuildMIS(state.rawText, state.items, state.sectionBlocks, historyKeys);
+  }
+
+  function currentHistorySnapshot(){
+    return {text:state.undoCurrentText,tilFlags:state.undoCurrentTilFlags.slice(),tilRecords:structuredClone(state.undoCurrentTilRecords),itemKeys:state.undoCurrentItemKeys.slice(),tileKeys:state.undoCurrentTileKeys.slice()};
   }
 
   function resetUndoHistory(text = null){
@@ -7463,7 +7606,10 @@ end group
     state.undoCaptureTimer = 0;
     state.undoStack = [];
     state.redoStack = [];
-    state.undoCurrentText = text == null ? getCurrentMisText() : text;
+    state.undoCurrentItemKeys = [];
+    state.undoCurrentText = text == null ? getCurrentMisText(state.undoCurrentItemKeys) : text;
+    if(text != null) state.undoCurrentItemKeys = state.items.map(historyObjectKey);
+    state.undoCurrentTileKeys = state.mapTiles.records.map(historyObjectKey);
     state.undoCurrentTilFlags = state.mapTiles.records.map(record=>record.flags);
     state.undoCurrentTilRecords = structuredClone(state.mapTiles.records);
     state.undoRestoring = false;
@@ -7474,21 +7620,31 @@ end group
     if (state.undoCaptureTimer) clearTimeout(state.undoCaptureTimer);
     state.undoCaptureTimer = 0;
     if (state.undoRestoring || !state.rawText) return;
-    const currentText = getCurrentMisText();
+    const itemKeys = [];
+    const currentText = getCurrentMisText(itemKeys);
+    const tileKeys = state.mapTiles.records.map(historyObjectKey);
     const currentTilFlags = state.mapTiles.records.map(record=>record.flags);
     const currentTilRecords = structuredClone(state.mapTiles.records);
     if (!state.undoCurrentText){
       state.undoCurrentText = currentText;
+      state.undoCurrentItemKeys = itemKeys;
+      state.undoCurrentTileKeys = tileKeys;
       state.undoCurrentTilFlags = currentTilFlags;
       state.undoCurrentTilRecords = currentTilRecords;
       return;
     }
     const tilUnchanged=currentTilRecords.length===state.undoCurrentTilRecords.length&&currentTilRecords.every((record,index)=>{const previous=state.undoCurrentTilRecords[index];return previous&&record.x===previous.x&&record.y===previous.y&&record.tileIndex===previous.tileIndex&&record.flags===previous.flags&&record.reserved===previous.reserved;});
-    if (currentText === state.undoCurrentText && tilUnchanged) return;
-    state.undoStack.push({text:state.undoCurrentText,tilFlags:state.undoCurrentTilFlags.slice(),tilRecords:structuredClone(state.undoCurrentTilRecords)});
+    if (currentText === state.undoCurrentText && tilUnchanged){
+      state.undoCurrentItemKeys = itemKeys;
+      state.undoCurrentTileKeys = tileKeys;
+      return;
+    }
+    state.undoStack.push(currentHistorySnapshot());
     if (state.undoStack.length > UNDO_HISTORY_LIMIT) state.undoStack.shift();
     state.redoStack = [];
     state.undoCurrentText = currentText;
+    state.undoCurrentItemKeys = itemKeys;
+    state.undoCurrentTileKeys = tileKeys;
     state.undoCurrentTilFlags = currentTilFlags;
     state.undoCurrentTilRecords = currentTilRecords;
   }
@@ -7516,6 +7672,9 @@ end group
 
   function restoreHistoryText(snapshot){
     const text=typeof snapshot==='string'?snapshot:snapshot.text;
+    const selectionKeys = new Set(getSelectedItems().map(historySelectionKey).filter(key=>key!=null));
+    const activeKey = historySelectionKey(getSelected());
+    const waypointKeys = new Set(state.items.filter(item=>state.selectedWaypointMarkerIds.has(item.id)).map(historyObjectKey));
     state.undoRestoring = true;
     state.rawText = text;
     const hadMapTiles=state.items.some(isMapTileItem);
@@ -7526,16 +7685,21 @@ end group
     disposeAreaTriggerVolumes();
     state.areaTriggerVolumes.signature = "";
     state.undoCurrentText = text;
+    state.items.forEach((item,index)=>{const key=snapshot?.itemKeys?.[index];if(key!=null)historyObjectKeys.set(item,key);});
+    state.undoCurrentItemKeys=state.items.map(historyObjectKey);
     const tilFlags=Array.isArray(snapshot?.tilFlags)?snapshot.tilFlags:[],tilRecords=Array.isArray(snapshot?.tilRecords)?structuredClone(snapshot.tilRecords):null,tilChanged=!!tilRecords||tilFlags.some((flag,index)=>state.mapTiles.records[index]?.flags!==flag);
     if(tilRecords){state.mapTiles.records=tilRecords;state.mapTiles.byPosition=new Map(tilRecords.map(record=>[mapTilePositionKey(record.x,record.y),record]));}
     else for(let i=0;i<tilFlags.length&&i<state.mapTiles.records.length;i++)state.mapTiles.records[i].flags=tilFlags[i];
+    state.mapTiles.records.forEach((record,index)=>{const key=snapshot?.tileKeys?.[index];if(key!=null)historyObjectKeys.set(record,key);});
+    state.undoCurrentTileKeys=state.mapTiles.records.map(historyObjectKey);
     state.undoCurrentTilFlags=state.mapTiles.records.map(record=>record.flags);
     state.undoCurrentTilRecords=structuredClone(state.mapTiles.records);
     rebuildTilOnlyItems();
     if(tilChanged)state.mapTiles.dirty=true;
-    state.selectedId = null;
-    state.multiSelectedIds.clear();
-    state.selectedWaypointMarkerIds.clear();
+    const selectedItems = [...state.items,...state.tilOnlyItems].filter(item=>selectionKeys.has(historySelectionKey(item))&&itemAllowedInEditMode(item));
+    state.multiSelectedIds = new Set(selectedItems.map(item=>item.id));
+    state.selectedId = selectedItems.find(item=>historySelectionKey(item)===activeKey)?.id ?? selectedItems.at(-1)?.id ?? null;
+    state.selectedWaypointMarkerIds = new Set(state.items.filter(item=>!state.tileEditModeActive&&itemAllowedInEditMode(item)&&waypointKeys.has(historyObjectKey(item))).map(item=>item.id));
     state.modalSnapshot = null;
     if (state.modalOpen){
       state.modalOpen = false;
@@ -7562,7 +7726,7 @@ end group
       statusEl.textContent = "Nothing to undo.";
       return;
     }
-    state.redoStack.push({text:state.undoCurrentText,tilFlags:state.undoCurrentTilFlags.slice(),tilRecords:structuredClone(state.undoCurrentTilRecords)});
+    state.redoStack.push(currentHistorySnapshot());
     restoreHistoryText(previousState);
     statusEl.textContent = `Undo complete. ${state.undoStack.length} earlier change${state.undoStack.length === 1 ? "" : "s"} available.`;
   }
@@ -7574,7 +7738,7 @@ end group
       statusEl.textContent = "Nothing to redo.";
       return;
     }
-    state.undoStack.push({text:state.undoCurrentText,tilFlags:state.undoCurrentTilFlags.slice(),tilRecords:structuredClone(state.undoCurrentTilRecords)});
+    state.undoStack.push(currentHistorySnapshot());
     if (state.undoStack.length > UNDO_HISTORY_LIMIT) state.undoStack.shift();
     restoreHistoryText(nextState);
     statusEl.textContent = `Redo complete. ${state.redoStack.length} later change${state.redoStack.length === 1 ? "" : "s"} available.`;
@@ -10052,7 +10216,7 @@ end group
   function selectAllGroupMembers(){
     const selectedGroup = Math.max(1, Math.min(63, Number(state.groupSelectedNumber) || 1));
     const matchedIds = state.items
-      .filter((it) => Number(it?.kv?.group_id) === selectedGroup && (!state.tileEditModeActive || isMapTileItem(it)))
+      .filter((it) => Number(it?.kv?.group_id) === selectedGroup && itemAllowedInEditMode(it))
       .map((it) => it.id);
 
     if (!matchedIds.length){
@@ -10148,8 +10312,8 @@ end group
   }
 
   function selectById(id, options = {}){
-    if(id!=null&&state.tileEditModeActive&&!isMapTileItem(getItemByIdFast(id))){
-      statusEl.textContent = "Tile Edit Mode only allows MapTiles to be selected.";
+    if(id!=null&&!itemAllowedInEditMode(getItemByIdFast(id))){
+      statusEl.textContent = state.tileEditModeActive ? "Tile Edit Mode only allows MapTiles to be selected." : "Enable Tile Edit Mode to select MapTiles.";
       return false;
     }
     const additive = !!options.additive;
@@ -10191,7 +10355,7 @@ end group
       if (getSelectableItemTypeId(candidate) !== typeId || state.multiSelectedIds.has(candidate.id)) continue;
       if (!isItemVisibilityFilterMatch(candidate)) continue;
       const isTile = isMapTileItem(candidate);
-      if (state.tileEditModeActive && (!isTile || isMapTileLocked(candidate))) continue;
+      if (!itemAllowedInEditMode(candidate) || (isTile && isMapTileLocked(candidate))) continue;
       if (isTile && isMapTileHidden(candidate)) continue;
       state.multiSelectedIds.add(candidate.id);
       activeId = candidate.id;
@@ -10239,7 +10403,7 @@ end group
     renderTilePaletteSelection();
     renderSelectedInfoPanel();
     if (!listEl) return;
-    const items = state.items;
+    const items = state.items.filter(itemAllowedInEditMode);
     listEl.innerHTML = items.slice(0, 1200).map(it => {
       const active = (it.id === state.selectedId || state.multiSelectedIds.has(it.id)) ? "active" : "";
       const tid = (it.kv.type_id || "").toString();
@@ -10737,7 +10901,7 @@ end group
   function openModal(){
     const it = getSelected();
     if (!it) return;
-    if(state.tileEditModeActive&&!isMapTileItem(it)){statusEl.textContent="Tile Edit Mode only allows MapTiles to be edited.";return;}
+    if(!itemAllowedInEditMode(it))return;
     if(isMapTileLocked(it)){statusEl.textContent=`Tile item #${mapTileDisplayNumber(it)} is locked. Unlock it in Tiles on map before editing.`;return;}
 
     state.modalSnapshot = structuredClone(it);
@@ -10997,7 +11161,7 @@ end group
     // MIS-backed state.items array, so resolve the selected IDs through the
     // shared lookup used by the canvas and tile-instance list.
     const selectedItems = selectedIds.map(id=>getItemByIdFast(id)).filter(Boolean);
-    if(state.tileEditModeActive&&selectedItems.some(it=>!isMapTileItem(it))){statusEl.textContent="Tile Edit Mode only allows MapTiles to be copied or edited.";return false;}
+    if(selectedItems.some(it=>!itemAllowedInEditMode(it))){statusEl.textContent="Selection is not editable in the current mode.";return false;}
     if (!selectedItems.length){
       statusEl.textContent = "Selecione um item para copiar.";
       return false;
@@ -11065,7 +11229,7 @@ end group
       statusEl.textContent = "Nenhum item copiado para colar.";
       return;
     }
-    if(state.tileEditModeActive&&state.itemClipboardItems.some(entry=>!isMapTileItem(entry.item))){statusEl.textContent="Tile Edit Mode only allows MapTiles to be pasted.";return;}
+    if(state.itemClipboardItems.some(entry=>!itemAllowedInEditMode(entry.item))){statusEl.textContent="Clipboard items cannot be pasted in the current edit mode.";return;}
     state.pastePlacementActive = true;
     state.pastePreviewWorld = screenToWorld(sx, sy);
     requestRender();
@@ -11073,7 +11237,7 @@ end group
   }
 
   function applyPasteAtWorld(world){
-    if (!state.itemClipboardItems.length || !world) return;
+    if (!state.itemClipboardItems.length || !world || state.itemClipboardItems.some(entry=>!itemAllowedInEditMode(entry.item))) return;
     const pastedItems = [];
     for (const entry of state.itemClipboardItems){
       if(isTilOnlyMapTile(entry.item)){
@@ -11118,7 +11282,7 @@ end group
   }
 
   function pasteCopiedMapTilesImmediately(){
-    if(!state.itemClipboardItems.length||!state.itemClipboardItems.every(entry=>isMapTileItem(entry.item)))return false;
+    if(!state.tileEditModeActive||!state.itemClipboardItems.length||!state.itemClipboardItems.every(entry=>isMapTileItem(entry.item)))return false;
     let pastedItems=[];
     const size=Number(state.mapTiles.tileSize)||MAP_TILE_DEFAULT_SIZE,rawTileStep=worldToRaw(size,"x");
     beginUndoTransaction();
@@ -11176,6 +11340,7 @@ end group
       statusEl.textContent = "Nenhum item copiado para colar.";
       return;
     }
+    if(state.itemClipboardItems.some(entry=>!itemAllowedInEditMode(entry.item))){statusEl.textContent="Clipboard items cannot be pasted in the current edit mode.";return;}
     if(pasteCopiedMapTilesImmediately())return;
     const rect = cv.getBoundingClientRect();
     const sx = state.lastMouse ? state.lastMouse.sx : rect.width / 2;
@@ -11187,7 +11352,7 @@ end group
     const it = getSelected();
     if (!it) return;
     if(isMapTileLocked(it)){statusEl.textContent="Locked tiles cannot be duplicated.";return;}
-    if(state.tileEditModeActive&&!isMapTileItem(it)){statusEl.textContent="Tile Edit Mode only allows MapTiles to be duplicated.";return;}
+    if(!itemAllowedInEditMode(it))return;
     if(isTilOnlyMapTile(it)){
       const source=mapTileRecordForItem(it);if(!source)return;
       const offset=worldToRaw(Number(state.mapTiles.tileSize)||MAP_TILE_DEFAULT_SIZE,"x"),recordIndex=state.mapTiles.records.length;reserveAppendedTilRecordIndex(recordIndex);const record={...structuredClone(source),x:source.x+offset,recordIndex};
@@ -11216,7 +11381,7 @@ end group
     const selectedItems = getSelectedItems();
     if (!selectedItems.length) return;
     if(selectedItems.some(isMapTileLocked)){statusEl.textContent="Locked tiles cannot be deleted. Unlock the selection first.";return;}
-    if(state.tileEditModeActive&&selectedItems.some(it=>!isMapTileItem(it))){statusEl.textContent="Tile Edit Mode only allows MapTiles to be deleted.";return;}
+    if(selectedItems.some(it=>!itemAllowedInEditMode(it)))return;
 
     const selectedIds=new Set(selectedItems.map(it=>it.id));
     const selectedStarts=new Set(selectedItems.map(it=>it.start));
@@ -11284,6 +11449,7 @@ end group
     const isOpen=!!open;
     appLayoutEl?.classList.toggle("sidebarClosed",!isOpen);
     sidebarOpenBtn?.setAttribute("aria-expanded",String(isOpen));
+    sidebarCloseBtn?.setAttribute("aria-expanded",String(isOpen));
     if(persist){
       try{ localStorage.setItem("dz.sidebarOpen",isOpen?"1":"0"); }catch(_){ }
     }
@@ -11292,8 +11458,8 @@ end group
     renderMenuBar();
   }
 
-  sidebarCloseBtn?.addEventListener("click",()=>setSidebarOpen(false));
-  sidebarOpenBtn?.addEventListener("click",()=>setSidebarOpen(true));
+  sidebarCloseBtn?.addEventListener("click",()=>{setSidebarOpen(false);sidebarOpenBtn?.focus();});
+  sidebarOpenBtn?.addEventListener("click",()=>{setSidebarOpen(true);sidebarCloseBtn?.focus();});
   let initialSidebarOpen=true;
   try{ initialSidebarOpen=localStorage.getItem("dz.sidebarOpen")!=="0"; }catch(_){ }
 
@@ -12508,7 +12674,7 @@ end group
       ] : []),
       { label: "Create New Map", shortcut: BHDPlatform.runtime==="electron"?"Ctrl + N":"", command: "file.new" },
       { label: "Open", shortcut: BHDPlatform.runtime==="electron"?"Ctrl + O":"", command: "file.open" },
-      ...(BHDPlatform.runtime==="electron"?[{label:"Open Recent",recentList:true,children:recentMissions.length?recentMissions.map(entry=>({label:entry.name,recentId:entry.id,directory:entry.directory})): [{label:"No recent maps",disabled:true}]}]:[]),
+      ...(BHDPlatform.runtime==="electron"?[{label:"Open Recent",recentList:true,children:recentMissions.length?recentMissions.map(entry=>({label:entry.missionName||entry.name,recentId:entry.id,fileName:entry.name,directory:entry.directory})): [{label:"No recent maps",disabled:true}]}]:[]),
       { separator: true },
       { label: `Save (.${state.missionFormat})`, shortcut: "Ctrl + S", command: "file.save" },
       { label: "Save As (.mis)", shortcut: state.missionFormat==="mis"?"Ctrl + Shift + S":"", command: "file.saveAsMis" },
@@ -12743,7 +12909,7 @@ end group
           labelEl.textContent = `${child.checked ? "✓ " : ""}${child.label}`;
           itemBtn.appendChild(labelEl);
           if(child.directory){
-            const directory=document.createElement("span");directory.className="recentMissionDirectory";directory.textContent=child.directory;itemBtn.appendChild(directory);itemBtn.title=child.directory+" / "+child.label;
+            const directory=document.createElement("span");directory.className="recentMissionDirectory";directory.textContent=child.fileName&&child.fileName!==child.label?child.fileName+" · "+child.directory:child.directory;itemBtn.appendChild(directory);itemBtn.title=child.label+"\n"+child.directory+" / "+(child.fileName||child.label);
           }
           if (child.shortcut){
             const shortcutEl = document.createElement("span");
@@ -14059,6 +14225,7 @@ end group
   }
 
   function selectMapTilesFromPalette(tileIndex,additive=false){
+    if(!state.tileEditModeActive)return;
     let canceledInsertion=false;
     if(state.tileInsertIndex!==null){
       canceledInsertion=true;
@@ -14098,7 +14265,7 @@ end group
   }
 
   function insertPaletteTileAt(world){
-    const tileIndex=state.tileInsertIndex;if(tileIndex===null||!world)return false;
+    const tileIndex=state.tileInsertIndex;if(!state.tileEditModeActive||tileIndex===null||!world)return false;
     const position=tileInsertPosition(world),size=Number(state.mapTiles.tileSize)||MAP_TILE_DEFAULT_SIZE,centerX=position.x,centerY=position.y;
     beginUndoTransaction();
     try{
@@ -14868,7 +15035,7 @@ end group
       configureMapTileTerrainMaterial(chunk.material,{texture:null,left:chunk.left,bottom:chunk.bottom,width:chunk.width,height:chunk.height,enabled:false});
     }
     chunk.material.map=getThreeTerrainTextureByMode();updateMapTileChunkMaterialBinding(chunk);
-    BHDTerrainRendering.updateLighting(chunk.material,currentMissionEnvironment()?.env,renderMode==="C"&&!topViewLocked,state.threeTerrain.detail,state.threeTerrain.detailScale);return chunk.material;
+    BHDTerrainRendering.updateLighting(chunk.material,currentMissionEnvironment()?.env,renderMode==="C"&&!topViewLocked,state.threeTerrain.detail,state.threeTerrain.detailScale,sceneBrightness);return chunk.material;
   }
 
   function ensureThreeTerrainReady(){
@@ -14996,7 +15163,7 @@ end group
 
     const nextKeys = new Set(),visibleChunks=new Map();
     terrain.material.map = getThreeTerrainTextureByMode();
-    BHDTerrainRendering.updateLighting(terrain.material,currentMissionEnvironment()?.env,renderMode==="C"&&!topViewLocked,terrain.detail,terrain.detailScale);
+    BHDTerrainRendering.updateLighting(terrain.material,currentMissionEnvironment()?.env,renderMode==="C"&&!topViewLocked,terrain.detail,terrain.detailScale,sceneBrightness);
 
     for (const tile of vis.visibleTiles){
       const meshKey = `${tile.gx}:${tile.gy}:${tile.lodLevel}:${tile.sectorIndex}`;
@@ -15190,7 +15357,10 @@ end group
     }
     const overlays = state.threeOverlays;
     const env=currentMissionEnvironment()?.env;
-    overlays.waterMaterial.color.setHex(env?.water&&renderMode==="C"&&!topViewLocked?BHDEnvironment.hex(env.water):0x8cd8ff);
+    if(env?.water&&renderMode==="C"&&!topViewLocked){
+      const {r,g,b}=env.water, scale=sceneBrightness/255;
+      overlays.waterMaterial.color.setRGB(r*scale,g*scale,b*scale,state.glb.THREE.SRGBColorSpace);
+    }else overlays.waterMaterial.color.setHex(0x8cd8ff);
     const vis = collectVisibleTerrainTiles(P, V, forward);
     const { visibleTiles: tilesForSector, ox, oy, radius } = vis;
 
@@ -15729,6 +15899,18 @@ end group
 
   function applyItemTransformToObject(obj, it){
     applyItemPoseTransform(obj, it);
+    const visual=obj?.children.find(child=>child.userData.landMineSection);
+    if(!visual||!lastDepth||!sectors)return;
+    const {THREE}=state.glb;
+    obj.updateMatrixWorld(true);
+    for(const marker of visual.children){
+      const authored=marker.userData.landMineMarkerPoint;
+      if(!authored)continue;
+      const world=visual.localToWorld(new THREE.Vector3().fromArray(authored));
+      world.z=rawToWorld(getItemTerrainRawZ(worldToRaw(world.x),worldToRaw(world.y)));
+      marker.position.copy(visual.worldToLocal(world));
+    }
+    obj.updateMatrixWorld(true);
   }
 
   function lodDistanceForLevel(level){
@@ -16074,12 +16256,50 @@ end group
     };
   }
 
+  function isLandMineSectionGraphic(graphic){return /^lndmine[1-4]$/i.test(String(graphic||"").trim());}
+
+  async function loadLandMineSectionTemplate(entry){
+    // Retail FUN_004d4e00 / FUN_004d4cd0: these section assets are
+    // authoring layouts, not the rendered mesh. Only the marked points
+    // draw their associated original stake model, at terrain height.
+    const buffer=await loadBinaryResource("resources/BHD/3d_items/3di/"+entry.file);
+    if(!buffer)throw Error("Missing section layout "+entry.file);
+    const model=BHDNativeParser.parse(buffer),{THREE}=state.glb,root=new THREE.Group();
+    root.userData={source:"3di",nativeFile:entry.file,nativeFormat:model.format,landMineSection:true,modelRadius:BHDNativeParser.readModelRadius(buffer),modelDependencies:[]};
+    const stakes=new Map(),dependencies=new Set();
+    for(const point of model.userPoints){
+      const name=String(point.name).toLowerCase();
+      const graphic=name==="smlmarked"?"mstck02":name==="lrgmarked"?"mstck01":null;
+      if(!graphic)continue;
+      if(!stakes.has(graphic))stakes.set(graphic,await loadGraphicTemplate(graphic));
+      const template=stakes.get(graphic);
+      if(!template)throw Error("Missing marker graphic "+graphic);
+      const marker=template.clone(true),[x,y]=point.position;
+      // USRP positions are already Z-up in the parser. Convert to the
+      // native template basis; the standard item correction reverses it.
+      const authored=[-x,0,y];
+      marker.position.fromArray(authored);
+      marker.userData.landMineMarkerPoint=authored;
+      root.add(marker);
+      for(const file of template.userData.modelDependencies||[])dependencies.add(file);
+    }
+    root.userData.modelDependencies=[...dependencies];
+    return root;
+  }
+
   async function loadGraphicTemplate(graphic){
     const key = String(graphic || "").trim();
     if (!key) return null;
     if (state.glb.templateByGraphic.has(key)) return state.glb.templateByGraphic.get(key);
 
     const nativeEntry = BHDNativeLoader.entryFor(key);
+    if(nativeEntry&&isLandMineSectionGraphic(key)){
+      try{
+        const root=await loadLandMineSectionTemplate(nativeEntry);
+        state.glb.templateByGraphic.set(key,root);
+        return root;
+      }catch(err){addLog(`[3d_items] Section visual failed: ${nativeEntry.file} (${err?.message||err})`);return null;}
+    }
     if(nativeEntry){
       try{
         const nativeRoot=await BHDNativeLoader.load(state.glb.THREE,loadBinaryResource,nativeEntry,state.glb.activeLodLevels,lodDistanceForLevel);
@@ -16678,7 +16898,10 @@ end group
   function clearGlbInstanceBatches({ clearRecords = false } = {}){
     for (const batch of state.glb.instanceBatches.values()){
       state.glb.scene?.remove?.(batch.group);
-      for(const mesh of batch.group.children)if(mesh.isInstancedMesh)state.glb.backend.releaseInstanceMesh(mesh);
+      for(const mesh of batch.group.children)if(mesh.isInstancedMesh){
+        state.glb.backend.releaseInstanceMesh(mesh);
+        if(mesh.userData.ownsLightingMaterial)mesh.material.dispose();
+      }
     }
     state.glb.instanceBatches.clear();
     state.glb.batchedItemLookup.clear();
@@ -16694,7 +16917,7 @@ end group
   function glbInstanceBatchKey(it, graphic){
     const mode=getEffectiveGlbViewMode(it);
     if (!it || !graphic || !GLB_BATCHABLE_VIEW_MODES.has(mode) || getItemTint(it)) return "";
-    if (isAreaTriggerItem(it) || getItemWaypointId(it) != null) return "";
+    if (isAreaTriggerItem(it) || getItemWaypointId(it) != null || isLandMineSectionGraphic(graphic)) return "";
     const typeId=toDefIdFromMisTypeId(String(it?.kv?.type_id||it?.typeId||""));
     if (getAttachedWeaponSignature(typeId)) return "";
     const category=mode==="category_colors"?getItemShowCategory(it):"";
@@ -16766,7 +16989,10 @@ end group
       const itemIds=members.map(({it})=>it.id);
       for(let meshIndex=0;meshIndex<meshes.length;meshIndex++){
         const source=meshes[meshIndex];
-        const instanced=state.glb.backend.createInstanceMesh(source.geometry,source.material,members.length);
+        const nativeLighting=Boolean(BHDNativeLoader.materialFeatures(source.material)?.slot);
+        const material=nativeLighting?BHDNativeLoader.cloneMaterial(source.material):source.material;
+        const instanced=state.glb.backend.createInstanceMesh(source.geometry,material,members.length);
+        instanced.userData.ownsLightingMaterial=nativeLighting;
         instanced.name=`GLB_INSTANCE_BATCH_MESH:${meshIndex}`;
         instanced.renderOrder=batchRenderOrder;
         instanced.userData.instanceItemIds=itemIds;
@@ -16829,7 +17055,7 @@ end group
 
   function selectReferenceGlb(selected = true){
     if (!state.referenceGlb) return;
-    if (selected && (showReferenceGlbEl?.checked === false || state.referenceGlb.root?.visible === false)) return;
+    if (selected && (state.tileEditModeActive || showReferenceGlbEl?.checked === false || state.referenceGlb.root?.visible === false)) return;
     state.referenceGlb.selected = !!selected;
     setGlbInstanceSelected(state.referenceGlb.root, !!selected);
     if (selected){
@@ -16988,6 +17214,7 @@ end group
   }
 
   function clearGlbItemInstances(){
+    missionObjectLightingDirty=true;
     stopVehicleSimulation();
     vehicleBoardingScript = null;
     vehicleGlobalScript=null;vehicleScriptsResolved=false;activeVehicleAipFiles=[];
@@ -17390,6 +17617,16 @@ end group
       const { entries, stats } = getRenderableGlbEntries();
       const batchedIds=await rebuildGlbInstanceBatches(entries,generation);
       if(generation!==state.glb.documentGeneration)return;
+      const hiddenBuildingGraphics=new Set();
+      for(const it of state.items){
+        if(getItemShowCategory(it)!=="building"||isItemVisibilityFilterMatch(it))continue;
+        const graphic=String(getDefForItem(it)?.graphic||it.kv?.graphic||"").trim();
+        if(!state.glb.templateByGraphic.has(graphic)&&BHDNativeLoader.entryFor(graphic))hiddenBuildingGraphics.add(graphic);
+      }
+      for(const graphic of hiddenBuildingGraphics){
+        await loadGraphicTemplate(graphic);
+        if(generation!==state.glb.documentGeneration)return;
+      }
       const wantedIds = new Set(entries.filter(x=>!batchedIds.has(x.it.id)).map(x => x.it.id));
 
       for (const [itemId, obj] of state.glb.itemInstances.entries()){
@@ -17485,6 +17722,7 @@ end group
       reconcileGlbSelectionVisuals();
       state.glb.structureDirty = false;
       state.glb.transformDirtyIds.clear();
+      missionObjectLightingDirty=true;
       state.glb.syncCount += 1;
       state.glb.lastSyncMs = performance.now() - started;
     })();
@@ -17503,6 +17741,7 @@ end group
       return;
     }
     if (!state.glb.transformDirtyIds.size) return;
+    missionObjectLightingDirty=true;
 
     for (const itemId of Array.from(state.glb.transformDirtyIds.values())){
       const it = getItemByIdFast(itemId);
@@ -17517,6 +17756,7 @@ end group
   }
 
   function updateVehiclePreviewModels(){
+    if(vehiclePreviewDirtyIds.size)missionObjectLightingDirty=true;
     for (const id of vehiclePreviewDirtyIds){
       const item = getItemByIdFast(id);
       if (!item) continue;
@@ -17554,6 +17794,7 @@ end group
 
     backend.setSceneFog(scene,fog);
     updateNativeObjectLighting();
+    measure("lighting",rebuildMissionObjectLighting);
     backend.beginPass();
     try{measure('submit',()=>backend.submit(scene,state.glb.camera));}finally{backend.endPass();}
     const previous=state.renderDiagnostics.glbMs||{};
@@ -17713,6 +17954,7 @@ end group
   }
 
   function pickNearestSceneObjectAt(sx, sy, { includeReference = true } = {}){
+    if(state.tileEditModeActive)return null;
     const raycaster = configureGlbPickRay(sx, sy);
     if (!raycaster) return null;
     const roots = Array.from(state.glb.itemInstances.values()).filter(instance=>!!instance.parent);
@@ -17737,7 +17979,7 @@ end group
         : getItemIdFromObject3D(hit.object);
       if (itemId == null) continue;
       const item = getItemByIdFast(itemId);
-      if (item && !(isMapTileItem(item) && (isMapTileLocked(item) || isMapTileHidden(item)))){
+      if (itemAllowedInEditMode(item)){
         return { kind: "item", item, distance: hit.distance, hit };
       }
     }
@@ -17755,9 +17997,7 @@ end group
       return terrainPoint?pickMapTileAtTerrainPoint(terrainPoint.x,terrainPoint.y):null;
     }
     const glbItem=pickItemFromGlbAt(sx,sy);
-    if(glbItem&&!isMapTileItem(glbItem))return glbItem;
-    const terrainPoint=screenToTerrain(sx,sy);
-    return (terrainPoint&&pickMapTileAtTerrainPoint(terrainPoint.x,terrainPoint.y)) || glbItem || pickItemAt(sx,sy);
+    return glbItem || pickItemAt(sx,sy);
   }
 
   function pickMapTileAtTerrainPoint(x,y){
@@ -17813,17 +18053,26 @@ end group
     return {x:axis(identity.x),y:axis(identity.y),z:axis(identity.z)};
   }
   function selectedTransformItems(){
-    if (state.referenceGlb?.selected) return [state.referenceGlb.item];
+    if (state.referenceGlb?.selected) return state.tileEditModeActive?[]:[state.referenceGlb.item];
     const ids=state.multiSelectedIds.size?Array.from(state.multiSelectedIds):[state.selectedId];
-    return ids.map(id=>getItemByIdFast(id)).filter(it=>it&&(!state.tileEditModeActive||isMapTileItem(it)));
+    return ids.map(id=>getItemByIdFast(id)).filter(itemAllowedInEditMode);
   }
   function gizmoPivot(items=selectedTransformItems()){
     const active=state.referenceGlb?.selected ? state.referenceGlb.item : getSelected();
     if (!items.length || !active) return null;
-    if (state.transformPivot === 'active' || state.transformPivot === 'individual') return getItemInteractionAnchor(active);
+    const tileGroupRotation=state.transformMode==='rotate'&&items.length>1&&items.every(isMapTileItem);
+    if (state.transformPivot === 'active' || (state.transformPivot === 'individual'&&!tileGroupRotation)) return getItemInteractionAnchor(active);
     let out=vec3(0,0,0);
     for(const it of items) out=vec3Add(out,getItemInteractionAnchor(it));
-    return vec3Scale(out,1/items.length);
+    const center=vec3Scale(out,1/items.length);
+    if(tileGroupRotation){
+      // A common integer or half-integer pivot preserves the native 1m tile lattice on quarter turns.
+      const integerX=Math.round(center.x),integerY=Math.round(center.y);
+      const halfX=Math.round(center.x-.5)+.5,halfY=Math.round(center.y-.5)+.5;
+      if(Math.hypot(center.x-halfX,center.y-halfY)<Math.hypot(center.x-integerX,center.y-integerY)){center.x=halfX;center.y=halfY;}
+      else{center.x=integerX;center.y=integerY;}
+    }
+    return center;
   }
   function makeGizmoMaterial(THREE,color,opacity=1){
     return new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthTest:false,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
@@ -17907,7 +18156,7 @@ end group
     if(gizmoCtx){gizmoCtx.setTransform(dpr,0,0,dpr,0,0);gizmoCtx.clearRect(0,0,rect.width,rect.height);}
     drawSelectedMapTileOutlines();
     if(!ensureThreeGizmo()){state.gizmoVisual=null;return;}
-    const group=state.glb.gizmoGroup,it=state.referenceGlb?.selected ? state.referenceGlb.item : getSelected(),items=selectedTransformItems(),center=gizmoPivot(items);
+    const group=state.glb.gizmoGroup,it=state.referenceGlb?.selected ? state.referenceGlb.item : getSelected(),items=selectedTransformItems(),center=state.gizmoDrag?.onlyMapTiles&&state.gizmoDrag.handle.kind==='ring'?state.gizmoDrag.pivot:gizmoPivot(items);
     if(!it||!center||state.modalOpen||items.some(getVehiclePreviewPose)||(!state.referenceGlb?.selected&&!isTilOnlyMapTile(it)&&!isItemVisibilityFilterMatch(it))){group.visible=false;state.gizmoVisual=null;return;}
     group.visible=true;group.position.set(center.x,center.y,center.z);
     const basis=state.gizmoDrag?.handle?.kind==='ring'?state.gizmoDrag.basis:itemTransformBasis(it),THREE=state.glb.THREE,m=new THREE.Matrix4().makeBasis(new THREE.Vector3(basis.x.x,basis.x.y,basis.x.z),new THREE.Vector3(basis.y.x,basis.y.y,basis.y.z),new THREE.Vector3(basis.z.x,basis.z.y,basis.z.z));group.quaternion.setFromRotationMatrix(m);
@@ -17979,7 +18228,7 @@ end group
     const {PV} = currentPV(), viewport = cv.getBoundingClientRect();
     let best = null, bestDistance = 14*14;
     for (const item of candidates){
-      if (!filtered.has(item.id) || !isItemVisibilityFilterMatch(item)) continue;
+      if (!filtered.has(item.id) || !isItemVisibilityFilterMatch(item) || !itemAllowedInEditMode(item)) continue;
       const point = projectItemForSelection(item,PV,viewport);
       if (!point.visible) continue;
       const distance = (point.sx-sx)**2 + (point.sy-sy)**2;
@@ -18338,11 +18587,20 @@ end group
     applySkyClamp(previousZ,env);
     if(renderUiState.groundClamp && lastDepth){ const h=heightAtWorld(cam.pos.x,cam.pos.y,1.0); if(h>-1e8){ const clearance=renderUiState.clearance; if(cam.pos.z < h+clearance) cam.pos.z = h+clearance; } }
     updateKothZoneStatus();
+    updateSolarAdaptation(mission,forward,dt,now);
     let fog = null;
     if (state.glb.renderer){
       state.glb.backend.setNativeColorOutput(Boolean(env?.horizon)&&!topViewLocked&&renderMode==="C");
       fog = updateThreeMissionFog(mission?.fog??null);
       const skyBackground=env?.horizon&&!topViewLocked&&renderMode==="C"&&renderUiState.showSky?new state.glb.THREE.Color(BHDEnvironment.hex(BHDEnvironment.skyHorizon(env,mission?.fog))):null;
+      const dimColor=color=>{
+        const c=color.getRGB(new state.glb.THREE.Color(),state.glb.THREE.SRGBColorSpace);
+        return color.setRGB(c.r*sceneBrightness,c.g*sceneBrightness,c.b*sceneBrightness,state.glb.THREE.SRGBColorSpace);
+      };
+      if(sceneBrightness<1){
+        if(skyBackground)dimColor(skyBackground);
+        if(fog)dimColor(fog.color);
+      }
       state.glb.backend.beginFrame(skyBackground||fog?.color || new state.glb.THREE.Color(0.05,0.06,0.08));
     }
     const {P,V,PV}=currentPV(); let renderStats;
@@ -18681,7 +18939,7 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
     ]);
   });
   cv.addEventListener('auxclick',e=>{if(e.button===1&&state.measurement.mode==='measure')e.preventDefault();});
-  cv.addEventListener("dblclick", (e) => { const rect=cv.getBoundingClientRect(),sx=e.clientX-rect.left,sy=e.clientY-rect.top,scenePick=pickNearestSceneObjectAt(sx,sy); const picked=scenePick?.kind==="item"?scenePick.item:(scenePick?null:pickItemAtCanvas(sx,sy)); if(picked){ selectById(picked.id); openModal(); } });
+  cv.addEventListener("dblclick", (e) => { const rect=cv.getBoundingClientRect(),sx=e.clientX-rect.left,sy=e.clientY-rect.top,scenePick=pickNearestSceneObjectAt(sx,sy); const picked=scenePick?.kind==="item"?scenePick.item:(scenePick?null:pickItemAtCanvas(sx,sy)); if(picked&&selectById(picked.id))openModal(); });
   cv.addEventListener("mouseleave",()=>{if(state.tileInsertIndex!==null)updateTileInsertCursorPreview(null);});
   cv.addEventListener("mousemove", (e) => {
     if (state.modalOpen) return;
@@ -18766,7 +19024,7 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
       boxSelectionEl.style.width = `${Math.abs(sx - state.boxStart.sx)}px`;
       boxSelectionEl.style.height = `${Math.abs(sy - state.boxStart.sy)}px`;
     } else if (state.draggingItem && state.selectedId){
-      const active = state.items.filter(it => it.id === state.selectedId || state.multiSelectedIds.has(it.id));
+      const active = state.items.filter(it => itemAllowedInEditMode(it)&&(it.id === state.selectedId || state.multiSelectedIds.has(it.id)));
       const zPlane = getItemWorldZ(active[0]);
       const nowW = screenToWorld(sx, sy, zPlane);
       const prevW = state.dragAnchor || nowW;
@@ -18789,12 +19047,12 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
     const candidates=getPreviewSelectionCandidates(minX,minY,maxX,maxY),filteredSet=new Set(state.items.map(it=>it.id)),ids=[];
     const {PV}=currentPV(),viewport=cv.getBoundingClientRect();
     for(const it of candidates){
-      if(!filteredSet.has(it.id)||!isItemVisibilityFilterMatch(it)||(state.tileEditModeActive&&(!isMapTileItem(it)||isMapTileLocked(it)||isMapTileHidden(it))))continue;
+      if(!filteredSet.has(it.id)||!isItemVisibilityFilterMatch(it)||!itemAllowedInEditMode(it)||(isMapTileItem(it)&&(isMapTileLocked(it)||isMapTileHidden(it))))continue;
       const p=projectItemForSelection(it,PV,viewport);
       if(p.visible&&p.sx>=x0&&p.sx<=x1&&p.sy>=y0&&p.sy<=y1)ids.push(it.id);
     }
     for(const it of state.tilOnlyItems){
-      if(isMapTileLocked(it)||isMapTileHidden(it)||!isItemShowCategoryVisible(it))continue;
+      if(!itemAllowedInEditMode(it)||isMapTileLocked(it)||isMapTileHidden(it)||!isItemShowCategoryVisible(it))continue;
       const f=getMapTileFootprint(it);
       if(f&&f.right>=minX&&f.left<=maxX&&f.top>=minY&&f.bottom<=maxY)ids.push(it.id);
     }
@@ -18962,7 +19220,33 @@ PointerLock: ${document.pointerLockElement===cv?'on':'off'}`;
     }else if(d.handle.kind==='ring'){
       const hit=rayPlanePoint(ray,d.pivot,d.handle.axis);if(!hit||!d.lastVector)return;const cur=vec3Norm(vec3Sub(hit,d.pivot)),deltaAngle=Math.atan2(vec3Dot(d.handle.axis,vec3Cross(d.lastVector,cur)),vec3Dot(d.lastVector,cur));d.accumulatedAngle+=deltaAngle;d.lastVector=cur;
       const rawDegrees=d.accumulatedAngle*180/Math.PI,reference=d.snapshots.find(s=>s.id===d.activeId)||d.snapshots[0];
-      if(d.onlyMapTiles){const quarterTurns=Math.round(gizmoRotationValueDegrees(d.mode,rawDegrees)/90),appliedDegrees=quarterTurns*90,seen=new Set();let changed=false;for(const start of d.snapshots){if(!Number.isInteger(start.tilRecordIndex)||seen.has(start.tilRecordIndex))continue;seen.add(start.tilRecordIndex);const record=state.mapTiles.records[start.tilRecordIndex],nextFlags=rotateMapTileFlags(start.tilFlags,quarterTurns,record?.legacyFileFlags!==undefined);if(record&&record.flags!==nextFlags){record.flags=nextFlags;syncMapTileMisFlags(start.tilRecordIndex,nextFlags);changed=true;}}d.appliedAngle=gizmoRotationGeometryDegrees(d.mode,appliedDegrees)*Math.PI/180;d.currentVector=vec3Norm(rotateAroundAxis(d.startVector,d.handle.axis,d.appliedAngle));d.label=`${appliedDegrees.toFixed(0)}°`;if(changed){state.mapTiles.dirty=true;state.liveMisDirty=true;scheduleLiveMisRefresh();updateMapTileDragPreview();}updateItemGizmo();return;}
+      if(d.onlyMapTiles){
+        const quarterTurns=Math.round(gizmoRotationValueDegrees(d.mode,rawDegrees)/90),appliedDegrees=quarterTurns*90;
+        const geometryDegrees=gizmoRotationGeometryDegrees(d.mode,appliedDegrees),geometryTurns=Math.round(geometryDegrees/90);
+        const angle=geometryDegrees*Math.PI/180,seen=new Set(),moved=[];
+        let flagsChanged=false;
+        for(const start of d.snapshots){
+          if(!Number.isInteger(start.tilRecordIndex))continue;
+          const record=state.mapTiles.records[start.tilRecordIndex],it=getGizmoTransformTarget(start.id);
+          if(!record||!it)continue;
+          if(!seen.has(start.tilRecordIndex)){
+            seen.add(start.tilRecordIndex);
+            // UV flags encode the inverse texture lookup, so positive turns rotate the visible texture counterclockwise.
+            const nextFlags=rotateMapTileFlags(start.tilFlags,geometryTurns,record.legacyFileFlags!==undefined);
+            if(record.flags!==nextFlags){record.flags=nextFlags;syncMapTileMisFlags(start.tilRecordIndex,nextFlags);flagsChanged=true;}
+          }
+          if(d.snapshots.length>1){
+            const p=vec3Add(d.pivot,rotateAroundAxis(vec3Sub(start.world,d.pivot),d.handle.axis,angle));
+            const x=worldToRaw(Math.round(p.x),'x'),y=worldToRaw(Math.round(p.y),'y');
+            if(it.x!==x||it.y!==y){it.x=x;it.y=y;moved.push(it);}
+          }
+        }
+        if(moved.length)commitGizmoUpdates(moved,{deferUi:true});
+        if(flagsChanged){state.mapTiles.dirty=true;state.liveMisDirty=true;state.dragUiDirty=true;scheduleLiveMisRefresh();}
+        d.appliedAngle=angle;d.currentVector=vec3Norm(rotateAroundAxis(d.startVector,d.handle.axis,angle));d.label=appliedDegrees.toFixed(0)+'?';
+        if(moved.length||flagsChanged)updateMapTileDragPreview();
+        updateItemGizmo();return;
+      }
       let valueDegrees=gizmoRotationValueDegrees(d.mode,rawDegrees,reference);
       if(state.rotationSnapEnabled){if(state.rotationSnapMode==='absolute'){const initial=d.mode==='rotX'?reference.pitch:reference.heading;valueDegrees=snapValue(initial+valueDegrees,state.rotationSnap)-initial;}else valueDegrees=snapValue(valueDegrees,state.rotationSnap);}
       const geometryDegrees=gizmoRotationGeometryDegrees(d.mode,valueDegrees,reference),angle=geometryDegrees*Math.PI/180;d.appliedAngle=angle;d.currentVector=vec3Norm(rotateAroundAxis(d.startVector,d.handle.axis,angle));d.label=`${valueDegrees.toFixed(1)}°`;
