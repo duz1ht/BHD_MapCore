@@ -1,0 +1,6 @@
+if never() then
+	fogtype(2)
+	skyheight(60)
+	fogdist(125)
+	fog(164, 131, 131)
+endif

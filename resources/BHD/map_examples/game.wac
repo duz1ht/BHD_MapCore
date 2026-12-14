@@ -1,0 +1,1203 @@
+;wac file - nestable IF/THEN/ELSE/ENDIF boolean logic
+;
+;WAC post directory w:\vp\program\wac - commands listed in GAME.WAC
+;WAC debug screen under shift-F12, numlock arrows to select and scroll
+;
+;GLOBAL WAC is GAME.WAC (executed first)
+;
+;MISSION WAC is misname.WAC (executed second)
+;
+;Left to Right order of operations
+;
+;---WAC LANGUAGE COMMANDS
+;nestable flow control
+;       IF THEN ELSE ENDIF
+;boolean logic
+;       AND OR XOR
+;function modifier
+;       NOT
+;comments
+;       ; /
+;
+;Syntax - parens optional, line returns and tabbing optional
+;
+;       if trigger1(params) and trigger2(params) then
+;               event1(params)
+;               event2(params)
+;       endif
+;
+;Example
+;
+;   I want to open doors in group 12 the first time I enter area 1501
+;
+;       if location(1501) and never() then
+;               opendoors(12)
+;       endif
+;
+
+;---VARIABLES & IMMEDIATES (a variable can always be used as an immediate)
+;"STRING"       immediate string value
+;#              immediate decimal number
+;anim_move      immediate equate from ADM file
+;ammo_name      immediate ammo name (ex. ammo2tgt ammo_rocket 1)
+;fx_fxname      immediate effect name (ex. fxrain fx_effect_lightning)
+;effect_name    immediate effect name (ex. fxrain effect_lightning)
+;SS_SoundSet    immediate soundset name
+;sSoundSet      immediate soundset name (alternate syntax)
+;face_name      immediate face name (ex. ssnface 45 face_happy)
+;V#             V0 to v511 game variables, cleared at start of mission
+;G#             G0 to vG11 global variables, not cleared during link
+;M#             Music Script Variable
+;result         current return/accumulator value (mostly for debug)
+;ticks          number of seconds into game
+;GameOver       true is game is over
+;Win            true if blue team won
+;Lose           true if red team won
+;wind           used by SWING, FLICKER, and particle wind2
+;health         player's health/hp value
+;mana           player's mana
+;neartype       the type of the nearest enemy (from items.def dialog)
+;neardist       the distance to the nearest organic
+;nearmove       the anim move of the nearest organic (setable)
+;nearid         the unique dcb/id of the nearest organic
+;neartid        the id of the organic's target or 0 if no target
+;nearblind
+;nearflying
+;nearguard
+;nearSSN
+;nearWP
+;nearGroup
+;nearHP
+
+;deadDist       the nearest corpse info
+;DdeadType
+;ddeadSSN
+;DdeadMove
+;DdeadGroup
+
+;bbadDist        the nearest badguy info (team 2)
+;bbadType
+;bbadSSN
+;bbadMove
+;bbadGroup
+
+
+
+
+;---TRIGGERS (# param can be number or variable)
+;never()        true if current IF has never fired, for one time only events
+;elapse(#)      true if past # seconds since current IF activated
+;
+;-IF Link (these commands fire once only for every fire of linked IF)
+;previous       true if previous IF fired
+;chain(#)       true if previous IF fired # seconds ago
+;link(#1,#2)    true if IF #1 away from current IF fired #2 seconds ago
+;
+;-Game Time (seconds of WAC script running)
+;past(#)        true if past # seconds into game, keeps firing after #
+;before(#)      true if before # seconds into game.  keeps firing before #
+;ontick(#)      true if ontick #, only fires once
+;
+;random(#)      randomly true 1 in # times, sets RND for additional tests
+;location(#)    true if you are at that music location
+;area(#)        true if within MED area without checking vertical
+;area3D(#)      true if within MED 3D area
+;outside()      true if you are not in a blink box
+;waveready()    true if no talking going on
+;groupdead(#)   true if entire group is dead
+;groupalive(#)  true if anyone in group is alive
+;ssnwounded(#)  true if ssn is wounded
+;ssndead(#)     true if ssn is dead
+;ssnalive(#)    true if ssn is alive
+;ssnride(#)     true if any organic is standing on SSN
+;ssnridessn     true if organic SSN is standing on SSN (order not important)
+;meride(#)      true if player is standing on SSN
+;ssngun(#)      true if SSN is using an emplaced weapon
+;ssnloc(#,#)    true if vehicle or person is in music location
+;ssnarea(#,#)   true if vehicle or person is in 2D med area #
+;ssnarea3D(#,#) true if vehicle or person is in 3D med area #
+;dooropen(#)    true if group # has door open
+;event(#)       true if med event has triggered
+;squadevent(#)  true if squad event is in que, sets squadSSN to talker
+;
+;---VARIABLE COMPARE
+;eq(#,#)        true if #==#
+;ne(#,#)        true if #!=#
+;lt(#,#)        true if #<#
+;gt(#,#)        true if #>#
+;le(#,#)        true if #<=#
+;ge(#,#)        true if #>=#
+;true(#)        true if #!=0
+;false(#)       true if #==0
+;
+;---VARIABLE MODIFY
+;set(var,#)             set var to #
+;add(var,#)             add # to var
+;sub(var,#)             subtract # from var, clamp at 0
+;inc(var)               add 1 to var
+;dec(var)               subtract 1 from var, clamp at 0
+
+;---EVENTS (# param can be number or variable)
+;squadclear             clears squadevent selected by squadevent(#)
+;forceanim(anim)        forces all organics into anim slot (debug only)
+;report("text")         pop-up debug report window
+;report#("text",#)      pop-up debug report window with number
+;text("text")           output text to chat - right side
+;text#("text",#)        output text to chat w/# - right side
+;consol("text")         output text to consol - left side
+;consol#("text",#)      output text to consol w/# - left side
+;
+;flash                  produce a flash of lightning & thunder
+;farflash               produce a far away flash of lightning & thunder
+;quake(#)               earthquake for # 10th of a seconds
+;
+;colorfade(#)           seconds for color to transition (zero is normal)
+;sun(#,#,#)             sets sun rgb    ENV override
+;sky(#,#,#)             sets sky rgb
+;ground(#,#,#)          sets ground rgb
+;ceiling(#,#,#)         sets ceiling rgb
+;floor(#,#,#)           sets floor rgb (inside ground)
+;lightning(#,#,#)       sets the color of the lightning
+;cloud(#,#,#)           sets the cloud color
+;gain(#,#,#)            sets the brightness of the whole scene
+;
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes at color fade rate
+;fog(#,#,#)             same as fogcolor
+;skyfogcolor(#,#,#)     set skyfogcolor to R,G,B
+;skyfog(#,#,#)          same as skyfogcolor
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters
+;movefog(#,#)           move fogdist to # meters over # seconds
+;skyspeed(#)            sets the sky movement speed
+;skyheight(#)           sets the height of the sky
+;
+;sound(sSSNAME, dist, head)  plays soundset at distance(meters) and heading(bangle)
+;
+;nearwave("wave.wav", dist) plays wave file from the mouth of the nearest enemy with max dist to be heard
+;nearanim(anim_move)    sets the nearest enemy to ADM move slot
+;SSNwave(ssn, "wave.wav", dist) plays wave file from the mouth of the ssn with max dist to be heard
+;SSNanim(ssn, anim_move)    sets the ssn to ADM move slot
+;SSNradio(ssn, "wave.wav")  sets the ssn to talk on radio
+;
+;SSNmax(ssn, maxengage) set max engage distance
+;SSNmin(ssn, minengage) set min engage distance
+;SSNatt(ssn, maxattack) set max attack distance
+;SSNSpawn(ssn, spawn count) set the spawn count, 0=don't respawn
+;GroupMax(group, maxengage) set max engage distance
+;GroupMin(group, minengage) set min engage distance
+;GroupAtt(group, maxattack) set max attack distance
+;GroupSpawn(group, spawn count) set the spawn count, 0=don't respawn
+;remove(grp)            remove group # without a trace
+;kill(grp)              kill group #
+;removeSSN(ssn)         remove SSN # without a trace
+;killSSN(ssn)           kill SSN #
+;teleport(grp,tgt)      teleport group # to target #
+;telessn(ssn, tgt)      teleport SSN # to target #
+;targetfx(tgt)          create med particle fx at target #
+;sound2tgt(ss,tgt)      create ssoundset at target # (ex. sound2tgt sSoundSet 1)
+;ss2ssn(ss,ssn)         create ssoundset at center of ssn
+;ammo2tgt(ammo,tgt)     create ammo # at target # (ex. ammo2tgt ammo_rocket 1)
+;fx2tgt(fx,tgt)         create fx # at target # (ex. fx2tgt effect_lightning 1)
+;opendoors(group)       open doors in group #
+;closedoors(group)      close doors in group #
+;SSNtoWP(ssn, wp)       redirect SSN to WP list
+;GtoWP(group, wp)       redirect Group to WP list
+;ammorain(ammo)         rain down ammo # somewhere near player
+;ammoarea(ammo, area)   rain down ammo # somewhere inside area #
+;fxrain(fx)             rain down effect # somewhere near player
+;ssncspd(ssn,speed)     set ssn to combat speed of #
+;ssnpspd(ssn,speed)     set ssn to patrol speed of #
+;ssnuse(ssn)            snap ssn to emplaced weapon if within 3 meters
+;ssnrelease(ssn)        remove ssn from emplaced weapon
+;ssn2ssn(ssn, ssn)      have ssn goto ssn and try to snap to emplaced
+;ssnface(ssn, face)     set face expression of ssn
+;ssnguard(ssn, #)       set ssn to guard 1=ON, 0=Off
+;ssnturn(ssn, heading)  turn ssn to heading 0-360
+;
+;example select 1 or 2 randomly
+;       if random 2 then
+;               text "1"
+;       else
+;               text "2"
+;       endif
+;
+;example select 1 or 3 randomly
+;       if random 3 then
+;               text "1"
+;       else if eq(rnd, 2)
+;               text "2"
+;       else if eq(rnd, 3)
+;               text "3"
+;       endif
+;       endif
+;       endif
+
+;*********************************************************
+
+
+;*********************************************************
+; AUDIO CUE EVENTS ... see aiteam.h/.cpp for more info
+;*********************************************************
+
+IF false Gameover then
+
+IF waveready AND SquadEvent 1 THEN //CUE_TAKEDOWN //PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		//SSNRadio SquadSSN,"TMP501.wav"  //"Go Go Go!" Muted because it's triggering too often.
+	endif									//It triggers every time you enter the AutoTakedown area
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 2 THEN //CUE_TAKEDOWN_DONE //TEAM
+	//identify the speaker
+	if eq(SquadWho,2) then //DELTA A
+		if random 3 then
+			SSNRadio SquadSSN,"DltA046A.wav"	//"Clear!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltA046B.wav"	//"Clear!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltA046C.wav"	//"Clear!"
+		endif
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		if random 3 then
+			SSNRadio SquadSSN,"DltB033A.wav"	//"Clear!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltB033B.wav"	//"Clear!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltB033C.wav"	//"Clear!"
+		endif
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 5 then
+			SSNRadio SquadSSN,"DltC508A.wav"	//"Clear!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltD002B.wav"	//"Clear!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltD002F.wav"	//"Clear!"
+		endif
+		if eq(rnd, 4) then
+			SSNRadio SquadSSN,"DltD002H.wav"	//"Clear!"
+		endif
+		if eq(rnd, 5) then
+			SSNRadio SquadSSN,"DltD002A.wav"	//"Clear!"
+		endif
+	endif
+	SquadClear
+endif
+
+IF waveready AND SquadEvent 3 THEN //CUE_DEATH //TEAM
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 4 AND elapse 12 THEN //CUE_WOUNDED  //TEAM
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		SSNRadio SquadSSN,"DltA084B.wav"	//"Taking fire! Taking fire!"
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		SSNRadio SquadSSN,"DltB104B.wav"	//"Taking fire! Taking fire!"
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		SSNRadio SquadSSN,"DltC025A.wav"	//"Taking fire! Need backup!"
+	endif
+	if eq(SquadWho,5) then //RANGER A
+		if random 4 then
+			SSNRadio SquadSSN,"RNGA101A.wav"	//"Taking fire! Taking fire!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"RNGA101B.wav"	//"Taking fire! Taking fire!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"RNGA102A.wav"	//"Taking fire! Need backup!"
+		endif
+		if eq(rnd, 4) then
+			SSNRadio SquadSSN,"RNGA102B.wav"	//"Taking fire! Need backup!"
+		endif
+	endif
+	if eq(SquadWho,6) then //RANGER B
+		SSNRadio SquadSSN,"RanB036B.wav"	//"Taking fire! Need backup!"
+	endif
+	if eq(SquadWho,7) then //RANGER C
+		SSNRadio SquadSSN,"RngC520.wav"	//"Taking fire! Taking fire!"
+	endif
+	if eq(SquadWho,8) then //MTN A
+		SSNRadio SquadSSN,"10MT040B.wav"	//"Taking fire! Need backup!"
+	endif
+	if eq(SquadWho,9) then //MTN B
+		SSNRadio SquadSSN,"10MB516.wav"	//"Taking fire! Need backup!"
+	endif
+	if eq(SquadWho,10) then //MTN C
+		SSNRadio SquadSSN,"10MC533.wav"	//"Taking fire! Taking fire!"
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 5 AND elapse 10 THEN //CUE_COVER_WOUNDED	//TEAM
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 6 AND elapse 10 THEN //CUE_COVER_DEAD	//TEAM
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		if random 5 then
+			SSNRadio SquadSSN,"DltA064A.wav"	//"Man down! Man down!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltA064B.wav"	//"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltA064C.wav"	//"
+		endif
+		if eq(rnd, 4) then
+			SSNRadio SquadSSN,"DltA087A.wav"	//"Lay down cover fire!"
+		endif
+		if eq(rnd, 5) then
+			SSNRadio SquadSSN,"DltA087B.wav"	//"
+		endif
+	endif
+
+	if eq(SquadWho,3) then //DELTA B
+		if random 2 then
+			SSNRadio SquadSSN,"DltB087A.wav"	//"Man down! Man down!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltB086C.wav"	//"Man down! Man down! Where's a medic?"
+		endif
+	endif
+
+	if eq(SquadWho,4) then //DELTA C
+		if random 3 then
+			SSNRadio SquadSSN,"DltC411A.wav"	//"Man down! Man down!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltD019F.wav"	//"We need a medic, right now!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltC411B.wav"	//"Man down! Man down!"
+		endif
+	endif
+	if eq(SquadWho,5) then //RANGER A
+		if random 2 then
+			SSNRadio SquadSSN,"RngA086B.wav"	//"Man down! Man down!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"RngA086C.wav"	//"Man down! Man down!"
+		endif
+	endif
+	if eq(SquadWho,6) then //RANGER B
+		if random 2 then
+			SSNRadio SquadSSN,"RngA086A.wav"	//"Man down! Man down!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"RngA086C.wav"	//"Man down! Man down!"
+		endif
+	endif
+	if eq(SquadWho,7) then //RANGER C
+		SSNRadio SquadSSN,"RngC521.wav"	//"Man down! Man down!"
+	endif
+	if eq(SquadWho,8) then //MTN A
+		SSNRadio SquadSSN,"10MC534b.wav"	//"Man down! He's hit! We need a medic!"
+	endif
+	if eq(SquadWho,9) then //MTN B
+		SSNRadio SquadSSN,"10MB524.wav"	//"Man down! Man down!"
+	endif
+	if eq(SquadWho,10) then //MTN C
+		SSNRadio SquadSSN,"10MC534.wav"	//"Man down! Man down!"
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 7 THEN //CUE_MEDIC	//PLAYER/TEAM
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		if random 2 then
+			SSNRadio SquadSSN,"DltA106A.wav"	//"Man down! Man down! We need a medivac ASAP"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltA106B.wav"	//"
+		endif
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		SSNRadio SquadSSN,"DltB086C.wav"	//"Man down! Man down! Where's a medic?"
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 3 then
+			SSNRadio SquadSSN,"DltC011C.wav"	//"Man down! Man down! We need medivac ASAP"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltD019F.wav"	//"We need a medic, right now!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltD027C.wav"	//"Man down! Man down! We need a medivac ASAP"
+		endif
+	endif
+	if eq(SquadWho,5) then //RANGER A
+		if random 3 then
+			SSNRadio SquadSSN,"RngA086B.wav"	//"Man down! Man down!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"RngA086C.wav"	//"Man down! Man down!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"RngA085A.wav"	//"Man down! Man down! I need a medic over here now!"
+		endif
+	endif
+	if eq(SquadWho,6) then //RANGER B
+		if random 2 then
+			SSNRadio SquadSSN,"RanB022A.wav"	//"Man down! Man down! We need a medivac ASAP"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"RanB022C.wav"	//"Man down! Man down! We need a medivac right now!"
+		endif
+	endif
+	if eq(SquadWho,7) then //RANGER C
+		SSNRadio SquadSSN,"RngC521.wav"	//"Man down! Man down!"
+	endif
+	if eq(SquadWho,8) then //MTN A
+		SSNRadio SquadSSN,"10MT026C.wav"	//"Man down! Man down! We need a medivac ASAP"
+	endif
+	if eq(SquadWho,9) then //MTN B
+		SSNRadio SquadSSN,"10MB517.wav"	//"Man down! Man down! We need a medivac right now!"
+	endif
+	if eq(SquadWho,10) then //MTN C
+		SSNRadio SquadSSN,"10MC534.wav"	//"Man down! Man down!"
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 8 THEN //CUE_MEDIC_DONE	//OTHER
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 9 THEN //CUE_THROW_FLASHBANG	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		if random 8 then
+			SSNRadio SquadSSN,"PLAY902A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"PLAY903A.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"PLAY904A.wav"
+		endif
+		if eq(rnd, 4) then
+			SSNRadio SquadSSN,"PLAY904B.wav"
+		endif
+		if eq(rnd, 5) then
+			SSNRadio SquadSSN,"PLAY905A.wav"
+		endif
+		if eq(rnd, 6) then
+			SSNRadio SquadSSN,"PLAY906A.wav"
+		endif
+		if eq(rnd, 7) then
+			SSNRadio SquadSSN,"PLAY906B.wav"
+		endif
+		if eq(rnd, 8) then
+			SSNRadio SquadSSN,"PLAY906C.wav"
+		endif
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 10 THEN //CUE_THROW_FRAG	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		if random 2 then
+			SSNRadio SquadSSN,"PLAY907A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"PLAY907B.wav"
+		endif
+		//if eq(rnd, 3) then
+		//	SSNRadio SquadSSN,"PLAY908.wav"  //"Gimme a 'nade!"
+		//endif
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 11 THEN //CUE_SPACE_2M	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		SSNRadio SquadSSN,"DLTA517.wav"
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		if random 3 then
+			SSNRadio SquadSSN,"DLTB602A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTB602B.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTB602C.wav"
+		endif
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 3 then
+			SSNRadio SquadSSN,"DLTC602A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTC602B.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTC602C.wav"
+		endif
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 12 THEN //CUE_SPACE_5M	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		SSNRadio SquadSSN,"DLTA517.wav"
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		if random 3 then
+			SSNRadio SquadSSN,"DLTB602A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTB602B.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTB602C.wav"
+		endif
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 3 then
+			SSNRadio SquadSSN,"DLTC602A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTC602B.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTC602C.wav"
+		endif
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 13 THEN //CUE_SPACE_10M	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		SSNRadio SquadSSN,"DLTA517.wav"
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		if random 3 then
+			SSNRadio SquadSSN,"DLTB602A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTB602B.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTB602C.wav"
+		endif
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 3 then
+			SSNRadio SquadSSN,"DLTC602A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTC602B.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTC602C.wav"
+		endif
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 14 THEN //CUE_FIRE_FREE	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		if random 4 then
+			SSNRadio SquadSSN,"PLAY910A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"PLAY910B.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"PLAY911A.wav"
+		endif
+		if eq(rnd, 4) then
+			SSNRadio SquadSSN,"PLAY911B.wav"
+		endif
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 15 THEN //CUE_FIRE_HOLD	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		SSNRadio SquadSSN,"PLAY243.wav"
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 16 THEN //CUE_TEAM2_FIRE_FREE	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		if random 6 then
+			SSNRadio SquadSSN,"PLAY912A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"PLAY912B.wav"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"PLAY912C.wav"
+		endif
+		if eq(rnd, 4) then
+			SSNRadio SquadSSN,"PLAY913A.wav"
+		endif
+		if eq(rnd, 5) then
+			SSNRadio SquadSSN,"PLAY913B.wav"
+		endif
+		if eq(rnd, 6) then
+			SSNRadio SquadSSN,"PLAY913C.wav"
+		endif
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 17 THEN //CUE_TEAM2_FIRE_HOLD	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		SSNRadio SquadSSN,"PLAY243.wav"
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 18 THEN //CUE_ALL_HOLD	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		SSNRadio SquadSSN,"PLAY246.wav"	//"Hold this position!"
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 19 THEN //CUE_TEAM2_HOLD	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		SSNRadio SquadSSN,"PLAY246c.wav"	//"Hold this position!"
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 20 THEN //CUE_ALL_REGROUP	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		SSNRadio SquadSSN,"PLAY247.wav"		//"Regroup on my position!"
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 21 THEN //CUE_TEAM2_REGROUP	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		SSNRadio SquadSSN,"PLAY247.wav"		//"Regroup on my position!"
+	endif
+	if eq(SquadWho,2) then //DELTA A
+	endif
+	if eq(SquadWho,3) then //DELTA B
+	endif
+	if eq(SquadWho,4) then //DELTA C
+	endif
+	if eq(SquadWho,5) then //RANGER A
+	endif
+	if eq(SquadWho,6) then //RANGER B
+	endif
+	if eq(SquadWho,7) then //RANGER C
+	endif
+	if eq(SquadWho,8) then //MTN A
+	endif
+	if eq(SquadWho,9) then //MTN B
+	endif
+	if eq(SquadWho,10) then //MTN C
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 22 AND elapse 10 THEN //CUE_AUTOTAKEDOWN_READY	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		if random 2 then
+			SSNRadio SquadSSN,"TMP502.wav"	//"Get ready for takedown!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"TMP500.wav"	//"Stack up!"
+		endif
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 23 THEN //CUE_AUTOTAKEDOWN_START	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		if random 3 then
+			SSNRadio SquadSSN,"DLTA515.wav"	//"Got it! Going in!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTA516.wav"	//"Going in!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTA517.wav"	//"Got it!"
+		endif
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		if random 3 then
+			SSNRadio SquadSSN,"DLTB602A.wav"	//"Got it!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTB602B.wav"	//"Got it!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTB601A.wav"	//"Movin' in!"
+		endif
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 3 then
+			SSNRadio SquadSSN,"DLTC601B.wav"	//"Going in!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTC600B.wav"	//"Got it! Going in!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTC600C.wav"	//"Got it! Going in!"
+		endif
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 24 THEN //CUE_AUTOTAKEDOWN_BANG	//TEAM
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		if random 3 then
+			SSNRadio SquadSSN,"DLTA519.wav"	//"Banger out!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTA520.wav"	//"Banger up!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTA521.wav"	//"Look away!"
+		endif
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		if random 3 then
+			SSNRadio SquadSSN,"DLTB606A.wav"	//"Look away!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTB606B.wav"	//"Look away!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTB603B.wav"	//"Fire in the hole!"
+		endif
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 3 then
+			SSNRadio SquadSSN,"DLTC604A.wav"	//"Banger out!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DLTC606A.wav"	//"Look away!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DLTC609C.wav"	//"Heads up!"
+		endif
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 25 THEN //CUE_AUTOTAKEDOWN_MOVE	//PLAYER
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		if random 2 then
+			SSNRadio SquadSSN,"TMP501.wav"	//"Go Go Go!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"Play909a.wav"	//"Go Go Go!"
+		endif
+	endif
+	SquadClear
+ENDIF
+
+IF waveready AND SquadEvent 26 THEN //CUE_AUTOTAKEDOWN_DONE	//TEAM
+	//identify the speaker
+	if eq(SquadWho,2) then //DELTA A
+		if random 3 then
+			SSNRadio SquadSSN,"DltA046A.wav"	//"Clear!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltA046B.wav"	//"Clear!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltA046C.wav"	//"Clear!"
+		endif
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		if random 3 then
+			SSNRadio SquadSSN,"DltB033A.wav"	//"Clear!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltB033B.wav"	//"Clear!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltB033C.wav"	//"Clear!"
+		endif
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 5 then
+			SSNRadio SquadSSN,"DltC508A.wav"	//"Clear!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltD002B.wav"	//"Clear!"
+		endif
+		if eq(rnd, 3) then
+			SSNRadio SquadSSN,"DltD002F.wav"	//"Clear!"
+		endif
+		if eq(rnd, 4) then
+			SSNRadio SquadSSN,"DltD002H.wav"	//"Clear!"
+		endif
+		if eq(rnd, 5) then
+			SSNRadio SquadSSN,"DltD002A.wav"	//"Clear!"
+		endif
+	endif
+	SquadClear
+ENDIF
+
+
+IF waveready AND SquadEvent 27 AND elapse 10 THEN //CUE_SERIOUSLY_WOUNDED	//PLAYER/TEAM
+	//identify the speaker
+	if eq(SquadWho,1) then //PLAYER
+		if random 2 then
+			SSNRadio SquadSSN,"PLAY237B.wav"	//"I'm hit!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"PLAY708.wav"		//"I'm hit! I'm hit!"
+		endif
+		//if eq(rnd, 3) then
+		//	SSNRadio SquadSSN,"PLAY519.wav"
+		//endif
+	endif
+	if eq(SquadWho,2) then //DELTA A
+		if random 2 then
+			SSNRadio SquadSSN,"DltA062B.wav"	//"I'm hit!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltA062C.wav"	//"I'm hit!"
+		endif
+	endif
+	if eq(SquadWho,3) then //DELTA B
+		SSNRadio SquadSSN,"DltB075B.wav"	//"I'm hit!"
+	endif
+	if eq(SquadWho,4) then //DELTA C
+		if random 2 then
+			SSNRadio SquadSSN,"DltC502.wav"	//"I'm hit!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"DltC502A.wav"	//"I'm hit!"
+		endif
+	endif
+	if eq(SquadWho,5) then //RANGER A
+		if random 2 then
+			SSNRadio SquadSSN,"RNGA074B.wav"	//"I'm hit!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"RNGA521.wav"	//"I'm hit! I'm hit!"
+		endif
+	endif
+	if eq(SquadWho,6) then //RANGER B
+		if random 2 then
+			SSNRadio SquadSSN,"RanB030A.wav"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"RNGB517.wav"
+		endif
+	endif
+	if eq(SquadWho,7) then //RANGER C
+		if random 2 then
+			SSNRadio SquadSSN,"RNGC004.wav"	//TEMP
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"RNGC505.wav"	//TEMP
+		endif
+	endif
+	if eq(SquadWho,8) then //MTN A
+		if random 2 then
+			SSNRadio SquadSSN,"10MT034A.wav"	//"I'm hit!"
+		endif
+		if eq(rnd, 2) then
+			SSNRadio SquadSSN,"10MT034B.wav"	//"I'm hit!"
+		endif
+	endif
+	if eq(SquadWho,9) then //MTN B
+			SSNRadio SquadSSN,"10MB518.wav"	//TEMP
+	endif
+	if eq(SquadWho,10) then //MTN C
+			SSNRadio SquadSSN,"10MC535.wav"	//TEMP
+	endif
+	SquadClear
+ENDIF
+
+endif

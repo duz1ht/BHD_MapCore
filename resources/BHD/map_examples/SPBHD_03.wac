@@ -1,0 +1,762 @@
+;wac file - nestable IF/THEN/ELSE/ENDIF boolean logic
+;
+;WAC post directory w:\vp\program\wac - commands listed in GAME.WAC
+;WAC debug screen under shift-F12, numlock arrows to select and scroll
+;
+;GLOBAL WAC is GAME.WAC (executed first)
+;
+;MISSION WAC is misname.WAC (executed second)
+;
+;Left to Right order of operations
+;
+;---WAC LANGUAGE COMMANDS
+;nestable flow control
+;       IF THEN ELSE ENDIF
+;boolean logic
+;       AND OR XOR
+;function modifier
+;       NOT
+;comments
+;       ; /
+;
+;Syntax - parens optional, line returns and tabbing optional
+;
+;       if trigger1(params) and trigger2(params) then
+;               event1(params)
+;               event2(params)
+;       endif
+;
+;Example
+;
+;   I want to open doors in group 12 the first time I enter area 1501
+;
+;       if location(1501) and never() then
+;               opendoors(12)
+;       endif
+;
+
+;---VARIABLES & IMMEDIATES (a variable can always be used as an immediate)
+;"STRING"       immediate string value
+;#              immediate decimal number
+;anim_move      immediate equate from ADM file
+;ammo_name      immediate ammo name (ex. ammo2tgt ammo_rocket 1)
+;fx_fxname      immediate effect name (ex. fxrain fx_effect_lightning)
+;effect_name    immediate effect name (ex. fxrain effect_lightning)
+;SS_SoundSet    immediate soundset name
+;sSoundSet      immediate soundset name (alternate syntax)
+;face_name      immediate face name (ex. ssnface 45 face_happy)
+;V#             V0 to v511 game variables, cleared at start of mission
+;G#             G0 to vG11 global variables, not cleared during link
+;M#             Music Script Variable
+;result         current return/accumulator value (mostly for debug)
+;ticks          number of seconds into game
+;wind           used by SWING, FLICKER, and particle wind2
+;health         player's health/hp value
+;mana           player's mana
+;neartype       the type of the nearest enemy (from items.def dialog)
+;neardist       the distance to the nearest organic
+;nearmove       the anim move of the nearest organic (setable)
+;nearid         the unique dcb/id of the nearest organic
+;neartid        the id of the organic's target or 0 if no target
+;nearblind
+;nearflying
+;nearguard
+;nearSSN
+;nearWP
+;nearGroup
+;nearHP
+
+;---TRIGGERS (# param can be number or variable)
+;random(#)      randomly true 1 in # times, sets RND for additional tests
+;elapse(#)      true if # seconds have past since last activated
+;chain(#)       true if previous IF fired # seconds ago
+;link(#1,#2)    true if IF #1 away from current IF fired #2 seconds ago
+;                       link(-1,10) is same as chain(10)
+;past(#)        true if past # seconds into game
+;never()        true if event has never fired
+;location(#)    true if you are at that location
+;outside()      true if you are not in a blink box
+;waveready()    true if no talking going on
+;groupdead(#)   true if entire group is dead
+;groupalive(#)  true if anyone in group is alive
+;ssndead(#)     true if ssn is dead
+;ssnalive(#)    true if ssn is alive
+;ssnride(#)     true if any organic is standing on SSN
+;meride(#)      true if player is standing on SSN
+;ssngun(#)      true if SSN is using an emplaced weapon
+;ssnloc(#,#)    true if vehical or person is in location
+;dooropen(#)    true if group # has door open
+;event(#)       true if med event has triggered
+;squadevent(#)  true if squad event is in que, sets squadSSN to talker
+;
+;---VARIABLE COMPARE
+;eq(#,#)        true if #==#
+;ne(#,#)        true if #!=#
+;lt(#,#)        true if #<#
+;gt(#,#)        true if #>#
+;le(#,#)        true if #<=#
+;ge(#,#)        true if #>=#
+;true(#)        true if #!=0
+;false(#)       true if #==0
+;
+;---VARIABLE MODIFY
+;set(var,#)             set var to #
+;add(var,#)             add # to var
+;sub(var,#)             subtract # from var, clamp at 0
+;inc(var)               add 1 to var
+;dec(var)               subtract 1 from var, clamp at 0
+
+;---EVENTS (# param can be number or variable)
+;squadclear             clears squadevent selected by squadevent(#)
+;forceanim(anim)        forces all organics into anim slot (debug only)
+;report("text")         pop-up debug report window
+;report#("text",#)      pop-up debug report window with number
+;text("text")           output text to chat - right side
+;text#("text",#)        output text to chat w/# - right side
+;consol("text")         output text to consol - left side
+;consol#("text",#)      output text to consol w/# - left side
+;
+;flash                  produce a flash of lightning & thunder
+;farflash               produce a far away flash of lightning & thunder
+;quake(#)               earthquake for # 10th of a seconds
+;
+;sun(#,#,#)             sets sun rgb    ENV override
+;sky(#,#,#)             sets sky rgb
+;ground(#,#,#)          sets ground rgb
+;ceiling(#,#,#)         sets ceiling rgb
+;floor(#,#,#)           sets floor rgb (inside ground)
+;lightning(#,#,#)       sets the color of the lightning
+;cloud(#,#,#)           sets the cloud color
+;gain(#,#,#)            sets the brightness of the whole scene
+;
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes in 1 second
+;fog(#,#,#)             set fogcolor to R,G,B (same as fogcolor)
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters (same as set(fog,#)
+;
+;sound(sSSNAME, dist, head)  plays soundset at distance(meters) and heading(bangle)
+;
+;nearwave("wave.wav", dist) plays wave file from the mouth of the nearest enemy with max dist to be heard
+;nearanim(anim_move)    sets the nearest enemy to ADM move slot
+;SSNwave(ssn, "wave.wav", dist) plays wave file from the mouth of the ssn with max dist to be heard
+;SSNanim(ssn, anim_move)    sets the ssn to ADM move slot
+;SSNradio(ssn, "wave.wav", volume)      sets the ssn to talk on radio
+;
+;SSNmax(ssn, maxengage) set max engage distance
+;SSNmin(ssn, minengage) set min engage distance
+;SSNatt(ssn, maxattack) set max attack distance
+;GroupMax(group, maxengage) set max engage distance
+;GroupMin(group, minengage) set min engage distance
+;GroupAtt(group, maxattack) set max attack distance
+;remove(grp)            remove group # without a trace
+;kill(grp)              kill group #
+;removeSSN(ssn)         remove SSN # without a trace
+;killSSN(ssn)           kill SSN #
+;teleport(grp,tgt)      teleport group # to target #
+;telessn(ssn, tgt)      teleport SSN # to target #
+;targetfx(tgt)          create med particle fx at target #
+;sound2tgt(ss,tgt)      create ssoundset # at target # (ex. sound2tgt sSoundSet 1)
+;ammo2tgt(ammo,tgt)     create ammo # at target # (ex. ammo2tgt ammo_rocket 1)
+;fx2tgt(fx,tgt)         create fx # at target # (ex. fx2tgt effect_lightning 1)
+;opendoors(group)       open doors in group #
+;closedoors(group)      close doors in group #
+;SSNtoWP(ssn, wp)       redirect SSN to WP list
+;GtoWP(group, wp)       redirect Group to WP list
+;ammorain(ammo)         rain down ammo # somewhere near player
+;fxrain(fx)             rain down effect # somewhere near player
+;ssncspd(ssn,speed)     set ssn to combat speed of #
+;ssnpspd(ssn,speed)     set ssn to patrol speed of #
+;ssnuse(ssn)            snap ssn to emplaced weapon if within 3 meters
+;ssnrelease(ssn)        remove ssn from emplaced weapon
+;ssn2ssn(ssn, ssn)      have ssn goto ssn and try to snap to emplaced
+;ssnface(ssn, face)     set face expression of ssn
+;
+;example select 1 or 2 randomly
+;       if random 2 then
+;               text "1"
+;       else
+;               text "2"
+;       endif
+;
+;example select 1 or 3 randomly
+;       if random 3 then
+;               text "1"
+;       else if eq(rnd, 2)
+;               text "2"
+;       else if eq(rnd, 3)
+;               text "3"
+;       endif
+;       endif
+;       endif
+;*********************************************************
+//v1 = other team leader
+//v2 = teammate 1 dynamic
+//v3 = teammate 2 dynamic
+//v4 = teammate 3 dynamic
+//v5 = my HELO
+//v6 = victor 2 helo
+//v7 = informant car
+//v8 = informant
+//v9 = teammate 1
+//v10 = teammate 2
+//v11 = teammate 3
+
+if not eq(gameover, 1) then
+
+// assign variables
+if past(2) and never() then
+	set(v2, v9)
+	set(v3, v11)
+	set(v4, v10)
+endif
+
+// If we have not landed yet, and guys fall out of helo...
+if eq(v21, 0) and past(3) then
+	if not ssnridessn(v2, v5) or not ssnridessn(v3, v5) or not ssnridessn(v4, v5) then
+		set(v88, 1)
+	endif
+endif
+
+//v21 == redirect teammates off helo!
+if eq(v21, 1) and never() then
+endif
+if previous() and not ssnride(v5) and never() then
+	set(v21, 2)
+endif
+
+//Enemies talking in BRAVA
+if chain(5) and waveready() and never() then
+	sound2tgt(ss_VX_ESOMALI_A, 40)
+endif
+if chain(10) and waveready() and never() then
+	sound2tgt(ss_VX_ESOMALI_B, 41)
+endif
+if area(2) and never() then
+endif
+if chain(2) and never() and waveready() then
+	sound2tgt(ss_VX_ESOMALI_A, 42)
+endif
+if ssndead(153 or ssndead(131) then
+endif
+if previous() and never() and waveready() then
+	sound2tgt(ss_VX_ESOMALI_B, 43)
+endif
+if ssndead(150) or ssndead(144) then
+endif
+if previous() and never() and waveready() then
+	sound2tgt(ss_VX_ESOMALI_A, 45)
+endif
+
+
+
+/game wins, push out fog!
+if eq(v89, 1) and never() then
+	fogdist(500)
+endif
+
+
+//v23 = intel found, so intel has not yet been found.
+if ssndead(v4) and not eq(v25, 3) then
+	set(v4, 0)
+endif
+if ssndead(v3) and not eq(v25, 3) then
+	set(v3, v4)
+	set(v4, 0)
+endif
+if ssndead(v2) and not eq(v25, 3) then
+	set(v2, v3)
+	set(v3, v4)
+	set(v4, 0)
+endif
+
+//find out which teammate is with you and set his ssn number to v2
+//also flag v22 so that car is now ready to go.
+if eq(v24, 1) and never() then
+	set(v2, v9)
+	set(v3, v11)
+	set(v4, v10)
+endif
+if eq(v24, 2) and never() then
+	set(v2, v11)
+	set(v3, v10)
+	set(v4, v9)
+endif
+if never() then
+	set(v2, v10)
+	set(v3, v9)
+	set(v4, v11)
+endif
+
+if never() and eq(v24, 1) or eq(v24, 2) and never() then
+	set(v24, 3)
+	fogdist(500)
+endif
+
+//budy dead after warehouse
+if not eq(v24, 0) and ssndead(v2) and never() then
+	set(v80, 1)
+endif
+
+
+//Trigger goal win that says meet with informant
+if meride(v7) and never() and not eq(v23, 0) then
+	set(v25, 2)
+endif
+
+
+//make jeep leave with player
+//v25 = grp 1 reached wp 90
+if not eq(v23, 0) and never() then
+endif
+if chain(26) and area(26) and eq(v200, 100) and never() then
+endif
+if not ssnarea(v2, 26) and never() and previous() and not ssnridessn(v2, v7) and not eq(v101, 2) and waveready() then
+	;Here's the truck! Hop on!
+	wave("Play410.wav", 200)
+endif
+
+if eq(v100, 2) and never() then
+	ssntowp(v2, 101)
+endif
+if previous() and never() and waveready() then
+	;I hope this guy knows the way--- it's pretty dead between here and Deka.
+	ssnwave(v2, "10MC543.wav", 200)
+endif
+if ssnridessn(v2, v7) and ssnarea(v2, 58) and never() then
+	ssntowp(v2, 0)
+	ssnGuard(v2, 1)
+endif
+if chain(1) and never() then
+	ssnturn(v2, 180)
+	set(v100, 99)
+endif
+if previous() and never() and waveready() then
+	set(v101, 2)
+endif
+
+
+//fail safe, let truck start after x amount of seconds and telport guy onto truck!
+if eq(v200, 100) or eq(v100, 99) or eq(v100, 2) then
+endif
+if previous() and never() then
+endif
+if chain(45) and not link(-8, 0) and not link(-7, 0) and not link(-6, 0) and not link(-5, 0) and not link(-4, 0) and not link(-3, 0) and never() then
+	set(v39, 1)
+endif
+if eq(v39, 1) and not ssnridessn(v2, v7) and not eq(v101, 1) and not eq(v101, 2) and not eq(v23, 0) then
+	ssntowp(v2, 0)
+	telessn(v2, 28)
+endif
+if chain(1) and never() then
+	ssnguard(v2, 1)
+endif
+if chain(1) and never() then
+	ssnturn(v2, 180)
+	set(v100, 99)
+endif
+if previous() and meride(v7) and never() and waveready() then
+	;I hope this guy knows the way--- it's pretty dead between here and Deka.
+	ssnwave(v2, "10MC543.wav", 200)
+endif
+if previous() and never() and waveready() then
+	set(v101, 2)
+endif
+
+//when guy is off truck make him stop walking.
+if eq(v32, 1) and not ssnridessn(v2, v7) and never() then
+	ssntowp(v2, 93)
+endif
+if eq(v32, 1) and never() and not meride(v7) then
+	set(v70, 3)
+endif
+
+
+
+//****************************************************************
+//Jeep stops.  Mine Field ahead
+//Jeep STOPS event
+//****************************************************************
+if eq(v32, 1) and never() and waveready() and meride(v7) and area(59) then
+	;Damn! I was afraid of that!
+	ssnwave(v2, "10mc507.wav", 300)
+endif
+if previous() and never() and waveready() and area(59) then
+	;Why are we stopping here?
+	wave("Play413.wav", 300)
+endif
+if previous() and waveready() and area(59) then
+	;There's a mine field between us and the village. You can tell by those sticks in the ground.
+	ssnwave(v2, "10mc508.wav", 200)
+
+	;There is a mine field ahead. This is as far as I take you. Village of Deka is on other side of the river.
+	;sound2tgt(ss_VX_INFO_504, 35)
+endif
+if previous() and waveready() and never() then
+	;I guess we have no choice. Be careful!
+	wave("play414.wav", 200)
+
+	;UN people came through last week and marked mines with sticks.
+	;sound2tgt(ss_VX_INFO_506, 35)
+endif
+if previous() and waveready() and never() then
+	;"Be careful" is right!
+	ssnwave(v2, "10mc509.wav", 200)
+
+	;Nothing like going out with a bang.
+	;wave("Play415.wav", 300)
+endif
+if previous() and not meride(v7) and never() then
+endif
+if previous() and waveready() and never() and area(51) then
+	set(v15, 1)
+endif
+if link(-2, 0) and waveready() and never() and area(14) then
+	set(v15, 1)
+endif
+if link(-3, 0) and waveready() and never() and area(40) then
+	set(v15, 1)
+endif
+
+
+;if link(-4, 14) and not area(51) and not area(14) and not eq(v15, 1) and never() then
+;endif
+;if previous() and waveready() and never() then
+;	;C'mon, Coach--- Team Two should've landed by now.
+;	ssnwave(v2, "10MC544.wav", 250)
+;endif
+;if previous() and never() and waveready() then
+;	set(v15, 1)
+;endif
+
+//****************************************************************
+//Dialog crossing marsh
+//****************************************************************
+if area(17) and waveready() and never() and ssnalive(v2) then
+;	;keep weapon dry or it may not fire
+	wave("Play421.wav", 300)
+endif
+if previous() and waveready() and never() then
+	;Careful, Coach--- I think Somalia has crocodiles.
+	ssnwave(v2, "10MC545.wav", 200)
+endif
+if previous() and waveready() and never() then
+	;Yeah, I'm seeing movement in the weeds near the river.
+	wave("Play540.wav", 200)
+endif
+if previous() and waveready() and never() and ssnalive(v2) then
+	;Y'all should know I'm not real big on crocodiles.
+	ssnwave(v2, "10mc510.wav", 300)
+endif
+if chain(4) and waveready() and never() and ssnalive(v2) then
+	;You big ole lizards try anything and we'll be wearing your ass…
+	ssnwave(v2, "10mc518.wav", 300)
+endif
+if chain(3) and ssnarea(v2, 17) and waveready() and ssnalive(v2) and never() then
+	;Back off, ya big ole lizard!  We're just passing through
+	ssnwave(v2, "10mc517.wav", 300)
+endif
+
+;if ssnarea(v2, 17) and eq(v32, 1) and waveready() and ssnalive(v2) and never() then
+	;Back off, ya big ole lizard!  We're just passing through
+;	ssnwave(v2, "10mc517.wav", 300)
+;endif
+
+//****************************************************************
+//dialog 11 meet with new team
+//****************************************************************
+//v26 = player meets new team!
+if eq(v26, 1) and never() then
+	fogdist(250)
+endif
+if eq(v26, 1) and eq(v33, 1) and waveready() and never() then
+	//Listen up, men--- here's the plan: we have to secure this town and the docks.
+	//Victor-Two, you take the South side of the town, then push North onto the docks,
+	//securing as you go. We will move in along the North side and secure the Western
+	//docks. Understood?
+	wave("Play300.wav", 300)
+endif
+if previous() and never() and waveready() and ssnalive(v1) then
+	//Works for me!
+	ssnwave(v1, "10mb523.wav", 300)
+endif
+if previous() and waveready() and never() then
+	//Let's move out, then!
+	wave("Play327.wav", 300)
+endif
+if previous() and waveready() and never() then
+	set(v33, 2)
+endif
+if chain(13) and waveready() and never() then
+	sound2tgt(ss_VX_ESOMALI_A, 36)
+endif
+if previous() and waveready() and never() then
+	sound2tgt(ss_VX_ESOMALI_B, 37)
+endif
+if chain(5) and waveready() and never() then
+	sound2tgt(ss_VX_ESOMALI_A, 38)
+endif
+if chain(2) and waveready() and never() then
+	sound2tgt(ss_VX_ESOMALI_B, 39)
+endif
+
+
+//Bad Guy kill count at end:
+if ssndead(58) and never() then
+	inc(v49)
+endif
+if ssndead(54) and never() then
+	inc(v49)
+endif
+if ssndead(64) and never() then
+	inc(v49)
+endif
+if ssndead(47) and never() then
+	inc(v49)
+endif
+if ssndead(96) and never() then
+	inc(v49)
+endif
+if ssndead(30) and never() then
+	inc(v49)
+endif
+if ssndead(135) and never() then
+	inc(v49)
+endif
+if ssndead(127) and never() then
+	inc(v49)
+endif
+if ssndead(65) and never() then
+	inc(v49)
+endif
+if ssndead(53) and never() then
+	inc(v49)
+endif
+if ssndead(143) and never() then
+	inc(v49)
+endif
+if ssndead(49) and never() then
+	inc(v49)
+endif
+if ssndead(62) and never() then
+	inc(v49)
+endif
+if ssndead(68) and never() then
+	inc(v49)
+endif
+if ssndead(120) and never() then
+	inc(v49)
+endif
+if ssndead(140) and never() then
+	inc(v49)
+endif
+if ssndead(121) and never() then
+	inc(v49)
+endif
+if ssndead(149) and never() then
+	inc(v49)
+endif
+if ssndead(103) and never() then
+	inc(v49)
+endif
+if ssndead(124) and never() then
+	inc(v49)
+endif
+if ssndead(143) and never() then
+	inc(v49)
+endif
+if ssndead(126) and never() then
+	inc(v49)
+endif
+if ssndead(37) and never() then
+	inc(v49)
+endif
+if ssndead(146) and never() then
+	inc(v49)
+endif
+if ssndead(41) and never() then
+	inc(v49)
+endif
+if ssndead(36) and never() then
+	inc(v49)
+endif
+if ssndead(33) and never() then
+	inc(v49)
+endif
+if ssndead(95) and never() then
+	inc(v49)
+endif
+if ssndead(97) and never() then
+	inc(v49)
+endif
+if ssndead(138) and never() then
+	inc(v49)
+endif
+if ssndead(128) and never() then
+	inc(v49)
+endif
+if ssndead(59) and never() then
+	inc(v49)
+endif
+if ssndead(39) and never() then
+	inc(v49)
+endif
+if ssndead(39) and never() then
+	inc(v49)
+endif
+if ssndead(48) and never() then
+	inc(v49)
+endif
+if ssndead(35) and never() then
+	inc(v49)
+endif
+if ssndead(55) and never() then
+	inc(v49)
+endif
+
+
+ENDIF
+
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//ENEMY BAD RANDOM DIALOG
+//******************************************
+/if eq(v31, 1) and never() then
+/endif
+
+/ "ESoA022.wav", 100)
+/ "ESoB010.wav", 100)
+/ "ESoC014.wav", 100)
+/ "ESoC008.wav", 100)
+/ "ESoA046.wav", 100)
+/ "ESoB026.wav", 100)
+/ "ESoC016.wav", 100)
+/ "ESoB026.wav", 100)
+/ "ESoA010.wav", 100)
+/ "ESoB024.wav", 100)
+/ "ESoC016.wav", 100)
+/ "ESoA014.wav", 100)
+/ "ESoA008.wav", 100)
+/ "ESoC024.wav", 100)
+/ "ESoB014.wav", 100)
+/ "ESoC024.wav", 100)
+/ "ESoA026.wav", 100)
+/ "ESoB010.wav", 100)
+/ "ESoC010.wav", 100)
+/ "ESoA014.wav", 100)
+/ "ESoB022.wav", 100)
+
+
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//******************************************
+//CIVILIAN NUETRAL RANDOM DIALOG
+//******************************************
+/if eq(v31, 1) and elapse(3) then
+/	if eq(neartype, 16) or eq(neartype, 17) then
+/		set(v12, nearssn)
+/	endif
+/endif
+/if eq(v31, 1) and elapse(4) then
+/	if eq(neartype, 16) or eq(neartype, 17) then
+/		set(v13, nearssn)
+/	endif
+/endif
+/
+/if elapse(4) and eq(v15, 1) and not ssndead(v12) then
+/	ss2ssn(ss_SCREAM_CIVM_B, v12)
+/endif
+/if elapse(6) and eq(v15, 1) and not ssndead(v13) then
+/	ss2ssn(ss_SCREAM_CIVM_B, v13)
+/endif
+
+
+//******************************************
+//if you shoot a teammate.
+//******************************************
+/if eq(v29, 1) and waveready() and never() and ssnalive(v11) then
+/	ssnwave(v11, "Cnvy026.wav", 300)
+/endif
+/if eq(v27, 1) and never() and waveready() and ssnalive(v9) then
+/	ssnwave(v9, "10mt056B.wav", 300)
+/endif
+/if eq(v28, 1) and never() and waveready() and ssnalive(v10) then
+/	ssnwave(v10, "10mt057E.wav", 300)
+/endif
+
+
+//**************************
+//MEIDC VAC DIALOG
+//**************************
+/if not eq(v25, 3) and ssndead(v9) and never() and waveready() then
+/	if ssnalive(v11) then
+/		ssnwave(v11, "10mt026c.wav", 300)
+/	else if ssnalive(v10) then
+/		ssnwave(v10, "10mt026c.wav", 300
+/	endif
+/	endif
+/endif
+/if not eq(v25, 3) and ssndead(v11) and never() and waveready() then
+/	if ssnalive(v9) then
+/		ssnwave(v9, "10mt026c.wav", 300)
+/	else if ssnalive(v10) then
+/		ssnwave(v10, "10mt026c.wav", 300)
+/	endif
+/	endif
+/endif
+/if not eq(v25, 3) and ssndead(v10) and never() and waveready() then
+/	if ssnalive(v11) then
+/		ssnwave(v11, "10mt026c.wav", 300)
+/	else if ssnalive(v9) then
+/		ssnwave(v9, "10mt026c.wav", 300)
+/	endif
+/	endif
+/endif
+
+//****************************************************************
+// Tell player about crocadiles
+// Oh yes I almost forgot, Crocadiles ahead!!
+//****************************************************************
+;if area(51) and never() and previous() and waveready() and eq(v25, 3) and ssnalive(v8) then
+;	sound2tgt(ss_VX_INFO_509, 35)
+;endif
+;if previous() and never() and waveready() then
+;	set(v15, 1)
+;endif
+
+
+//****************************************************************
+//DIALOG CROSSING THE MineField
+//****************************************************************
+;if eq(v51, 2) and never() and eq(v25, 3) and ssnalive(v2) and waveready() then
+;	ssnwave(v2, "10mc511.wav", 300)
+;endif
+;if previous() and waveready() and never() and area(14) and ssnalive(v2) then
+;	wave("Play418.wav", 300)
+;endif
+;if previous() and waveready() and never() and ssnalive(v2) then
+;	ssnwave(v2, "10mc512.wav", 300)
+;endif
+;if previous() and waveready() and never() and ssnalive(v2) then
+;	wave("Play419.wav", 300)
+;endif
+
+
+/And here I was thinking we might get ourselves blown clear to Savannah…
+/if previous() and waveready() and never() and ssnalive(v2) then
+/	ssnwave(v2, "10mc513.wav", 300)
+/endif
+/This is no time to be thinking of visiting your relatives.  Just go slow.…we got all the time in the world…
+/if previous() and waveready() and never() and ssnalive(v2) then
+/	wave("Play420.wav", 300)
+/endif

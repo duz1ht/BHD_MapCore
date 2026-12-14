@@ -1,0 +1,674 @@
+;wac file - nestable IF/THEN/ELSE/ENDIF boolean logic
+;
+;WAC post directory w:\vp\program\wac - commands listed in GAME.WAC
+;WAC debug screen under shift-F12, numlock arrows to select and scroll
+;
+;GLOBAL WAC is GAME.WAC (executed first)
+;
+;MISSION WAC is misname.WAC (executed second)
+;
+;Left to Right order of operations
+;
+;---WAC LANGUAGE COMMANDS
+;nestable flow control
+;       IF THEN ELSE ENDIF
+;boolean logic
+;       AND OR XOR
+;function modifier
+;       NOT
+;comments
+;       ; /
+;
+;Syntax - parens optional, line returns and tabbing optional
+;
+;       if trigger1(params) and trigger2(params) then
+;               event1(params)
+;               event2(params)
+;       endif
+;
+;Example
+;
+;   I want to open doors in group 12 the first time I enter area 1501
+;
+;       if location(1501) and never() then
+;               opendoors(12)
+;       endif
+;
+
+;---VARIABLES & IMMEDIATES (a variable can always be used as an immediate)
+;"STRING"       immediate string value
+;#              immediate decimal number
+;anim_move      immediate equate from ADM file
+;ammo_name      immediate ammo name (ex. ammo2tgt ammo_rocket 1)
+;fx_fxname      immediate effect name (ex. fxrain fx_effect_lightning)
+;effect_name    immediate effect name (ex. fxrain effect_lightning)
+;SS_SoundSet    immediate soundset name
+;sSoundSet      immediate soundset name (alternate syntax)
+;V#             V0 to v511 game variables, cleared at start of mission
+;G#             G0 to vG11 global variables, not cleared during link
+;M#             Music Script Variable
+;result         current return/accumulator value (mostly for debug)
+;ticks          number of seconds into game
+;wind           used by SWING, FLICKER, and particle wind2
+;health         player's health/hp value
+;mana           player's mana
+;neartype       the type of the nearest enemy (from items.def dialog)
+;neardist       thedistance to the nearest organic
+;nearmove       the anim move of the nearest organic (setable)
+;nearid         the unique dcb/id of the nearest organic
+;neartid        the id of the organic's target or 0 if no target
+;nearblind
+;nearflying
+;nearguard
+;nearSSN
+;nearWP
+;nearGroup
+;nearHP
+
+;---TRIGGERS (# param can be number or variable)
+;random(#)      randomly true 1 in # times
+;elapse(#)      true if # seconds have past since last activated
+;chain(#)       true if previous IF fired # seconds ago
+;link(#1,#2)    true if IF #1 away from current IF fired #2 seconds ago
+;                       link(-1,10) is same as chain(10)
+;past(#)        true if past # seconds into game
+;never()        true if event has never fired
+;location(#)    true if you are at that location
+;outside()      true if you are not in a blink box
+;waveready()    true if no talking going on
+;groupdead(#)   true if entire group is dead
+;groupalive(#)  true if anyone in group is alive
+;ssndead(#)     true if ssn is dead
+;ssnalive(#)    true if ssn is alive
+;ssnride(#)     true if organic is standing on SSN
+;ssnloc(#,#)    true if vehical or person is in location
+;dooropen(#)    true if group # has door open
+;
+;---VARIABLE COMPARE
+;eq(#,#)        true if #==#
+;ne(#,#)        true if #!=#
+;lt(#,#)        true if #<#
+;gt(#,#)        true if #>#
+;le(#,#)        true if #<=#
+;ge(#,#)        true if #>=#
+;true(#)        true if #!=0
+;false(#)       true if #==0
+;
+;---VARIABLE MODIFY
+;set(var,#)             set var to #
+;add(var,#)             add # to var
+;sub(var,#)             subtract # from var, clamp at 0
+;inc(var)               add 1 to var
+;dec(var)               subtract 1 from var, clamp at 0
+
+;---EVENTS (# param can be number or variable)
+;forceanim(anim)        forces all organics into anim slot (debug only)
+;report("text")         pop-up debug report window
+;report#("text",#)      pop-up debug report window with number
+;text("text")           output text to chat - right side
+;text#("text",#)        output text to chat w/# - right side
+;consol("text")         output text to consol - left side
+;consol#("text",#)      output text to consol w/# - left side
+;
+;flash                  produce a flash of lightning & thunder
+;farflash               produce a far away flash of lightning & thunder
+;quake(#)               earthquake for # 10th of a seconds
+;
+;sun(#,#,#)             sets sun rgb    ENV override
+;sky(#,#,#)             sets sky rgb
+;ground(#,#,#)          sets ground rgb
+;ceiling(#,#,#)         sets ceiling rgb
+;floor(#,#,#)           sets floor rgb (inside ground)
+;lightning(#,#,#)       sets the color of the lightning
+;cloud(#,#,#)           sets the cloud color
+;gain(#,#,#)            sets the brightness of the whole scene
+;
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes in 1 second
+;fog(#,#,#)             set fogcolor to R,G,B (same as fogcolor)
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters (same as set(fog,#)
+;
+;sound(sSSNAME, dist, head)  plays soundset at distance(meters) and heading(bangle)
+;
+;nearwave("wave.wav", dist) plays wave file from the mouth of the nearest enemy with max dist to be heard
+;nearanim(anim_move)    sets the nearest enemy to ADM move slot
+;SSNwave(ssn, "wave.wav", dist) plays wave file from the mouth of the ssn with max dist to be heard
+;SSNanim(ssn, anim_move)    sets the ssn to ADM move slot
+;
+;SSNmax(ssn, maxengage) set max engage
+;SSNmin(ssn, minengage) set min engage
+;SSNatt(ssn, maxattack) set max engage
+;GroupMax(group, maxengage) set max engage
+;GroupMin(group, minengage) set min engage
+;GroupAtt(group, maxattack) set max engage
+;remove(grp)            remove group # without a trace
+;kill(grp)              kill group #
+;removeSSN(ssn)         remove SSN # without a trace
+;killSSN(ssn)           kill SSN #
+;teleport(grp,tgt)      teleport group # to target #
+;telessn(ssn, tgt)      teleport SSN # to target #
+;targetfx(tgt)          create med particle fx at target #
+;sound2tgt(ss,tgt)      create ssoundset # at target # (ex. sound2tgt sSoundSet 1)
+;ammo2tgt(ammo,tgt)     create ammo # at target # (ex. ammo2tgt ammo_rocket 1)
+;fx2tgt(fx,tgt)         create fx # at target # (ex. fx2tgt effect_lightning 1)
+;opendoors(group)       open doors in group #
+;closedoors(group)      close doors in group #
+;SSNtoWP(ssn, wp)       redirect SSN to WP list
+;GtoWP(group, wp)       redirect Group to WP list
+;ammorain(ammo)         rain down ammo # somewhere near player
+;fxrain(fx)             rain down effect # somewhere near player
+;ssncspd(ssn,speed)     set ssn to combat speed of #
+;ssnpspd(ssn,speed)     set ssn to patrol speed of #
+
+;*********************************************************
+
+if area 1 then
+;	if random 2 then
+		ammoarea(ammo_AI_mortar, 2)
+;	endif
+endif
+if area 2 then
+;	if random 2 then
+		ammoarea(ammo_AI_mortar, 3)
+;	endif
+endif
+if area 3 then 
+;	if random 2 then
+		ammoarea(ammo_AI_mortar, 4)
+		set(v3,1)
+;	endif
+endif
+if area 4 then 
+;	if random 2 then
+		ammoarea(ammo_AI_mortar, 5)
+;	endif
+endif
+if area 5 then 
+;	if random 2 then
+		ammoarea(ammo_AI_mortar, 6)
+;	endif
+endif
+if area 6 then 
+;	if random 2 then
+		ammoarea(ammo_AI_mortar, 6)
+;	endif
+endif
+if area 8 then 
+	fogdist(100)
+endif
+if area 13 then 
+	fogdist(500)
+endif
+
+if eq (v12,1) then
+	set (v12,0)
+	if random 2 then
+		set (v13,1)
+	else
+		set (v14,1)
+	endif
+endif
+
+if meride(87) then
+	if eq (v7,1) then
+		set (v6,1)
+		sunfade(85,1)
+	endif
+endif
+
+if never then
+	set (v4,1)
+endif
+
+if past(4) then
+	if meride(91) then
+		set (v4,1)
+	else
+		set (v4,0)	
+	endif
+endif
+
+
+if waveready and eq (v20,1) and ssnalive(74) then
+	if random 3 then
+		wave("DltA046A.wav",100)
+	endif
+	if eq(rnd, 2) then
+		wave("DltA046B.wav",100)	//"Clear!"
+	endif
+	if eq(rnd, 3) then
+		wave("DltA046C.wav",100)	//"Clear!"
+	endif
+	set (v20,2)
+endif
+if waveready and eq (v20,2) and ssnalive(75) then
+	if random 3 then
+		wave("DltB033A.wav",100)	//"Clear!"
+	endif
+	if eq(rnd, 2) then
+		wave("DltB033B.wav",100)	//"Clear!"
+	endif
+	if eq(rnd, 3) then
+		wave("DltB509.wav",100)	//"Clear!"
+	endif
+	set (v20,3)
+endif
+if waveready and eq (v20,3) and ssnalive(76) then
+	if random 5 then
+		wave("DltD002B.wav",100)	//"Clear!"
+	endif
+	if eq(rnd, 2) then
+		wave("DltD002B.wav",100)	//"Clear!"
+	endif
+	if eq(rnd, 3) then
+		wave("DltD002F.wav",100)	//"Clear!"
+	endif
+	if eq(rnd, 4) then
+		wave("DltD002H.wav",100)	//"Clear!"
+	endif
+	if eq(rnd, 5) then
+		wave("DltD002A.wav",100)	//"Clear!"
+	endif
+	set (v20,0)
+endif
+
+;LOOK OUT!
+if eq (v21,1) then
+	if ssnalive(74) then
+		wave("DltA546.wav",100)	//"Look Out!"
+	else
+		if ssnalive(75) then
+			wave("Dltb609a.wav",100)	//"Look Out!"
+		else
+			if ssnalive(76) then
+				wave("Dltc610a.wav",100)	//"Look Out!"
+			endif
+		endif
+	endif
+	set (v21,0)
+endif
+
+;TAKE COVER!
+if eq (v22,1) then
+	if ssnalive(75) then
+		wave("Dltb102a.wav",100)
+	else
+		if ssnalive(74) then
+			wave("DltA038.wav",100)	
+		endif
+	endif
+	set (v22,0)
+endif
+
+;contact right!
+if eq (v23,1) then
+	if ssnalive(76) then
+		wave("Dltc015a.wav",100)	
+	else
+		if ssnalive(75) then
+			wave("Dltb044a.wav",100)
+		else
+			if ssnalive(74) then
+				wave("Dlta116a.wav",100)
+			endif
+		endif
+	endif
+	set (v23,0)
+endif
+
+;contact left!
+if eq (v24,1) then
+	if ssnalive(75) then
+		wave("Dltb043a.wav",100)	
+	else
+		if ssnalive(76) then
+			wave("Dltc016a.wav",100)
+		endif
+	endif
+	set (v24,0)
+endif
+
+;heads up!
+if eq (v25,1) then
+	if ssnalive(75) then
+		wave("Dltb527.wav",100)	
+	else
+		if ssnalive(76) then
+			wave("Dltc609a.wav",100)
+		endif
+	endif
+	set (v25,0)
+endif
+
+;go go go
+if eq (v26,1) then
+	if random 3 then
+		if ssnalive(76) then
+			wave("DltC023A.wav",100)	
+		endif
+	else
+		if ssnalive(74) then
+			wave("Dlta092a.wav",100)
+		endif
+	endif
+	set (v26,0)
+endif
+
+
+;lay down cover fire!
+if eq (v27,1) then
+	if random 3 then
+		if ssnalive(74) then
+			wave("Dlta087a.wav",100)	
+		endif
+	else
+		if eq(rnd, 2) then
+			if ssnalive(74) then
+				wave("Dlta087b.wav",100)
+			endif
+		else
+			if ssnalive(75) then
+				wave("Dltb083a.wav",100)
+			endif
+		endif
+	endif
+	set (v27,0)
+endif
+
+
+
+if eq (v128,1) then
+	if ssnalive(20) then
+		ss2ssn( ss_VX_ESOMALI_A , 20 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(32) then
+		ss2ssn( ss_VX_ESOMALI_B , 31 )
+	endif
+endif
+if link -2 3 then
+	if ssnalive(33) then
+		ss2ssn( ss_VX_ESOMALI_A , 33 )
+	endif
+endif
+
+if eq (v128,2) then
+	if ssnalive(20) then
+		ss2ssn( ss_VX_ESOMALI_A , 20 )
+	endif
+	set (v128,0)
+endif
+if link -2 1 then
+	if ssnalive(31) then
+		ss2ssn( ss_VX_ESOMALI_B , 31 )
+	endif
+endif
+if link -2 2 then
+	if ssnalive(33) then
+		ss2ssn( ss_VX_ESOMALI_A , 33 )
+	endif
+endif
+
+if eq (v128,3) then
+	if ssnalive(61) then
+		ss2ssn( ss_VX_ESOMALI_B , 61 )
+	endif
+	set (v128,0)
+endif
+if link -2 3 then
+	if ssnalive(32) then
+		ss2ssn( ss_VX_ESOMALI_A , 32 )
+	endif
+endif
+
+if eq (v128,4) then
+	if ssnalive(35) then
+		ss2ssn( ss_VX_ESOMALI_B , 35 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(58) then
+		ss2ssn( ss_VX_ESOMALI_A , 58 )
+	endif
+endif
+
+if eq (v128,5) then
+	if ssnalive(115) then
+		ss2ssn( ss_VX_ESOMALI_B , 115 )
+	endif
+	set (v128,0)
+endif
+if link -2 4 then
+	if ssnalive(107) then
+		ss2ssn( ss_VX_ESOMALI_A , 107 )
+	endif
+endif
+
+if eq (v128,7) then
+	if ssnalive(10) then
+		ss2ssn( ss_VX_ESOMALI_B , 10 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(107) then
+		ss2ssn( ss_VX_ESOMALI_A , 107 )
+	endif
+endif
+
+if eq (v128,8) then
+	if ssnalive(38) then
+		ss2ssn( ss_VX_ESOMALI_B , 38 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(46) then
+		ss2ssn( ss_VX_ESOMALI_A , 46 )
+	endif
+endif
+
+if eq (v128,9) then
+	if ssnalive(8) then
+		ss2ssn( ss_VX_ESOMALI_B , 8 )
+	endif
+	set (v128,0)
+endif
+if link -2 3 then
+	if ssnalive(17) then
+		ss2ssn( ss_VX_ESOMALI_A , 17 )
+	endif
+endif
+
+if eq (v128,10) then
+	if ssnalive(19) then
+		ss2ssn( ss_VX_ESOMALI_A , 19 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(28) then
+		ss2ssn( ss_VX_ESOMALI_B , 28 )
+	endif
+endif
+if link -2 3 then
+	if ssnalive(72) then
+		ss2ssn( ss_VX_ESOMALI_A , 72 )
+	endif
+endif
+if link -2 5 then
+	if ssnalive(50) then
+		ss2ssn( ss_VX_ESOMALI_B , 50 )
+	endif
+endif
+
+if eq (v128,11) then
+	if ssnalive(51) then
+		ss2ssn( ss_VX_ESOMALI_A , 51 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(60) then
+		ss2ssn( ss_VX_ESOMALI_B , 60 )
+	endif
+endif
+if link -2 3 then
+	if ssnalive(66) then
+		ss2ssn( ss_VX_ESOMALI_B , 66 )
+	endif
+endif
+if link -2 5 then
+	if ssnalive(18) then
+		ss2ssn( ss_VX_ESOMALI_A , 18 )
+	endif
+endif
+
+if eq (v128,12) then
+	if ssnalive(40) then
+		ss2ssn( ss_VX_ESOMALI_A , 40 )
+	endif
+	set (v128,0)
+endif
+if link -2 1 then
+	if ssnalive(52) then
+		ss2ssn( ss_VX_ESOMALI_B , 52 )
+	endif
+endif
+if link -2 3 then
+	if ssnalive(71) then
+		ss2ssn( ss_VX_ESOMALI_B , 71 )
+	endif
+endif
+if link -2 7 then
+	if ssnalive(65) then
+		ss2ssn( ss_VX_ESOMALI_A , 65 )
+	endif
+endif
+
+if eq (v128,13) then
+	if ssnalive(22) then
+		ss2ssn( ss_VX_ESOMALI_B , 22 )
+	endif
+	set (v128,0)
+endif
+
+if eq (v128,14) then
+	if ssnalive(105) then
+		ss2ssn( ss_VX_ESOMALI_A , 105 )
+	endif
+	set (v128,0)
+endif
+if link -2 1 then
+	if ssnalive(133) then
+		ss2ssn( ss_VX_ESOMALI_B , 133 )
+	endif
+endif
+if link -2 2 then
+	if ssnalive(102) then
+		ss2ssn( ss_VX_ESOMALI_B , 102 )
+	endif
+endif
+if link -2 4 then
+	if ssnalive(138) then
+		ss2ssn( ss_VX_ESOMALI_A , 138 )
+	endif
+endif
+
+if eq (v128,15) then
+	if ssnalive(56) then
+		ss2ssn( ss_VX_ESOMALI_B , 56 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(62) then
+		ss2ssn( ss_VX_ESOMALI_A , 62 )
+	endif
+endif
+if link -2 3 then
+	if ssnalive(37) then
+		ss2ssn( ss_VX_ESOMALI_B , 37 )
+	endif
+endif
+if link -2 5 then
+	if ssnalive(134) then
+		ss2ssn( ss_VX_ESOMALI_A , 134 )
+	endif
+endif
+
+if eq (v128,16) then
+	if ssnalive(62) then
+		ss2ssn( ss_VX_ESOMALI_B , 62 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(69) then
+		ss2ssn( ss_VX_ESOMALI_A , 69 )
+	endif
+endif
+
+if eq (v128,17) then
+	if ssnalive(63) then
+		ss2ssn( ss_VX_ESOMALI_B , 63 )
+	endif
+	set (v128,0)
+endif
+if link -2 2 then
+	if ssnalive(30) then
+		ss2ssn( ss_VX_ESOMALI_A , 30 )
+	endif
+endif
+if link -2 6 then
+	if ssnalive(41) then
+		ss2ssn( ss_VX_ESOMALI_B , 41 )
+	endif
+endif
+
+if eq (v128,18) then
+	if ssnalive(25) then
+		ss2ssn( ss_VX_ESOMALI_A , 25 )
+	endif
+	set (v128,0)
+endif
+if link -2 3 then
+	if ssnalive(37) then
+		ss2ssn( ss_VX_ESOMALI_B , 37 )
+	endif
+endif
+if link -2 5 then
+	if ssnalive(134) then
+		ss2ssn( ss_VX_ESOMALI_A , 134 )
+	endif
+endif
+
+if eq (v128,19) then
+	if ssnalive(25) then
+		ss2ssn( ss_VX_ESOMALI_B , 25 )
+	endif
+	set (v128,0)
+endif
+if link -2 3 then
+	if ssnalive(63) then
+		ss2ssn( ss_VX_ESOMALI_A , 63 )
+	endif
+endif
+if link -2 5 then
+	if ssnalive(41) then
+		ss2ssn( ss_VX_ESOMALI_B , 41 )
+	endif
+endif
+
+
+
+
+
+
+
+
+
+

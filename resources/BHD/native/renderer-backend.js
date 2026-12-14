@@ -1,6 +1,6 @@
 // Graphics backend boundary. Scene graphs and model ownership remain with the editor.
 globalThis.BHDRendererBackend = (() => {
-  const VERSION="0.187.0", CORE=`https://esm.sh/three@${VERSION}`, GLTF=`${CORE}/examples/jsm/loaders/GLTFLoader.js`;
+  const VERSION="0.187.0";
   let modulesPromise=null;
   const profiles=Object.freeze({
     main:{alpha:false,autoClear:false,toneMapping:"aces",exposure:1.2},
@@ -8,7 +8,7 @@ globalThis.BHDRendererBackend = (() => {
     terrainPreview:{alpha:false,autoClear:true,toneMapping:"none",exposure:1}
   });
   function loadModules(){
-    if(!modulesPromise)modulesPromise=Promise.all([import(CORE),import(GLTF)]).then(([THREE,addon])=>{
+    if(!modulesPromise)modulesPromise=BHDThreeVendor.loadCore().then(([THREE,addon])=>{
       if(String(THREE.REVISION)!=="187")throw Error("Unexpected Three.js revision: "+THREE.REVISION);
       // Preserve existing DFBHD fog curves for the WebGL material pipeline.
       THREE.ShaderChunk.fog_fragment=`
@@ -72,8 +72,6 @@ globalThis.BHDRendererBackend = (() => {
       mesh.instanceMatrix.needsUpdate=true;
       mesh.computeBoundingSphere();mesh.computeBoundingBox();
     }
-    configureTerrainOverlay(){return false;}
-    updateTerrainOverlay(){return false;}
     setSceneFog(scene,fog){scene.fogNode=null;scene.fog=fog;}
     getCapabilities(){
       const c=this.renderer.capabilities;
@@ -81,6 +79,15 @@ globalThis.BHDRendererBackend = (() => {
     }
     resize(width,height){this.renderer.setSize(width,height,false);}
     clear(){this.renderer.clear();}
+    setNativeColorOutput(active){
+      const config=profiles[this.profile],T=this.THREE;
+      // The native ENV and fog are already expressed in display RGB.
+      // In particular, the WebGPU presentation pass must not apply ACES
+      // to them again after the sky and terrain shaders have run.
+      const mapping=active||config.toneMapping!=="aces"?T.NoToneMapping:T.ACESFilmicToneMapping;
+      if(this.renderer.toneMapping!==mapping)this.renderer.toneMapping=mapping;
+      this.renderer.toneMappingExposure=active?1:config.exposure;
+    }
     beginFrame(color,alpha=1){this.renderer.setClearColor(color,alpha);this.renderer.clear(true,true,true);}
     endFrame(){}
     beginPass(clearDepth=false){if(clearDepth)this.renderer.clearDepth();this.renderer.resetState();}
@@ -120,7 +127,7 @@ globalThis.BHDRendererBackend = (() => {
       super(THREE,renderer.domElement,profile,undefined,true);
       this.kind="webgpu";this.renderer=renderer;this.lastRender={calls:0,triangles:0,lines:0,points:0};
       this.failed=false;this.onFailure=onFailure;
-      this.GPU=GPU;this.TSL=TSL;this.terrainBindings=new WeakMap();this.fogBindings=new WeakMap();
+      this.GPU=GPU;this.TSL=TSL;this.fogBindings=new WeakMap();
       this.nativeVariants=new Map();this.nativeUniforms=null;
       // Retain a single multisampled HDR target across editor layers.
       // Only the main viewport uses the explicit final presentation.
@@ -130,10 +137,7 @@ globalThis.BHDRendererBackend = (() => {
         this.frameTarget=new T.RenderTarget(1,1,{type:T.HalfFloatType,format:T.RGBAFormat,colorSpace:T.LinearSRGBColorSpace,depthBuffer:true,stencilBuffer:false,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,samples:renderer.samples});
         this.presentation=new GPU.RenderPipeline(renderer,TSL.texture(this.frameTarget.texture,TSL.screenUV));
       }
-      this.emptyOverlay=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);
-      this.emptyOverlay.colorSpace=THREE.SRGBColorSpace;this.emptyOverlay.flipY=true;
-      this.emptyOverlay.minFilter=this.emptyOverlay.magFilter=THREE.LinearFilter;
-      this.emptyOverlay.needsUpdate=true;
+
     }
     createBasicMaterial(options){return new this.GPU.MeshBasicNodeMaterial(options);}
     createMarkerGroup(color,size){
@@ -188,10 +192,24 @@ globalThis.BHDRendererBackend = (() => {
           const normal=N.transformNormalToView(N.normalLocal).normalize();
           const sun=N.cameraViewMatrix.mul(N.vec4(u.bhdSunDir,0)).xyz.normalize();
           const up=N.cameraViewMatrix.mul(N.vec4(u.bhdUp,0)).xyz.normalize();
-          const avg=u.bhdSky.add(u.bhdGround).mul(.5),z=normal.dot(up);
-          const ambient=avg.add(u.bhdSky.sub(avg).mul(z.max(0))).add(u.bhdGround.sub(avg).mul(z.negate().max(0)));
-          const light=ambient.add(u.bhdSun.mul(normal.dot(sun).max(0))).mul(u.bhdVertex).clamp(0,1);
-          m.bhdLightNode=tag===1?N.vec3(1):N.varying(light).mul(tag===2?2:1);
+          const table=BHDSceneLighting.texture(T);
+          const base=N.uniform(0).onRenderUpdate(()=>features.slot.value);
+          const slot=N.int(base.greaterThan(0).select(base.add(N.instanceIndex),0));
+          const fetch=i=>N.textureLoad(table,N.ivec2(slot.mod(128).mul(9).add(i),slot.div(128)));
+          const exposure=fetch(0),sky=N.mix(u.bhdSky,u.bhdCeiling,exposure.y);
+          const ground=N.mix(u.bhdGround,u.bhdFloor,exposure.y);
+          const ambient=N.mix(ground,sky,normal.dot(up).mul(.5).add(.5));
+          const point=N.modelViewMatrix.mul(N.vec4(N.positionLocal,1)).xyz;
+          let light=ambient.add(u.bhdSun.mul(normal.dot(sun).max(0)).mul(exposure.x));
+          for(let i=0;i<4;i++){
+            const lamp=fetch(1+i*2),radius=lamp.w.max(.0001);
+            const delta=N.cameraViewMatrix.mul(N.vec4(lamp.xyz,1)).xyz.sub(point);
+            const d=delta.length(),falloff=d.div(radius).pow(2).mul(15).add(1);
+            const weight=normal.dot(delta.div(d.max(.0001))).max(0).div(falloff);
+            const active=exposure.z.greaterThan(i).and(d.lessThan(lamp.w));
+            light=light.add(fetch(2+i*2).rgb.mul(active.select(weight,0)));
+          }
+          m.bhdLightNode=tag===1?N.vec3(1):N.varying(light.clamp(0,1)).mul(tag===2?2:1);
         }
         if(features.detail)m.bhdDetailNode=N.texture(features.detail,N.attribute("bhdUv2","vec2")).bias(u.bhdMipBias).rgb.mul(2);
         const original=m.setupOutput;
@@ -205,7 +223,7 @@ globalThis.BHDRendererBackend = (() => {
           return original.call(this,builder,N.vec4(N.sRGBTransferEOTF(encoded),result.a));
         };
         const cacheKey=m.customProgramCacheKey.bind(m);
-        m.customProgramCacheKey=()=>cacheKey()+"|bhd-native-tsl-v1:"+tag+":"+Boolean(features.detail);
+        m.customProgramCacheKey=()=>cacheKey()+"|bhd-native-tsl-v2:"+tag+":"+Boolean(features.detail);
         const release=()=>{m.dispose();this.nativeVariants.delete(source);source.removeEventListener("dispose",release);};
         entry={material:m,version:source.version,map:source.map,release};this.nativeVariants.set(source,entry);
         source.addEventListener("dispose",release);
@@ -215,23 +233,6 @@ globalThis.BHDRendererBackend = (() => {
       for(const key of ["color","emissive","specular"])if(source[key]&&m[key])m[key].copy(source[key]);
       for(const key of ["opacity","alphaTest","transparent","depthWrite","depthTest","visible","fog","side","blending","toneMapped"])if(source[key]!==undefined&&m[key]!==source[key]){m[key]=source[key];m.needsUpdate=true;}
       return m;
-    }
-    configureTerrainOverlay(material,binding){
-      const N=this.TSL,T=this.THREE;
-      const bounds=N.uniform(new T.Vector4(0,0,1,1)),enabled=N.uniform(0);
-      const uv=N.positionWorld.xy.sub(bounds.xy).div(bounds.zw);
-      const tex=N.texture(this.emptyOverlay,uv);
-      const inside=uv.x.greaterThanEqual(0).and(uv.x.lessThanEqual(1)).and(uv.y.greaterThanEqual(0)).and(uv.y.lessThanEqual(1));
-      const weight=tex.a.mul(enabled).mul(inside.select(1,0));
-      const base=N.materialColor;
-      material.colorNode=N.vec4(N.mix(base.rgb,tex.rgb,weight),base.a);
-      this.terrainBindings.set(material,{bounds,enabled,tex});
-      this.updateTerrainOverlay(material,binding);return true;
-    }
-    updateTerrainOverlay(material,binding){
-      const u=this.terrainBindings.get(material);if(!u)return false;
-      u.bounds.value.set(binding.left,binding.bottom,binding.width,binding.height);
-      u.enabled.value=binding.enabled?1:0;u.tex.value=binding.texture||this.emptyOverlay;return true;
     }
     setSceneFog(scene,fog){
       scene.fog=null;
@@ -258,7 +259,7 @@ globalThis.BHDRendererBackend = (() => {
       super.resize(width,height);
       if(this.frameTarget){const size=this.renderer.getDrawingBufferSize(new this.THREE.Vector2());this.frameTarget.setSize(size.x,size.y);}
     }
-    dispose(){if(this.disposed)return;this.presentation?.dispose();this.frameTarget?.dispose();for(const entry of [...this.nativeVariants.values()])entry.release();this.emptyOverlay.dispose();super.dispose();}
+    dispose(){if(this.disposed)return;this.presentation?.dispose();this.frameTarget?.dispose();for(const entry of [...this.nativeVariants.values()])entry.release();super.dispose();}
     getCapabilities(){return {maxTextureSize:this.renderer.backend.device.limits.maxTextureDimension2D,maxAnisotropy:this.renderer.getMaxAnisotropy()};}
     createMainCamera(){const c=super.createMainCamera();c.coordinateSystem=this.THREE.WebGPUCoordinateSystem;return c;}
     setCameraMatrices(camera,P,V){
@@ -323,7 +324,7 @@ globalThis.BHDRendererBackend = (() => {
     if(kind==="webgl2")return {backend:new WebGL2Backend(THREE,canvas,profile,pixelRatio),THREE,GLTFLoader};
     if(kind!=="webgpu")throw Error("Unsupported graphics backend: "+kind);
     if(!globalThis.isSecureContext||!navigator.gpu)throw Error("WebGPU requires a secure context and compatible browser");
-    const config=profiles[profile], [GPU,TSL]=await Promise.all([import(CORE+"/webgpu"),import(CORE+"/tsl")]);
+    const config=profiles[profile], [GPU,TSL]=await BHDThreeVendor.loadGPU();
     const {WebGPURenderer}=GPU;
     if(!config)throw Error("Unknown renderer profile");
     const r=new WebGPURenderer({canvas,antialias:true,alpha:config.alpha});

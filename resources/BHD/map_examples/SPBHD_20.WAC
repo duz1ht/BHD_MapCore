@@ -1,0 +1,447 @@
+;wac file - nestable IF/THEN/ELSE/ENDIF boolean logic
+;
+;WAC post directory w:\vp\program\wac - commands listed in GAME.WAC
+;WAC debug screen under shift-F12, numlock arrows to select and scroll
+;
+;GLOBAL WAC is GAME.WAC (executed first)
+;
+;MISSION WAC is misname.WAC (executed second)
+;
+;Left to Right order of operations
+;
+;---WAC LANGUAGE COMMANDS
+;nestable flow control
+;       IF THEN ELSE ENDIF
+;boolean logic
+;       AND OR XOR
+;function modifier
+;       NOT
+;comments
+;       ; /
+;
+;Syntax - parens optional, line returns and tabbing optional
+;
+;       if trigger1(params) and trigger2(params) then
+;               event1(params)
+;               event2(params)
+;       endif
+;
+;Example
+;
+;   I want to open doors in group 12 the first time I enter area 1501
+;
+;       if location(1501) and never() then
+;               opendoors(12)
+;       endif
+;
+
+;---VARIABLES & IMMEDIATES (a variable can always be used as an immediate)
+;"STRING"       immediate string value
+;#              immediate decimal number
+;anim_move      immediate equate from ADM file
+;ammo_name      immediate ammo name (ex. ammo2tgt ammo_rocket 1)
+;fx_fxname      immediate effect name (ex. fxrain fx_effect_lightning)
+;effect_name    immediate effect name (ex. fxrain effect_lightning)
+;SS_SoundSet    immediate soundset name
+;sSoundSet      immediate soundset name (alternate syntax)
+;V#             V0 to v511 game variables, cleared at start of mission
+;G#             G0 to vG11 global variables, not cleared during link
+;M#             Music Script Variable
+;result         current return/accumulator value (mostly for debug)
+;ticks          number of seconds into game
+;wind           used by SWING, FLICKER, and particle wind2
+;health         player's health/hp value
+;mana           player's mana
+;neartype       the type of the nearest enemy (from items.def dialog)
+;neardist       the distance to the nearest organic
+;nearmove       the anim move of the nearest organic (setable)
+;nearid         the unique dcb/id of the nearest organic
+;neartid        the id of the organic's target or 0 if no target
+;nearblind
+;nearflying
+;nearguard
+;nearSSN
+;nearWP
+;nearGroup
+;nearHP
+
+;---TRIGGERS (# param can be number or variable)
+;random(#)      randomly true 1 in # times
+;elapse(#)      true if # seconds have past since last activated
+;chain(#)       true if previous IF fired # seconds ago
+;link(#1,#2)    true if IF #1 away from current IF fired #2 seconds ago
+;                       link(-1,10) is same as chain(10)
+;past(#)        true if past # seconds into game
+;never()        true if event has never fired
+;location(#)    true if you are at that location
+;outside()      true if you are not in a blink box
+;waveready()    true if no talking going on
+;groupdead(#)   true if entire group is dead
+;groupalive(#)  true if anyone in group is alive
+;ssndead(#)     true if ssn is dead
+;ssnalive(#)    true if ssn is alive
+;ssnride(#)     true if organic is standing on SSN
+;ssnloc(#,#)    true if vehical or person is in location
+;dooropen(#)    true if group # has door open
+;
+;---VARIABLE COMPARE
+;eq(#,#)        true if #==#
+;ne(#,#)        true if #!=#
+;lt(#,#)        true if #<#
+;gt(#,#)        true if #>#
+;le(#,#)        true if #<=#
+;ge(#,#)        true if #>=#
+;true(#)        true if #!=0
+;false(#)       true if #==0
+;
+;---VARIABLE MODIFY
+;set(var,#)             set var to #
+;add(var,#)             add # to var
+;sub(var,#)             subtract # from var, clamp at 0
+;inc(var)               add 1 to var
+;dec(var)               subtract 1 from var, clamp at 0
+
+;---EVENTS (# param can be number or variable)
+;forceanim(anim)        forces all organics into anim slot (debug only)
+;report("text")         pop-up debug report window
+;report#("text",#)      pop-up debug report window with number
+;text("text")           output text to chat - right side
+;text#("text",#)        output text to chat w/# - right side
+;consol("text")         output text to consol - left side
+;consol#("text",#)      output text to consol w/# - left side
+;
+;flash                  produce a flash of lightning & thunder
+;farflash               produce a far away flash of lightning & thunder
+;quake(#)               earthquake for # 10th of a seconds
+;
+;sun(#,#,#)             sets sun rgb    ENV override
+;sky(#,#,#)             sets sky rgb
+;ground(#,#,#)          sets ground rgb
+;ceiling(#,#,#)         sets ceiling rgb
+;floor(#,#,#)           sets floor rgb (inside ground)
+;lightning(#,#,#)       sets the color of the lightning
+;cloud(#,#,#)           sets the cloud color
+;gain(#,#,#)            sets the brightness of the whole scene
+;
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes in 1 second
+;fog(#,#,#)             set fogcolor to R,G,B (same as fogcolor)
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters (same as set(fog,#)
+;
+;sound(sSSNAME, dist, head)  plays soundset at distance(meters) and heading(bangle)
+;
+;nearwave("wave.wav", dist) plays wave file from the mouth of the nearest enemy with max dist to be heard
+;nearanim(anim_move)    sets the nearest enemy to ADM move slot
+;SSNwave(ssn, "wave.wav", dist) plays wave file from the mouth of the ssn with max dist to be heard
+;SSNanim(ssn, anim_move)    sets the ssn to ADM move slot
+;
+;SSNmax(ssn, maxengage) set max engage
+;SSNmin(ssn, minengage) set min engage
+;SSNatt(ssn, maxattack) set max engage
+;GroupMax(group, maxengage) set max engage
+;GroupMin(group, minengage) set min engage
+;GroupAtt(group, maxattack) set max engage
+;remove(grp)            remove group # without a trace
+;kill(grp)              kill group #
+;removeSSN(ssn)         remove SSN # without a trace
+;killSSN(ssn)           kill SSN #
+;teleport(grp,tgt)      teleport group # to target #
+;telessn(ssn, tgt)      teleport SSN # to target #
+;targetfx(tgt)          create med particle fx at target #
+;sound2tgt(ss,tgt)      create ssoundset # at target # (ex. sound2tgt sSoundSet 1)
+;ammo2tgt(ammo,tgt)     create ammo # at target # (ex. ammo2tgt ammo_rocket 1)
+;fx2tgt(fx,tgt)         create fx # at target # (ex. fx2tgt effect_lightning 1)
+;opendoors(group)       open doors in group #
+;closedoors(group)      close doors in group #
+;SSNtoWP(ssn, wp)       redirect SSN to WP list
+;GtoWP(group, wp)       redirect Group to WP list
+;ammorain(ammo)         rain down ammo # somewhere near player
+;fxrain(fx)             rain down effect # somewhere near player
+;ssncspd(ssn,speed)     set ssn to combat speed of #
+;ssnpspd(ssn,speed)     set ssn to patrol speed of #
+
+;*********************************************************
+
+if not eq(gameover, 1) then
+
+
+//Kill The Wall
+if area(11) and never() then
+	kill(62)
+	quake(1)
+endif
+
+//player shoots informant
+if waveready() and never() and eq(v98, 1) then
+	ssnwave(v1, "Info510.wav", 200)
+	set(v98, 0)
+endif
+/****************************
+//FINAL bus stops
+if meride(v24) and eq(v26, 1) and never() and waveready() then
+	;Stay down! We will get you out of here!
+	ssnwave(2877, "Info524.wav", 200)
+	set(v26, 2)
+endif
+
+
+//*********************************************************
+//INFORMANT DIALOG.
+//*********************************************************
+if never() and meride(v8) and past(20) and waveready() and not past(30) then
+	/We're almost there. Our men have secured a building near the tunnels Aidid uses as a bunker.  From there  you will be able to enter his compound.
+	ssnwave(v1, "Info511.wav", 200)
+endif
+
+//As the people start shooting!
+if never() and meride(v8) and past(30) and not past(40) and waveready() then
+	//Keep Down
+	ssnwave(v1, "SomA007.wav", 200)
+endif
+
+//As informant gets off bus...
+//everyone off the bus
+if eq(v99, 1) and waveready() and never() then
+	set(v99, 2)
+endif
+if chain(2) and never() then
+	//We're almost there.  Follow me.
+	ssnwave(v1, "Info513.wav", 200)
+endif
+
+//Encounter enemies at first section where 50 cal is
+if ssnArea3D(v1, 4) and never() and area3D(4) and waveready() then
+	//Enemies ahead!  Kill them and we go!
+	ssnwave(v1, "Info514.wav", 200)
+endif
+
+//Encounter enemies outside safehouse!
+if ssnarea(v1, 8) and never() and area(8) and waveready() then
+	//Habir Gedir ahead! I will not go further until you check it out!
+	ssnwave(v1, "Info525.wav", 200)
+endif
+
+;if never() and waveready() then
+;	//There are enemies in front of us!
+;	ssnwave(v1, "Info526.wav", 150)
+;endif
+;if previous() and never() and waveready() then
+;	//Our safehouse is being attacked!  You must help us!
+;	ssnwave(v1, "Info515.wav", 150)
+;endif
+;
+
+//After groups outside safehouse are dead and informant starts going to safehouse
+if never() and waveready() and eq(v27, 1) then
+	//Thank you--- They almost killed me!
+	ssnwave(v1, "Info516.wav", 200)
+endif
+
+//Outside of safehouse builing!
+if ssnarea(v1, 53) and never() and area(53) and waveready() then
+	//We have arrived!
+	ssnwave( v1, "Info517.wav", 200)
+endif
+if previous() and never() and waveready() then
+	//<In Somali> Quickly! The American is right behind me!
+	ssnwave(v2, "SomA105.wav", 200)
+endif
+
+
+//INFORMANT AND PLAYER INSIDE SAFEHOUSE
+if eq(v25, 1) and waveready() and never() then
+	//How do we get into Aidid's bunker?
+	wave("Play839.WAV", 200)
+endif
+
+if previous() and waveready() and never() then
+	//We have dug a tunnel to the bunker.  We have not broken though yet, we left that for you.  From there you are on your own.
+	ssnwave(v1, "Info518.wav", 200)
+endif
+
+if previous() and waveready() and never() then
+	//Where is the entrance to the tunnel?
+	wave("Play840.wav", 200)
+endif
+
+if previous() and waveready() and never() then
+	//It is down the ladder in the basement.  We will stay here and hold this building to protect your exit. Be fast, though.  We have sacraficed much to gain this building.  If things change, we will radio. Good luck.
+	ssnwave(v1, "Info519.wav", 200)
+	set(v25, 2)
+endif
+;if previous() and waveready() and never() then
+;	//Thanks for the help. You've got a radio in case the situation changes.
+;	ssnwave(v1, "Play211.wav", 200)
+;	set(v25, 2)
+;endif
+
+//RANDOM SOMALI IN SAFEHOUSE DIALOG!!
+//Scripted Dialog inside building
+if area(61) and elapse(4) and not eq(v25, 1) and waveready() then
+	if random(2) then
+		if random(2) then
+			//Glad you made it safely.  But there is work to be done.
+			ssnwave( v3, "SomA100.wav", 150)
+		else
+			//<Somali> Glad you made it safely.  But there is work to be done.
+			ssnwave( v3, "SomA101.wav", 150)
+		endif
+	else
+		if random(2) then
+			//We are almost through, but Aidid's clan has been attacking us!
+			ssnwave( v2, "SomA106.wav", 150)
+		else
+			//<In Somali> We are almost through, but Aidid's clan has been attacking us!
+			ssnwave( v2, "SomA107.wav", 150)
+		endif
+
+	endif
+endif
+
+if area(60) and elapse(4) and not eq(v25, 1) and waveready() then
+	if random(2) then
+		//<In Somali> Come quickly
+		ssnwave( v4, "SomA103.wav", 150)
+	else
+		//Quickly, this way.  The tunnel is nearly complete!
+		ssnwave( v4, "SomA104.wav", 150)
+	endif
+endif
+
+
+//*******************************************************
+//ONCE DOWNSTAIRS,
+//informant dialog: do you think they will make it?
+//*******************************************************
+;if area3D(55) and never() and waveready() and eq(v25, 2) then
+;	ssnwave(v6, "SomB002.wav", 150)
+;endif
+;
+;if previous() and waveready() and never() and eq(v25, 2) then
+;	ssnwave(v1, "Info017.wav", 150)
+;endif
+
+;****************************************************
+;Aidid on Radio
+;****************************************************
+if area3D(18) and waveready() and never()  and ssnalive(v7) and not area3D(73) then
+	//We are being attacked….No! I don't know why. I think the Americans put them up to it.
+	ssnwave(v7, "Adid001.wav", 150)
+
+	//<In Somali> We are being attacked….No! I don't know why. I think the Americans put them up to it.
+	;ssnwave(v7, "Adid002.wav", 150)
+endif
+
+if previous() and waveready() and never()  and ssnalive(v7) and not area3D(73) then
+	//Put extra guards around the building. I'll try to get in touch with Qadim and get more troops.
+	ssnwave(v7, "Adid003.wav", 150)
+
+	//<In Somali> Put extra guards around the building. I'll try to get in touch with Qadim and get more troops.
+	;ssnwave(v7, "Adid004.wav", 150)
+endif
+
+if area3D(73) and never() then
+endif
+if chain(2) and never() then
+	ssntowp(1, 127)
+endif
+if area3D(73) and never() and ssnalive(v7) then
+	//Americans! I knew it! I won't be captured, you'll have to kill me.
+	;ssnwave(v7, "Aididy.wav", 400)
+	//ssnwave(v7, "Adid005.wav", 200)
+	set(v86, 1)
+endif
+if eq(v86, 1) and waveready() and ssnalive(v7) and elapse(3) then
+	ssnwave(v7, "Aididy.wav", 400)
+	//ssnwave(v7, "Adid005.wav", 200)
+endif
+if ssndead(v7) and never() then
+	set(v86, 0)
+endif
+
+//****************************************************
+//TUNNEL SCRIPTING OF EVENTS
+//****************************************************
+if area3D(13) and never() then
+	quake(2)
+endif
+if previous() and waveready() and never() then
+	ssnwave(v9, "ESoA028.wav", 150)
+endif
+if previous() and waveready() and never() then
+	ssnwave(v9, "ESoA026.wav", 150)
+endif
+if previous() and waveready() and never() then
+	ssnwave(v10, "ESoB028.wav", 150)
+endif
+if previous() and waveready() and never() then
+	ssnwave(v9, "ESoA016.wav", 150)
+endif
+
+//if GROUP 4 has lost 1 unit...
+if eq(27, 1) waveready() and never() then
+	ssnwave(v11, "ESoA016.wav", 200)
+endif
+if previous() and never() and waveready() then
+	ssnwave(v12, "ESoB012A.wav", 200)
+endif
+
+//if group 7 has lost 1 or more units..
+if eq(28, 1) and never() and waveready() then
+	ssnwave(v13, "ESoB002A.wav", 200)
+endif
+if previous() and never() and waveready() then
+	ssnwave(v14, "ESoA023.wav", 200)
+endif
+if previous() and never() and waveready() then
+	ssnwave(v14, "ESoA024.wav", 200)
+endif
+
+//guys running to attach to 50 cal
+if area3D(63) and waveready() and never() then
+	ssnwave(v16, "ESoA002.wav", 250)
+endif
+if previous() and waveready() and never() then
+	ssnwave(v17, "ESoB006b.wav", 250)
+endif
+
+
+//CALL FOR HELP!!
+if ssndead(v17) and ssndead(v16) and never() then
+	ssnwave(v18, "ESoA016A.wav", 250)
+endif
+if previous() and waveready() and never() then
+	ssnwave(v18, "ESoB018b.wav", 250)
+endif
+
+
+//guys who are telported in with 50 cal
+;if eq(v29, 1) and waveready() and never() then
+;	ssnwave(v19, "ESoB022A.wav", 250)
+;endif
+;if previous() and waveready() and never() then
+;	ssnwave(v20, "ESoA008.wav", 250)
+;endif
+;if previous() and waveready() and never() then
+;	ssnwave(v19, "ESoB024A.wav", 250)
+;endif
+
+//Atop the stairs after Aidid
+if area3D(68) and waveready() and never() then
+	ssnwave(v21, "ESob012A.wav", 200)
+endif
+if previous() and waveready() then
+	ssnwave(v22, "ESoA014.wav", 200)
+endif
+if previous() and waveready() then
+	ssnwave(v22, "ESoA012.wav", 200)
+endif
+if previous() and waveready() then
+	ssnwave(v23, "ESoB022A.wav", 200)
+endif
+if previous() and waveready() then
+	ssnwave(v21, "ESoB006A.wav", 200)
+endif
+
+
+endif

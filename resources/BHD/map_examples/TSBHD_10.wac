@@ -1,0 +1,1134 @@
+;wac file - nestable IF/THEN/ELSE/ENDIF boolean logic
+;
+;WAC post directory w:\vp\program\wac - commands listed in GAME.WAC
+;WAC debug screen under shift-F12, numlock arrows to select and scroll
+;
+;GLOBAL WAC is GAME.WAC (executed first)
+;
+;MISSION WAC is misname.WAC (executed second)
+;
+;Left to Right order of operations
+;
+;---WAC LANGUAGE COMMANDS
+;nestable flow control
+;       IF THEN ELSE ENDIF
+;boolean logic
+;       AND OR XOR
+;function modifier
+;       NOT
+;comments
+;       ; /
+;
+;Syntax - parens optional, line returns and tabbing optional
+;
+;       if trigger1(params) and trigger2(params) then
+;               event1(params)
+;               event2(params)
+;       endif
+;
+;Example
+;
+;   I want to open doors in group 12 the first time I enter area 1501
+;
+;       if location(1501) and never() then
+;               opendoors(12)
+;       endif
+;
+
+;---VARIABLES & IMMEDIATES (a variable can always be used as an immediate)
+;"STRING"       immediate string value
+;#              immediate decimal number
+;anim_move      immediate equate from ADM file
+;ammo_name      immediate ammo name (ex. ammo2tgt ammo_rocket 1)
+;fx_fxname      immediate effect name (ex. fxrain fx_effect_lightning)
+;effect_name    immediate effect name (ex. fxrain effect_lightning)
+;SS_SoundSet    immediate soundset name
+;sSoundSet      immediate soundset name (alternate syntax)
+;face_name      immediate face name (ex. ssnface 45 face_happy)
+;V#             V0 to v511 game variables, cleared at start of mission
+;G#             G0 to vG11 global variables, not cleared during link
+;M#             Music Script Variable
+;result         current return/accumulator value (mostly for debug)
+;ticks          number of seconds into game
+;GameOver       true is game is over
+;Win            true if blue team won
+;Lose           true if red team won
+;wind           used by SWING, FLICKER, and particle wind2
+;health         player's health/hp value
+;mana           player's mana
+;neartype       the type of the nearest enemy (from items.def dialog)
+;neardist       the distance to the nearest organic
+;nearmove       the anim move of the nearest organic (setable)
+;nearid         the unique dcb/id of the nearest organic
+;neartid        the id of the organic's target or 0 if no target
+;nearblind
+;nearflying
+;nearguard
+;nearSSN
+;nearWP
+;nearGroup
+;nearHP
+
+;deadDist       the nearest corpse info
+;DdeadType
+;ddeadSSN
+;DdeadMove
+;DdeadGroup
+
+;bbadDist        the nearest badguy info (team 2)
+;bbadType
+;bbadSSN
+;bbadMove
+;bbadGroup
+
+
+
+
+;---TRIGGERS (# param can be number or variable)
+;never()        true if current IF has never fired, for one time only events
+;elapse(#)      true if past # seconds since current IF activated
+;
+;-IF Link (these commands fire once only for every fire of linked IF)
+;previous       true if previous IF fired
+;chain(#)       true if previous IF fired # seconds ago
+;link(#1,#2)    true if IF #1 away from current IF fired #2 seconds ago
+;
+;-Game Time (seconds of WAC script running)
+;past(#)        true if past # seconds into game, keeps firing after #
+;before(#)      true if before # seconds into game.  keeps firing before #
+;ontick(#)      true if ontick #, only fires once
+;
+;random(#)      randomly true 1 in # times, sets RND for additional tests
+;location(#)    true if you are at that music location
+;area(#)        true if within MED area without checking vertical
+;area3D(#)      true if within MED 3D area
+;outside()      true if you are not in a blink box
+;waveready()    true if no talking going on
+;groupdead(#)   true if entire group is dead
+;groupalive(#)  true if anyone in group is alive
+;ssnwounded(#)  true if ssn is wounded
+;ssndead(#)     true if ssn is dead
+;ssnalive(#)    true if ssn is alive
+;ssnride(#)     true if any organic is standing on SSN
+;ssnridessn     true if organic SSN is standing on SSN (order not important)
+;meride(#)      true if player is standing on SSN
+;ssngun(#)      true if SSN is using an emplaced weapon
+;ssnloc(#,#)    true if vehicle or person is in music location
+;ssnarea(#,#)   true if vehicle or person is in 2D med area #
+;ssnarea3D(#,#) true if vehicle or person is in 3D med area #
+;dooropen(#)    true if group # has door open
+;event(#)       true if med event has triggered
+;squadevent(#)  true if squad event is in que, sets squadSSN to talker
+;
+;---VARIABLE COMPARE
+;eq(#,#)        true if #==#
+;ne(#,#)        true if #!=#
+;lt(#,#)        true if #<#
+;gt(#,#)        true if #>#
+;le(#,#)        true if #<=#
+;ge(#,#)        true if #>=#
+;true(#)        true if #!=0
+;false(#)       true if #==0
+;
+;---VARIABLE MODIFY
+;set(var,#)             set var to #
+;add(var,#)             add # to var
+;sub(var,#)             subtract # from var, clamp at 0
+;inc(var)               add 1 to var
+;dec(var)               subtract 1 from var, clamp at 0
+
+;---EVENTS (# param can be number or variable)
+;squadclear             clears squadevent selected by squadevent(#)
+;forceanim(anim)        forces all organics into anim slot (debug only)
+;report("text")         pop-up debug report window
+;report#("text",#)      pop-up debug report window with number
+;text("text")           output text to chat - right side
+;text#("text",#)        output text to chat w/# - right side
+;consol("text")         output text to consol - left side
+;consol#("text",#)      output text to consol w/# - left side
+;
+;flash                  produce a flash of lightning & thunder
+;farflash               produce a far away flash of lightning & thunder
+;quake(#)               earthquake for # 10th of a seconds
+;
+;colorfade(#)           seconds for color to transition (zero is normal)
+;sun(#,#,#)             sets sun rgb    ENV override
+;sky(#,#,#)             sets sky rgb
+;ground(#,#,#)          sets ground rgb
+;ceiling(#,#,#)         sets ceiling rgb
+;floor(#,#,#)           sets floor rgb (inside ground)
+;lightning(#,#,#)       sets the color of the lightning
+;cloud(#,#,#)           sets the cloud color
+;gain(#,#,#)            sets the brightness of the whole scene
+;
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes at color fade rate
+;fog(#,#,#)             same as fogcolor
+;skyfogcolor(#,#,#)     set skyfogcolor to R,G,B
+;skyfog(#,#,#)          same as skyfogcolor
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters
+;movefog(#,#)           move fogdist to # meters over # seconds
+;skyspeed(#)            sets the sky movement speed
+;skyheight(#)           sets the height of the sky
+;
+;sound(sSSNAME, dist, head)  plays soundset at distance(meters) and heading(bangle)
+;
+;nearwave("wave.wav", dist) plays wave file from the mouth of the nearest enemy with max dist to be heard
+;nearanim(anim_move)    sets the nearest enemy to ADM move slot
+;SSNwave(ssn, "wave.wav", dist) plays wave file from the mouth of the ssn with max dist to be heard
+;SSNanim(ssn, anim_move)    sets the ssn to ADM move slot
+;SSNradio(ssn, "wave.wav")  sets the ssn to talk on radio
+;
+;SSNmax(ssn, maxengage) set max engage distance
+;SSNmin(ssn, minengage) set min engage distance
+;SSNatt(ssn, maxattack) set max attack distance
+;SSNSpawn(ssn, spawn count) set the spawn count, 0=don't respawn
+;GroupMax(group, maxengage) set max engage distance
+;GroupMin(group, minengage) set min engage distance
+;GroupAtt(group, maxattack) set max attack distance
+;GroupSpawn(group, spawn count) set the spawn count, 0=don't respawn
+;remove(grp)            remove group # without a trace
+;kill(grp)              kill group #
+;removeSSN(ssn)         remove SSN # without a trace
+;killSSN(ssn)           kill SSN #
+;teleport(grp,tgt)      teleport group # to target #
+;telessn(ssn, tgt)      teleport SSN # to target #
+;targetfx(tgt)          create med particle fx at target #
+;sound2tgt(ss,tgt)      create ssoundset at target # (ex. sound2tgt sSoundSet 1)
+;ss2ssn(ss,ssn)         create ssoundset at center of ssn
+;ammo2tgt(ammo,tgt)     create ammo # at target # (ex. ammo2tgt ammo_rocket 1)
+;fx2tgt(fx,tgt)         create fx # at target # (ex. fx2tgt effect_lightning 1)
+;opendoors(group)       open doors in group #
+;closedoors(group)      close doors in group #
+;SSNtoWP(ssn, wp)       redirect SSN to WP list
+;GtoWP(group, wp)       redirect Group to WP list
+;ammorain(ammo)         rain down ammo # somewhere near player
+;ammoarea(ammo, area)   rain down ammo # somewhere inside area #
+;fxrain(fx)             rain down effect # somewhere near player
+;ssncspd(ssn,speed)     set ssn to combat speed of #
+;ssnpspd(ssn,speed)     set ssn to patrol speed of #
+;ssnuse(ssn)            snap ssn to emplaced weapon if within 3 meters
+;ssnrelease(ssn)        remove ssn from emplaced weapon
+;ssn2ssn(ssn, ssn)      have ssn goto ssn and try to snap to emplaced
+;ssnface(ssn, face)     set face expression of ssn
+;ssnguard(ssn, #)       set ssn to guard 1=ON, 0=Off
+;ssnturn(ssn, heading)  turn ssn to heading 0-360
+;
+;example select 1 or 2 randomly
+;       if random 2 then
+;               text "1"
+;       else
+;               text "2"
+;       endif
+;
+;example select 1 or 3 randomly
+;       if random 3 then
+;               text "1"
+;       else if eq(rnd, 2)
+;               text "2"
+;       else if eq(rnd, 3)
+;               text "3"
+;       endif
+;       endif
+;       endif
+
+;*********************************************************
+;fogcolor(#,#,#)        set fogcolor to R,G,B, changes at color fade rate
+;fog(#,#,#)             same as fogcolor
+;skyfogcolor(#,#,#)     set skyfogcolor to R,G,B
+;skyfog(#,#,#)          same as skyfogcolor
+;fogtype(#)             set fog type 0=fog, 1=haze, 2=haze wall, 3=fog wall
+;fogdist(#)             sets fogdist to # meters
+;movefog(#,#)           move fogdist to # meters over # seconds
+
+;variable 3 = state of failure; 0 = continue playing, 1 = failed mission
+;variable 1 = state of bomb on oil well head01 0 = not touched, 1 = timer ran out, 2 = timer disarmed
+;variable 2 = state of smoke particle effect 0 = off, 1 = on
+;variable 5 = state of enemies being dead or alive at oil well02 so chopper can land
+;variable 6 = state of at most one SAS foot soldier being invulnerable
+;variable 7 = state of injured being rescued at oil well 02
+;variable 8 = state of fire crew being killed
+;variable 9 = state of SAS guy reaching oil well02, 0 = not reached, 1 = reached
+;variable 10 = state of driving through oil field 0 = driving through it 1 = finished
+;variable 4 = state of player having reached mission area stage 0 = not reached, 1 = reached
+;variable 11 = state of playing having left mission area, 0 = inside, 1 = outside
+;variable 12 = state of OK for vehicle SSN 341 to be destroyed, 0 = not OK, 1 = OK
+
+;variable 1 is set to 0 at start of mission,
+;after event 31 occurs and X-seconds(determined in editor) have past, if variable v1 still equals 0, then the 
+;bomb is exploded.
+;upon exploding, the variable v1 changes to equal 1.
+;once v1 equals 1 the mission ends.
+;however, if the SAS foot soldiers reach the well head in time the variable v1 is changed to equal 2.
+;since it is changed to 2, that prevets the previous if from running after time expires.
+
+if eq(V11, 1) then
+;ssnradio(1356, "CmdD090A.wav")  
+ssnradio(1356, "cmdr509.wav")
+text "Exiting Mission Area"
+set V11, 0
+endif
+
+;MISSION SETUP
+if never() then
+set seatbelt 1
+set V1, 0
+set V2, 0
+set V3, 0
+set V4, 0
+set V5, 0
+set V6, 0
+set V7, 0
+set V8, 0
+set V9, 0
+set V10, 0
+set V11, 0
+set V12, 0
+endif
+
+if never() and event(121) then
+	set V9, 1
+endif
+
+if never() and event(51) then
+	set V12, 1
+endif
+
+if never() and elapse(3) then
+;text "Travel with convoy to oil field"
+;text "Secure oil field by eliminating resistance"
+;text "Escort chopper Fire Crew01 to oil fire"
+fogtype(1)
+fogdist(800)
+fogcolor(247,127,32)
+endif
+
+;if never() and eq(V1, 1) then
+;text "Mission Failed..."
+;text "Oil well head01 has been destroyed"
+;endif
+
+;if never() and eq(V1, 2) then
+;text "Bomb has been disarmed."
+;endif
+
+;event(47) = Oil well head01 protected and secure
+;if never() and event(47) then
+;text "Oil well head01 is secure."
+;text "Proceed to oil well head02"
+;text "Protect it at all costs"
+;endif
+
+;event(13) = Convoy01 stops
+if never() and event(13) then
+;text "Exit the Humvee"
+;text "Meet up with SAS convoy towards the North"
+set seatbelt 0
+endif
+
+;event(32) = SAS & Deltas move to oil well head01
+;if never() and event(32) then
+;text "Go to oil well head01 and let SAS disarm the bomb"
+;endif
+
+;if never() and area(2) then
+;text "Go with convoy to oil well head01 and disarm the bomb
+;endif
+
+;randomly spawn smoke grenade effect each time game is running
+;event(29) = Tech03 & Tech04 go towards stop point
+if random 3 and eq(V2, 0) and event(29) then
+targetfx(60)
+set V2, 1
+else
+set V2, 1
+endif
+
+;SHUT DOWN OIL WELL02 AFTER FIRE CREW TURNS OFF VALVE
+if event(63) and never() then
+removeSSN(791)
+removeSSN(792)
+removeSSN(793)
+removeSSN(794)
+removeSSN(798)
+endif
+
+if area(9) then
+set seatbelt 0
+endif
+
+if area(10) then
+set seatbelt 0
+endif
+
+;DIALOG AND SOUNDS
+;event(89) = convoy01 sees attack and speeds up to 70kph
+;if event(89) and never() and waveready() then
+;SSNwave(8, "10MB507.wav", 1000) ;keep following him with that 50
+;wave("10MB507.wav", 50) ;keep following him with that 50
+;SSNradio(8, "10MB507.wav") ;keep following him with that 50
+;SSNradio(8, "tplay001.wav") ;keep following him with that 50
+;text "SSN 8 - speaking"
+;endif
+
+;[x]10MB502 now that's an explosion
+;10MB508 here comes another attack vehicle
+;[x]10MB515 oh damn, contact dead ahead (for the head on technical)
+;[x]10MB517 Man down man down we need a medivac right now (when the oil well head02 blows up)
+;[x]10MB518 Im hit Im hit (event86)
+;10MB524 man down man down
+;[x]10MC500 we've got explosions if the oil well01 or 02 explodes
+;10MC519 Victor 32 to command we have a man down man down..........
+;10MC534 Man down Man Down (with short of breath voice)
+;10MC536 taking fire go for cover (when convoy is ambushed)
+;10mt002 we got more on this side try to scare them off with the 50 (@ oil well02 when the group comes over the hill)
+
+;BARREL EXPLODES
+if ssndead(1296) and never() and waveready() then
+SSNradio(9, "10MB502.wav") ;now that's an explosion
+;text "SSN 9 - speaking"
+endif
+
+;SOLDIER OF US CONVOY01 IS INJURED
+if event(86) and waveready() and never() then
+SSNradio(1368, "10MB518.wav") ;Im hit Im hit
+;text "SSN 1368 - speaking"
+endif
+
+;HEAD ON COLLISION POSSIBLE
+;if event(87) and waveready() and never() then
+;SSNradio(9, "10MB515.wav") ;oh damn, contact dead ahead
+;text "SSN 9 - speaking"
+;endif
+
+;OIL WELL02 BLOWS UP
+;if event(53) and never() and waveready() and elapse(1) then
+;SSNradio(347, "10MB517.wav") ;Man down man down we need a medivac right now
+;text "SSN 347 - speaking"
+;endif
+
+;OIL WELL01 BLOWS UP BY TIMER EXPIRING
+;if event(38) and never() and waveready() and elapse(1) then
+;SSNradio(159, "10MC500.wav") ;we've got explosions
+;text "SSN 159 - speaking"
+;endif
+
+;OIL WELL01 BLOWS UP BY VBL RAMMING IT
+;if event(45) and never() and waveready() and elapse(1) then
+;SSNradio(159, "10MC500.wav") ;we've got explosions
+;text "SSN 159 - speaking"
+;endif
+
+;MISSION AREA TRIGGER
+;if never() and event(77) and waveready() then
+;SSNradio(1356, "cmdr509.wav") ;lead the mission
+;text "SSN 1356 - speaking"
+;endif
+
+if never() and event(78) and waveready() then
+SSNradio(1356, "dltd057a.wav") ;mission is a bust
+;text "SSN 1356 - speaking"
+endif
+
+;GROUND EXPLOSIONS
+;OIL WELL02 BLOWS UP
+;if event(53) and never() then
+;sound2tgt(ss_EXPLO_ARTILLERY, 40)
+;endif
+
+;TIMER EXPIRED FOR OIL WELL01
+if event(38) and never() then
+sound2tgt(ss_EXPLO_ARTILLERY, 9)
+endif
+
+;VBL'S RAMMED OIL WELL01
+if event(45) and never() then
+sound2tgt(ss_EXPLO_ARTILLERY, 9)
+endif
+
+if random 15 and elapse(2) then
+targetfx(23)
+sound2tgt(ss_EXPLO_ARTILLERY, 23)
+endif
+
+if random 5 then
+targetfx(2)
+sound2tgt(ss_EXPLO_ARTILLERY, 2)
+endif
+
+if random 15 then
+targetfx(3)
+sound2tgt(ss_EXPLO_ARTILLERY, 3)
+endif
+
+if random 10 and elapse(2) then
+targetfx(17)
+sound2tgt(ss_EXPLO_ARTILLERY, 17)
+endif
+
+if random 21 and elapse(2) then
+targetfx(29)
+sound2tgt(ss_EXPLO_ARTILLERY, 29)
+endif
+
+if random 8 and elapse(2) then
+targetfx(15)
+sound2tgt(ss_EXPLO_ARTILLERY, 15)
+endif
+
+if random 8 then
+targetfx(5)
+sound2tgt(ss_EXPLO_ARTILLERY, 5)
+endif
+;END GROUND EXPLOSIONS (7)
+
+;AIR EXPLOSIONS
+if random 14 and elapse(2) then
+targetfx(22)
+sound2tgt(ss_EXPLO_FLASHBANG, 22)
+endif
+
+if random 13 and elapse(2) then
+targetfx(21)
+sound2tgt(ss_EXPLO_FLASHBANG, 21)
+endif
+
+if random 14 and elapse(2) then
+targetfx(34)
+sound2tgt(ss_EXPLO_FLASHBANG, 34)
+endif
+
+if random 12 and elapse(2) then
+targetfx(20)
+sound2tgt(ss_EXPLO_FLASHBANG, 20)
+endif
+
+if random 11 and elapse(2) then
+targetfx(19)
+sound2tgt(ss_EXPLO_FLASHBANG, 19)
+endif
+
+if random 17 and elapse(2) then
+targetfx(25)
+sound2tgt(ss_EXPLO_FLASHBANG, 25)
+endif
+
+if random 2 and elapse(2) then
+targetfx(18)
+sound2tgt(ss_EXPLO_FLASHBANG, 18)
+endif
+
+if random 18 and elapse(2) then
+targetfx(26)
+sound2tgt(ss_EXPLO_FLASHBANG, 26)
+endif
+
+if random 9 and elapse(2) then
+targetfx(16)
+sound2tgt(ss_EXPLO_FLASHBANG, 16)
+endif
+
+if random 19 and elapse(2) then
+targetfx(27)
+sound2tgt(ss_EXPLO_FLASHBANG, 27)
+endif
+
+if random 12 then
+targetfx(4)
+sound2tgt(ss_EXPLO_FLASHBANG, 4)
+endif
+
+if random 20 and elapse(2) then
+targetfx(28)
+sound2tgt(ss_EXPLO_FLASHBANG, 28)
+endif
+
+if random 22 and elapse(2) then
+targetfx(30)
+sound2tgt(ss_EXPLO_FLASHBANG, 30)
+endif
+
+if random 7 and elapse(2) then
+targetfx(14)
+sound2tgt(ss_EXPLO_FLASHBANG, 14)
+endif
+
+if random 6 and elapse(2) then
+targetfx(13)
+sound2tgt(ss_EXPLO_FLASHBANG, 13)
+endif
+
+if random 24 and elapse(2) then
+targetfx(32)
+sound2tgt(ss_EXPLO_FLASHBANG, 32)
+endif
+
+if random 5 and elapse(2) then
+targetfx(12)
+sound2tgt(ss_EXPLO_FLASHBANG, 12)
+endif
+
+if random 25 and elapse(2) then
+targetfx(33)
+sound2tgt(ss_EXPLO_FLASHBANG, 33)
+endif
+
+if random 4 and elapse(2) then
+targetfx(11)
+sound2tgt(ss_EXPLO_FLASHBANG, 11)
+endif
+
+if random 3 and elapse(2) then
+targetfx(10)
+sound2tgt(ss_EXPLO_FLASHBANG, 10)
+endif
+;END AIR EXPLOSIONS
+
+
+;SORT
+if random 10 then
+targetfx(1)
+endif
+
+if random 16 and elapse(2) then
+targetfx(24)
+endif
+
+if random 23 and elapse(2) then
+targetfx(31)
+endif
+
+
+;;;;DIALOG;;;;
+;CHARACTERS
+;SSN 1552 for all RADIO communication, he's blind and hidden in the mission to the south.
+;SSN 159 = TDltC - Delta C - Tex Mex
+;SSN 160 = TDltB - Delta B - Falcon
+;SSN 1553, = TDltA - Delta A - Casper
+;SSN 1552, radio - TDltA - Delta A - Casper
+;SSN 349 - SAS A
+;SSN 1489 - SAS B
+;SSN 1490 - SAS C
+;SSN ??? - SAS D
+;SSN ??? - SAS E
+;SSN 814 - SAS F - injured teammate
+;SSN 1486 - Tfrfa - Firefighter A
+;CHARACTERS
+
+
+;EVENT 103 - DLG001;
+if never() and waveready() and event(103) then
+	SSNradio(1552, "CmdD065.wav") ; five one, command, what's your status?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay112.wav", 300) ; command, our convoy is inbound to objective alpha...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCmdD039.wav") ; not much five one...
+endif 
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay113.wav", 300) ; copy command. Can you give us a SitRep?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCmdD040.wav") ; these rebels are desperate five one...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay114.wav", 300) ; roger that command...
+endif
+	
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvy001.wav") ; convoy four two to all units...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvE001.wav") ; four three standing by
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TDriv001.wav") ; four four standing by
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvB001.wav") ; four five standing by
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvD001.wav") ; four six standing by
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvC001.wav") ; four seven standing by
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvA001.wav") ; four eight standing by
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "Cnvy056.wav") ; five one, you back with us?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay115.wav", 300) ; roger that four two. just like old times.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "Cnvy556.wav") ; copy, five one. good to have you aboard.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay116.wav", 300) ; I appreciate the ride, four two
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvy002.wav") ; all units, we are approaching objective alpha...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TDriv002.wav") ; heads up coach...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay117.wav", 300) ; just keep up with the rest of the convoy...
+endif
+;EVENT 103 - DLG001;
+
+
+
+
+
+;EVENT 104 - DLG002;
+if never() and waveready() and event(104) then	
+	SSNradio(1552, "TDltA153.wav") ; Wow, pretty smoky down there.
+endif
+	
+if never() and waveready() and chain(1) then	
+	SSNradio(1552, "TCnvy004.wav") ; The rebels have opened up the wellheads and started fires all over this oil field.
+endif
+;EVENT 104 - DLG002;
+
+
+
+
+
+
+;EVENT 105 - dlg003
+if never() and waveready() and event(105) then	
+	SSNradio(1552, "TCnvC003.wav") ; Contact, 3 O'clock!
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNradio(1552, "TCnvE004.wav") ; Snipers on the junctions, left side!
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNradio(1552, "TDriv005.wav") ; Man, they're just waiting for us!
+endif
+
+
+
+
+
+
+
+;EVENT 106 - dlg004
+if never() and waveready() and event(106) then	
+	SSNradio(1552, "TCnvB003.wav") ; More hostiles to the right...
+endif
+
+
+
+
+
+
+;Event 107: dlg006 - battle chatter02
+if never() and waveready() and event(107) then	
+	SSNradio(1552, "TCnvD003.wav") ; RPG! RPG!
+endif
+
+
+
+
+
+;Event 108: dlg008 - SSN7 damaged
+if never() and waveready() and event(108) then	
+	SSNradio(1552, "TDriv003.wav") ; we're hit, you OK coach?
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNwave(10000, "Tplay424.wav", 300) ; no i'm not OK. takes more than that to bring me down, mutha fuckah
+endif
+
+
+
+
+;Event 109: dlg009 - battle chatter03
+if never() and waveready() and event(109) then	
+	SSNradio(1552, "TCnvA003.wav") ; Another incoming VBL, 2 O'clock!\
+endif
+
+
+
+
+
+;Event 111: dlg011 - battle chatter05
+if never() and waveready() and event(111) then	
+	SSNradio(1552, "TCnvB004.wav") ; He's on the junction to the right!
+endif
+
+
+
+;Event 11: Convoy01 slows down - dlg012
+if never() and waveready() and event(11) then
+	SSNradio(1552, "TDltA027.wav") ; Looks like that was the last of them. EVENT 11
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvy005.wav") ; Convoy Four Two to all units. Is everyone clear?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvE002.wav") ; Looks like we're all clear.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCnvy006.wav") ; Five One, we'll drop off your team here before we...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Play638.wav", 300) ; Roger, Convoy Lead. Team One is moving out.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay118.wav", 300) ; Five One to Command. We have arrived at Objective Alpha...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCmdD041.wav") ; Hold your position while we verify Five One...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay301.wav", 300) ; Copy that! Team! Stay sharp...
+endif
+
+
+
+;Event 112: dlg013 - joke
+if never() and waveready() and event(112) then
+	SSNwave(159, "TDltC028.wav", 300) ; Why do we always have to wind up running through the desert? 
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(160, "TDltB024.wav", 300) ; Yeah man, but it's a dry heat!
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay119.wav", 300) ; That's our redevous point up ahead...
+endif
+
+
+
+
+
+
+;Event 113: dlg041 - meet SAS
+if never() and waveready() and event(113) then
+	SSNwave(349, "TsasA013.wav", 300) ; Glad you blokes could make it. We can use the help.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay120.wav", 300) ; Sorry, we got delayed on the way in. What's the situation?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(1489, "TsasB014.wav", 300) ; The rebels have planted timed charges on several of these wellheads, sir.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay121.wav", 300); Can you disarm them?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(1489, "TsasB015.wav", 300) ; It's dodgy, sir. They're not ment to be tampered with.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(349, "TsasA014.wav", 300) ; Give it a go Corporal. Just don't bodge it up.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(1489, "TsasB016.wav", 300) ; Straight away, sir!
+endif
+
+
+
+;Event 32: SAS & Deltas move to oil well head01
+if never() and waveready() and event(32) then
+	SSNwave(349, "TsasA015.wav", 300) ; Hurry it up Corporal! We're on a tight schedule here!
+endif
+
+
+
+;Event 38: variable bomb exploded
+if never() and waveready() and event(38) then	
+	SSNwave(349, "TsasA016.wav", 300) ; Bollocks! We fannied about too long and it cost us!...
+endif
+
+
+
+;Event 45: ambush rammed oil well head01
+if never() and waveready() and event(45) then	
+	SSNwave(349, "TsasA017.wav", 300) ; Flamin' Nora! The suicidal blighters have gone doolally!...
+endif
+
+
+
+
+;Event 36: bomb disarmed set V1=2
+if never() and waveready() and event(36) then
+	SSNwave(160, "TDltA028.wav", 300) ; do these guys know their stuff, Coach?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(1490, "TsasC014.wav", 300) ; No worries, mate. It's sound and sorted. ...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(159, "TDltC029.wav", 300) ; Right...
+endif
+
+
+
+
+
+;Event 114: dlg019 - adoo inbound
+if never() and waveready() and event(114) then
+	SSNwave(349, "TsasA018.wav", 300) ; Bollocks! Perk up lads, adoo inbound! lay down cover fire...
+endif
+
+
+
+
+;Event 47: Oil well head01 protected and secure
+if never() and waveready() and event(47) then	
+	SSNwave(1489, "TsasB017.wav", 300) ; All done here sir!
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNwave(349, "TsasA020.wav", 300) ; Good work Corporal. Right. I need a detail to secure this site. ...
+endif
+
+
+
+
+;Event 115: dlg027 - oil makes the olsen twins hot
+if never() and waveready() and event(115) then	
+	SSNwave(160, "TDltB026.wav", 300) ; That was too close back there Coach.
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNwave(10000, "Tplay122.wav", 300) ; Those rebels are out ot prove a point...
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNwave(1553, "TDltA029.wav", 300) ; Yeah but at the cost of their lives?
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNwave(349, "TsasA021.wav", 300) ; Millions of tonnes of petrol makes people do odd things. ...
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNwave(159, "TDltC030.wav", 300) ; What are you trying to say?
+endif
+
+if never() and waveready() and chain(1) then	
+	SSNwave(10000, "Tplay123.wav", 300) ; That oil is the only thing these people have to bargin with. ...
+endif
+
+
+
+
+;Event 50: SAS Convoy reached oil well head02
+if never() and waveready() and event(50) then
+	SSNwave(349, "TsasA022.wav", 300) ; Stop your whitter. looks like we've got another mess...
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNwave(814, "TsasF001.wav", 300) ; I'm on this one sir!
+endif
+
+
+
+;Event 53: Oil well head02 blows up
+if never() and waveready() and event(53) then
+	SSNwave(349, "TsasA023.wav", 300) ; Sod it all! The boy's berked it up!
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNwave(159, "TDltC120.wav", 300) ; man down! we've got a man down!
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNwave(10000, "Tplay414.wav", 300) ; Command, Five One has a man down. I say again: ...
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNradio(1552, "TCmdD237.wav") ; Five One, medevac is on its way...
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNradio(1552, "Rdio004.wav") ; Dispatching search and rescue team now.
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNradio(1552, "TpltB110.wav") ; Command, search and rescue inbound to the casualty location now.
+endif
+
+
+
+
+;Event 116: dlg036 - rescue chatter
+if never() and waveready() and event(116) then
+	SSNwave(349, "TsasA024.wav", 300) ; Corporal, get this man onto the medevac now!
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNradio(1552, "PltB061A.wav") ; Two One, proceed on mission. We'll take care of the wounded.
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNradio(1552, "PltB058A.wav") ; Command, we are moving to extract the wounded now.
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNradio(1552, "CmdD058.wav") ; Five One, what's your SitRep?
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNwave(10000, "Tplay126.wav", 300) ; The wounded are being evaced out now Command. ...
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNradio(1552, "TCmdD042.wav") ; Copy that Five Oone. We have a new directive for your team. ...
+endif
+
+if never() and waveready() and chain(1) then		
+	SSNwave(10000, "Play637.wav", 300) ; Understood, Command
+endif
+
+
+
+;Event 60: fire chopper can't land yet
+if never() and waveready() and event(60) then
+	SSNradio(1552, "pltA014.wav") ; Five One, Golf Three. We'll meet you at the LZ.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "pltA033.wav") ; We're taking small arms fire.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay127.wav", 300) ; Can you attempt a landing, Golf Three?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "pltA022.wav") ; No can do, Five One. There's too much RPG fire in the area.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay128.wav", 300) ; Understood, Golf Three. We'll try to cool down the LZ for you.	
+endif
+
+
+;Event 93: fire chopper can land
+if never() and waveready() and event(93) then
+	SSNwave(10000, "Tplay129.wav", 300) ; That should buy us some time, Golf Three. ...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "PltA002.wav") ; Affirmative. As long as the LZ is clear.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay130.wav", 300) ; It is for now. Get that thing on the deck before we have more company.
+endif
+
+
+
+;Event 61: fire fighters exit fire chopper
+if never() and waveready() and event(61) then
+	SSNwave(1486, "Tfrfa001.wav", 300) ; We have to get in close to those fire to reach the emergency...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay131.wav", 300) ; You heard the man! Lay down some fire and keep and eye out for more of...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(1553, "DltA529.wav", 300) ; Yeah-- and it's good to see them!
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(159, "DltC013A.wav", 300) ; Laying down cover fire.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(160, "DltB543A.wav", 300) ; Whoo-hoo!
+endif
+
+
+
+;Event 97: Fire crew dies, player looses
+if never() and waveready() and event(97) then
+	SSNwave(10000, "Tplay132.wav", 300) ; Dammit! There's no way we can get in there outselves! ...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "CmdD514.wav") ; Understood, Five One. Are you able to stay on mission?
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay133.wav", 300) ; Negative Command. We can't get anywhere near those fires. ...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "CmdD037.wav") ; All units, the principles are down. Abort mission and return to base.
+endif
+
+
+
+
+;Event 120: dlg041 - mission win speech
+if never() and waveready() and event(120) then
+	SSNwave(1486, "Tfrfa002.wav", 300) ; We're secure here Sergent. The fire is contained and under control.
+endif
+
+if never() and waveready() and chain(1) then
+	SSNwave(10000, "Tplay134.wav", 300) ; Outstanding soldier! Keep your head down ...
+endif
+
+if never() and waveready() and chain(1) then
+	SSNradio(1552, "TCmdD043.wav") ; Job well done Five One. Covoy Four Two is approaching your position. ...
+endif
+
+
+;CHARACTERS
+;SSN 1552 for all RADIO communication, he's blind and hidden in the mission to the south.
+;SSN 159 = TDltC - Delta C - Tex Mex
+;SSN 160 = TDltB - Delta B - Falcon
+;SSN 1553, = TDltA - Delta A - Casper
+;SSN 1552, radio - TDltA - Delta A - Casper
+;SSN 349 - SAS A
+;SSN 1489 - SAS B
+;SSN 1490 - SAS C
+;SSN ??? - SAS D
+;SSN ??? - SAS E
+;SSN 814 - SAS F - injured teammate
+;SSN 1486 - Tfrfa - Firefighter A
+;CHARACTERS
